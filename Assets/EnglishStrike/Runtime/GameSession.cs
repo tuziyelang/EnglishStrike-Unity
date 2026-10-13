@@ -1,0 +1,170 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+
+namespace EnglishStrike
+{
+    [DefaultExecutionOrder(-100)]
+    public sealed class GameSession : MonoBehaviour
+    {
+        public static GameSession Current { get; private set; }
+        public FpsMotor player;
+        public Weapon weapon;
+        public InputRouter input;
+        public GameHud hud;
+        public Transform extraction;
+        public int enemyCount = 6;
+        public SaveData Data { get; private set; }
+        public bool Paused { get; private set; }
+        public bool Won => Data.extracted;
+        public string SaveError { get; private set; }
+        SaveRepository repository;
+        UniversalRenderPipelineAsset runtimePipeline;
+        RenderPipelineAsset originalPipeline;
+        float saveAt;
+        bool changingScene;
+        void Awake()
+        {
+            Current = this;
+            Time.timeScale = 1;
+            repository = new SaveRepository(Application.persistentDataPath);
+            Data = repository.Load();
+            SaveError = repository.LastError;
+            Screen.orientation = ScreenOrientation.LandscapeLeft;
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            originalPipeline = GraphicsSettings.defaultRenderPipeline;
+            if (originalPipeline is UniversalRenderPipelineAsset urp)
+            { runtimePipeline = Instantiate(urp); GraphicsSettings.defaultRenderPipeline = runtimePipeline; QualitySettings.renderPipeline = runtimePipeline; }
+        }
+        void Start()
+        {
+            var position = new Vector3(Data.x, Data.y, Data.z);
+            // Protect against an old/corrupt position outside this prototype's arena.
+            if (Mathf.Abs(position.x) > 17 || Mathf.Abs(position.z) > 23 || position.y < -.2f || position.y > 3)
+                position = new Vector3(0, .1f, -16);
+            player.Teleport(position, Data.yaw);
+            player.GetComponent<Health>().Restore(Data.health);
+            weapon.Restore(Data.magazine, Data.reserve);
+            player.GetComponent<Health>().Died += OnPlayerDied;
+            ApplySettings();
+            SetPause(true);
+            hud.ShowMenu(Won ? "COMBAT LAB COMPLETE" : "ENGLISH STRIKE / MILESTONE A");
+            saveAt = Time.unscaledTime + 15;
+        }
+        void Update()
+        {
+            if (input.PausePressed && !Won && !player.GetComponent<Health>().Dead) TogglePause();
+            if (!Paused && !Won && Data.defeated.Count >= enemyCount &&
+                Vector3.Distance(player.transform.position, extraction.position) < 2.4f)
+            {
+                Data.extracted = true; Data.experience += 100;
+                Save(); SetPause(true); hud.ShowMenu("COMBAT LAB COMPLETE / +100 XP");
+            }
+            if (Time.unscaledTime >= saveAt)
+            {
+                if (!player.GetComponent<Health>().Dead) Save();
+                saveAt = Time.unscaledTime + 15;
+            }
+        }
+        public void Defeated(string id, Vector3 position)
+        {
+            if (Data.defeated.Contains(id)) return;
+            Data.defeated.Add(id); Data.experience += 25;
+            // Prototype resupply keeps the six-enemy test from becoming unwinnable.
+            weapon.Ammo.AddReserve(24);
+            Save();
+        }
+        public void Save()
+        {
+            if (repository == null || changingScene) return;
+            var health = player.GetComponent<Health>();
+            if (!health.Dead)
+            {
+                if (player.Grounded)
+                { var p = player.transform.position; Data.x = p.x; Data.y = p.y; Data.z = p.z; }
+                Data.yaw = player.transform.eulerAngles.y;
+                Data.health = health.Current;
+            }
+            Data.magazine = weapon.Ammo.Magazine; Data.reserve = weapon.Ammo.Reserve;
+            if (!repository.Write(Data)) { SaveError = repository.LastError; Debug.LogError("Save failed: " + SaveError); }
+            else SaveError = null;
+        }
+        void OnPlayerDied()
+        {
+            weapon.Restore(weapon.Ammo.Magazine, weapon.Ammo.Reserve);
+            Data.health = 100; Data.x = 0; Data.y = .1f; Data.z = -16; Data.yaw = 0;
+            if (weapon.Ammo.Magazine + weapon.Ammo.Reserve < 24) weapon.Ammo.AddReserve(72);
+            Save(); SetPause(true); hud.ShowMenu("SUIT OFFLINE / RETRY CHECKPOINT");
+        }
+        public void Respawn()
+        {
+            player.GetComponent<Health>().Restore(100);
+            player.Teleport(new Vector3(0, .1f, -16), 0);
+            input.ClearTouch();
+            Save();
+            SetPause(false); hud.HideMenu();
+        }
+        public void Continue()
+        {
+            if (Won) { NewRun(); return; }
+            if (player.GetComponent<Health>().Dead) { Respawn(); return; }
+            SetPause(false); hud.HideMenu();
+        }
+        public void TogglePause()
+        {
+            if (Paused) Continue();
+            else { Save(); SetPause(true); hud.ShowMenu("MISSION PAUSED"); }
+        }
+        public void SetPause(bool value)
+        {
+            Paused = value; Time.timeScale = value ? 0 : 1;
+            input.Block(value);
+            foreach (var control in FindObjectsByType<TouchControl>(FindObjectsSortMode.None)) control.ResetControl();
+            if (!Application.isMobilePlatform)
+            { Cursor.lockState = value ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = value; }
+        }
+        public void NewRun()
+        {
+            var fresh = new SaveData { settings = Data.settings };
+            if (!repository.Write(fresh)) { SaveError = repository.LastError; return; }
+            changingScene = true;
+            Time.timeScale = 1;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+        public void ApplySettings()
+        {
+            Data.Validate();
+            var settings = Data.settings;
+            Application.targetFrameRate = settings.targetFps;
+            QualitySettings.vSyncCount = 0;
+            if (runtimePipeline)
+            {
+                runtimePipeline.renderScale = settings.quality == 0 ? .7f : settings.quality == 1 ? .85f : 1;
+                runtimePipeline.shadowDistance = settings.quality == 0 ? 0 : settings.quality == 1 ? 22 : 38;
+                runtimePipeline.mainLightShadowmapResolution = settings.quality == 2 ? 2048 : 1024;
+                runtimePipeline.msaaSampleCount = settings.quality == 0 ? 1 : 2;
+            }
+        }
+        void OnApplicationPause(bool paused)
+        {
+            if (paused && Data != null && weapon && weapon.Ammo != null)
+            { Save(); SetPause(true); if (hud) hud.ShowMenu("MISSION PAUSED"); }
+        }
+        void OnApplicationFocus(bool focus)
+        {
+            if (!focus && Data != null && weapon && weapon.Ammo != null)
+            { Save(); SetPause(true); if (hud) hud.ShowMenu("MISSION PAUSED"); }
+        }
+        void OnApplicationQuit() => Save();
+        void OnDestroy()
+        {
+            if (player) player.GetComponent<Health>().Died -= OnPlayerDied;
+            if (Current == this) Current = null;
+            Time.timeScale = 1;
+            GraphicsSettings.defaultRenderPipeline = originalPipeline;
+            QualitySettings.renderPipeline = null;
+            if (runtimePipeline) Destroy(runtimePipeline);
+        }
+    }
+}

@@ -1,0 +1,20 @@
+{
+  "checkedAtUTC": "2026-10-10T12:44:55.995304+00:00",
+  "platform": "Linux-6.18.44-x86_64-with-glibc2.39",
+  "initialTools": {
+    "Unity": null,
+    "UnityHub": null,
+    "adb": null,
+    "sdkmanager": null,
+    "java": "/usr/bin/java",
+    "javac": null,
+    "dotnet": null,
+    "csc": null,
+    "mcs": null,
+    "gradle": null
+  },
+  "physicalAndroidDevices": "not exposed to this session",
+  "initialDownloadRootEndpoints": "Unity/Google root endpoints timed out; exact Unity release URL subsequently accessible",
+  "editorVersionTarget": "6000.3.22f1",
+  "downloadRetriedAfterDiskFull": true
+}

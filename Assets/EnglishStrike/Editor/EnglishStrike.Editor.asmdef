@@ -1,0 +1,15 @@
+{
+  "name": "EnglishStrike.Editor",
+  "rootNamespace": "EnglishStrike.Editor",
+  "references": [
+    "EnglishStrike.Runtime",
+    "Unity.InputSystem",
+    "UnityEngine.UI",
+    "Unity.AI.Navigation",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

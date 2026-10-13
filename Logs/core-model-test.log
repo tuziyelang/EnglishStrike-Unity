@@ -1,0 +1,10 @@
+PASS: one round per shot
+PASS: reload blocks shooting
+PASS: reload cannot start twice
+PASS: partial reload conserves ammo
+PASS: repeat completion cannot duplicate ammo
+PASS: cancel does not transfer ammo
+PASS: empty gun cannot fire or reload
+PASS: invalid saved settings are repaired
+TOTAL: 8 real C# core model checks passed. No Unity runtime or APK tested.
+Exit code: 0

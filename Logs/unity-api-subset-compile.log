@@ -1,0 +1,3 @@
+Scope: AmmoState, SaveData, SaveRepository, Health, CombatFx ONLY. Actual Unity 6.3 API reference compilation; no Unity runtime execution.
+
+Exit code: 0
