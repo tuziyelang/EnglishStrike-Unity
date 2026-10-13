@@ -1,0 +1,11 @@
+EnglishStrike-Unity 云构建补丁 (未提交GitHub)
+
+将 ZIP 中 Assets/ 和 Docs/ 合并到已有Unity工程同名目录；不可覆盖/删除原工程其他文件。
+为防止误操作，应先建独立分支，确认补丁成功后再合并到main。
+
+手机用户：可把本ZIP交给能写入你的GitHub仓库的Codex / Work模式，让它按完整目录结构提交到新分支；无需本人编辑代码。
+
+Unity Build Automation -> Android -> Advanced -> Pre-Export Method:
+EnglishStrike.Editor.CloudBuildPrepare.PrepareAndroid
+
+是否能在Unity 6000.3.22f1下编译、生成APK，尚未实测。须以真正的Unity构建日志为准。
