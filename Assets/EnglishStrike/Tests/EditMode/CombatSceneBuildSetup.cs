@@ -1,6 +1,7 @@
 using System.IO;
 using EnglishStrike.Editor;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -20,6 +21,15 @@ namespace EnglishStrike.Tests
                 new EditorBuildSettingsScene(ProjectBuilder.ScenePath, true)
             };
             AssetDatabase.SaveAssets();
+            if (IsBatchPlayModeRun())
+            {
+                // Generate() leaves CombatLab open. Starting that scene before the
+                // runner reaches UnitySetUp pauses time and can stall runner startup.
+                // Keep the saved scene in build settings, but bootstrap tests empty.
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                Time.timeScale = 1;
+                Debug.Log("ES_TEST_STAGE: empty bootstrap scene ready");
+            }
             ArmCloudWatchdog();
             Debug.Log("ENGLISH_STRIKE_TEST_READY: " + ProjectBuilder.ScenePath);
         }
