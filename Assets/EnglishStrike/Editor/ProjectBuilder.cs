@@ -18,7 +18,28 @@ namespace EnglishStrike.Editor
         const string Generated = "Assets/EnglishStrike/Generated";
         static Material metal, dark, cyan, red, tracer, spark;
         [MenuItem("English Strike/1. Generate Milestone A Scene")]
-        public static void Generate()
+        public static void Generate() => GenerateScene(NewSceneMode.Single);
+
+        // Preserve the Test Runner bootstrap scene and its controller.
+        public static void GenerateForTests()
+        {
+            var previous = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            UnityEngine.SceneManagement.Scene generated = default;
+            try
+            {
+                GenerateScene(NewSceneMode.Additive);
+                generated = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            }
+            finally
+            {
+                if (previous.IsValid() && previous.isLoaded)
+                    UnityEngine.SceneManagement.SceneManager.SetActiveScene(previous);
+                if (generated.IsValid() && generated.isLoaded && generated.path == ScenePath)
+                    EditorSceneManager.CloseScene(generated, true);
+            }
+        }
+
+        static void GenerateScene(NewSceneMode mode)
         {
             Directory.SetCurrentDirectory(Path.GetFullPath(Path.Combine(Application.dataPath, "..")));
             Directory.CreateDirectory(Generated);
@@ -26,7 +47,8 @@ namespace EnglishStrike.Editor
             SetupLayers();
             ConfigurePlayer();
             ConfigurePipeline();
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, mode);
+            UnityEngine.SceneManagement.SceneManager.SetActiveScene(scene);
             metal = Material("Metal", new Color(.25f, .3f, .34f), .75f, .38f);
             dark = Material("DarkMetal", new Color(.08f, .12f, .16f), .7f, .25f);
             cyan = Material("CyanSignal", new Color(.08f, .68f, .8f), .6f, .45f, new Color(0, 1, 1));

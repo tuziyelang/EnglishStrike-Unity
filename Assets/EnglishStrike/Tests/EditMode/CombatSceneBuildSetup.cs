@@ -1,7 +1,6 @@
 using System.IO;
 using EnglishStrike.Editor;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -12,8 +11,9 @@ namespace EnglishStrike.Tests
     {
         public void Setup()
         {
+            var runnerScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
             if (!File.Exists(ProjectBuilder.ScenePath))
-                ProjectBuilder.Generate();
+                ProjectBuilder.GenerateForTests();
             if (!File.Exists(ProjectBuilder.ScenePath))
                 throw new FileNotFoundException("CombatLab generation failed", ProjectBuilder.ScenePath);
             EditorBuildSettings.scenes = new[]
@@ -21,15 +21,11 @@ namespace EnglishStrike.Tests
                 new EditorBuildSettingsScene(ProjectBuilder.ScenePath, true)
             };
             AssetDatabase.SaveAssets();
-            if (IsBatchPlayModeRun())
-            {
-                // Generate() leaves CombatLab open. Starting that scene before the
-                // runner reaches UnitySetUp pauses time and can stall runner startup.
-                // Keep the saved scene in build settings, but bootstrap tests empty.
-                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-                Time.timeScale = 1;
-                Debug.Log("ES_TEST_STAGE: empty bootstrap scene ready");
-            }
+            if (!runnerScene.IsValid() || !runnerScene.isLoaded)
+                throw new System.InvalidOperationException("Test Runner bootstrap scene was lost during preparation");
+            // Do not create a Single-mode scene here: the runner already owns
+            // a bootstrap scene containing its PlaymodeTestsController.
+            Debug.Log("ES_TEST_STAGE: runner bootstrap scene preserved");
             ArmCloudWatchdog();
             Debug.Log("ENGLISH_STRIKE_TEST_READY: " + ProjectBuilder.ScenePath);
         }
