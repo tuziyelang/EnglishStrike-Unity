@@ -8,6 +8,7 @@ using UnityEngine.TestTools;
 namespace EnglishStrike.Tests
 {
     // These tests temporarily isolate the game's save files and restore their original bytes.
+    [PrebuildSetup("EnglishStrike.Tests.CombatSceneBuildSetup, EnglishStrike.EditTests")]
     public sealed class CombatIntegrationTests
     {
         byte[] original, backup;
