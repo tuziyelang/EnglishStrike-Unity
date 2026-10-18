@@ -246,6 +246,6 @@ namespace EnglishStrike.Editor
             if (report.summary.result != BuildResult.Succeeded) throw new BuildFailedException("Android build failed. Inspect Logs/build-android.log");
             Debug.Log("ENGLISH_STRIKE_APK " + Path.GetFullPath(output));
         }
-        [Serializable] sealed class BuildSummaryDto { public string result, bytes, seconds, output; public uint errors; }
+        [Serializable] sealed class BuildSummaryDto { public string result, bytes, seconds, output; public int errors; }
     }
 }
