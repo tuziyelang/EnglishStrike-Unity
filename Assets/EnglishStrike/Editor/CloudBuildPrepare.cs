@@ -16,6 +16,13 @@ namespace EnglishStrike.Editor
     {
         public static void PrepareAndroid()
         {
+            // Refuse a cloud fallback patch version: this milestone has one pinned toolchain.
+            if (!string.Equals(Application.unityVersion, "6000.3.22f1", StringComparison.Ordinal))
+                throw new BuildFailedException("Expected Unity 6000.3.22f1, got " + Application.unityVersion);
+
+            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android))
+                throw new BuildFailedException("Android Build Support is missing on the cloud builder.");
+
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
                 throw new BuildFailedException("English Strike cloud target must be Android.");
 
@@ -40,6 +47,8 @@ namespace EnglishStrike.Editor
             // Development APK only. Use an auto-generated debug keystore in UBA.
             // Release signing credentials should be managed in Unity Cloud, never in Git.
             EditorUserBuildSettings.buildAppBundle = false;
+            EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
+            PlayerSettings.Android.useAPKExpansionFiles = false;
             EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
             PlayerSettings.Android.useCustomKeystore = false;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.englishstrike.training");
