@@ -19,6 +19,10 @@ namespace EnglishStrike
         public bool Paused { get; private set; }
         public bool Won => Data.extracted;
         public string SaveError { get; private set; }
+        public EnglishDialogue dialogue;
+        public VoicePlayer voice;
+        public MissionDirector director;
+        bool helloDone;
         SaveRepository repository;
         UniversalRenderPipelineAsset runtimePipeline;
         RenderPipelineAsset originalPipeline;
@@ -36,6 +40,10 @@ namespace EnglishStrike
             originalPipeline = GraphicsSettings.defaultRenderPipeline;
             if (originalPipeline is UniversalRenderPipelineAsset urp)
             { runtimePipeline = Instantiate(urp); GraphicsSettings.defaultRenderPipeline = runtimePipeline; QualitySettings.renderPipeline = runtimePipeline; }
+            dialogue = gameObject.AddComponent<EnglishDialogue>();
+            voice = gameObject.AddComponent<VoicePlayer>(); voice.dialogue = dialogue;
+            director = gameObject.AddComponent<MissionDirector>();
+            director.ObjectiveCompleted += OnObjectiveCompleted;
         }
         void Start()
         {
@@ -110,6 +118,33 @@ namespace EnglishStrike
             if (Won) { NewRun(); return; }
             if (player.GetComponent<Health>().Dead) { Respawn(); return; }
             SetPause(false); hud.HideMenu();
+            MaybeStartHelloIntro();
+        }
+        void MaybeStartHelloIntro()
+        {
+            if (helloDone || director.HasObjective) return;
+            if (dialogue == null || !dialogue.Loaded) return;
+            var phrase = dialogue.GetPhrase("hello");
+            if (phrase == null) return;
+            // Skip if already recorded in a previous session.
+            foreach (var w in Data.english)
+                if (w != null && w.id == "hello" && w.correct > 0) { helloDone = true; return; }
+            director.SetObjective("Respond to the commander's greeting / 回应指挥官的问候");
+            voice.PlayPhrase("hello");
+            hud.ShowRadio(phrase.english, phrase.chinese,
+                onRespond: () => director.CompleteObjective(),
+                onReplay: () => { voice.PlayPhrase("hello"); });
+        }
+        void OnObjectiveCompleted(string objective)
+        {
+            helloDone = true;
+            hud.HideRadio();
+            // Record English progress (WordProgress already exists in SaveData).
+            var progress = new WordProgress { id = "hello", correct = 1 };
+            Data.english.RemoveAll(w => w != null && w.id == "hello");
+            Data.english.Add(progress);
+            Save();
+            Debug.Log("[GameSession] English objective completed: hello");
         }
         public void TogglePause()
         {
@@ -160,6 +195,7 @@ namespace EnglishStrike
         void OnDestroy()
         {
             if (player) player.GetComponent<Health>().Died -= OnPlayerDied;
+            if (director) director.ObjectiveCompleted -= OnObjectiveCompleted;
             if (Current == this) Current = null;
             Time.timeScale = 1;
             GraphicsSettings.defaultRenderPipeline = originalPipeline;
@@ -168,3 +204,4 @@ namespace EnglishStrike
         }
     }
 }
+

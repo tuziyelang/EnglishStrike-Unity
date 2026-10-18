@@ -11,6 +11,8 @@ namespace EnglishStrike
         public GameSession session;
         RectTransform safe, menu;
         Text status, ammo, objective, hit, menuTitle, error;
+        RectTransform radio;
+        Text radioEn, radioZh;
         Font font;
         float hitUntil;
         readonly Color cyan = new Color(.2f, .84f, 1), ink = new Color(.025f, .055f, .08f, .94f);
@@ -34,6 +36,7 @@ namespace EnglishStrike
             status = Label("Status", safe, new Vector2(.03f, .90f), new Vector2(.34f, .97f), 27, TextAnchor.MiddleLeft);
             ammo = Label("Ammo", safe, new Vector2(.72f, .07f), new Vector2(.91f, .13f), 31, TextAnchor.MiddleRight);
             objective = Label("Objective", safe, new Vector2(.29f, .87f), new Vector2(.74f, .96f), 25, TextAnchor.MiddleCenter);
+            BuildRadioPanel();
             Label("Crosshair", safe, new Vector2(.48f, .47f), new Vector2(.52f, .53f), 35, TextAnchor.MiddleCenter).text = "+";
             hit = Label("HitMarker", safe, new Vector2(.47f, .44f), new Vector2(.53f, .56f), 40, TextAnchor.MiddleCenter);
             var joy = Panel("Move", safe, new Vector2(.04f, .08f), new Vector2(.18f, .33f), new Color(.13f, .25f, .3f, .5f));
@@ -102,6 +105,33 @@ namespace EnglishStrike
             safe.anchorMax = new Vector2(area.xMax / lastW, area.yMax / lastH);
         }
         public void HitMarker(bool killed) { hit.color = killed ? new Color(1, .6f, .15f) : Color.white; hitUntil = Time.unscaledTime + .16f; }
+        void BuildRadioPanel()
+        {
+            radio = Panel("Radio", safe, new Vector2(.22f, .64f), new Vector2(.78f, .85f), new Color(.02f, .05f, .08f, .92f));
+            radioEn = Label("RadioEn", radio, new Vector2(.04f, .55f), new Vector2(.96f, .95f), 30, TextAnchor.MiddleCenter);
+            radioEn.color = Color.white;
+            radioZh = Label("RadioZh", radio, new Vector2(.04f, .32f), new Vector2(.96f, .55f), 22, TextAnchor.MiddleCenter);
+            radioZh.color = new Color(.7f, .85f, .9f);
+            radio.gameObject.SetActive(false);
+        }
+        /// <summary>Shows the commander radio panel. Callbacks wire to MissionDirector.</summary>
+        public void ShowRadio(string english, string chinese, Action onRespond, Action onReplay)
+        {
+            radioEn.text = english; radioZh.text = chinese;
+            // Rebuild buttons each time to avoid stale listeners.
+            foreach (Transform child in radio.transform)
+                if (child.name == "RespondBtn" || child.name == "ReplayBtn") Destroy(child.gameObject);
+            var respond = Panel("RespondBtn", radio, new Vector2(.06f, .04f), new Vector2(.48f, .28f), new Color(.05f, .35f, .45f, .95f));
+            var rb = respond.gameObject.AddComponent<Button>(); rb.targetGraphic = respond.GetComponent<Image>();
+            rb.onClick.AddListener(() => onRespond?.Invoke());
+            Label("RespondLbl", respond, Vector2.zero, Vector2.one, 22, TextAnchor.MiddleCenter).text = "RESPOND / 回应";
+            var replay = Panel("ReplayBtn", radio, new Vector2(.52f, .04f), new Vector2(.94f, .28f), new Color(.1f, .2f, .26f, .95f));
+            var pb = replay.gameObject.AddComponent<Button>(); pb.targetGraphic = replay.GetComponent<Image>();
+            pb.onClick.AddListener(() => onReplay?.Invoke());
+            Label("ReplayLbl", replay, Vector2.zero, Vector2.one, 22, TextAnchor.MiddleCenter).text = "REPLAY / 重播";
+            radio.gameObject.SetActive(true);
+        }
+        public void HideRadio() { if (radio) radio.gameObject.SetActive(false); }
         public void ShowMenu(string title) { if (menuTitle) menuTitle.text = title; if (menu) menu.gameObject.SetActive(true); }
         public void HideMenu() { menu.gameObject.SetActive(false); session.Save(); }
         TouchControl Control(RectTransform rect, TouchControl.Mode mode)
