@@ -39,14 +39,15 @@ namespace EnglishStrike.Tests
             Assert.That(p.audioStatus, Is.EqualTo("NOT_RECORDED"));
         }
 
-        [Test] public void GetPhraseReturnsNullWhenNotLoaded()
+        [Test] public void ResourceContentLoadsAndUnknownPhraseReturnsNull()
         {
             var dialogue = new GameObject("d").AddComponent<EnglishDialogue>();
             try
             {
-                // Not loaded (no Resources asset in this isolated test) -> null, no exception.
-                Assert.That(dialogue.GetPhrase("hello"), Is.Null);
-                Assert.That(dialogue.Loaded, Is.False);
+                // AddComponent invokes Awake, which loads the real project Resources asset.
+                Assert.That(dialogue.Loaded, Is.True);
+                Assert.That(dialogue.GetPhrase("hello"), Is.Not.Null);
+                Assert.That(dialogue.GetPhrase("__missing_phrase__"), Is.Null);
             }
             finally { Object.DestroyImmediate(dialogue.gameObject); }
         }
@@ -93,7 +94,11 @@ namespace EnglishStrike.Tests
                 var dialogue = dialogueGo.AddComponent<EnglishDialogue>();
                 var voice = voiceGo.AddComponent<VoicePlayer>();
                 voice.dialogue = dialogue;
-                // Dialogue not loaded (no Resources in this isolated test) -> false, no exception.
+                Assert.That(dialogue.Loaded, Is.True);
+                var phrase = dialogue.GetPhrase("hello");
+                Assert.That(phrase, Is.Not.Null);
+                Assert.That(phrase.audioStatus, Is.EqualTo("NOT_RECORDED"));
+                Assert.That(dialogue.HasAudio(phrase), Is.False);
                 Assert.That(voice.PlayPhrase("hello"), Is.False);
             }
             finally { Object.DestroyImmediate(dialogueGo); Object.DestroyImmediate(voiceGo); }
