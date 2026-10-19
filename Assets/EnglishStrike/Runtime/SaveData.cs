@@ -10,7 +10,7 @@ namespace EnglishStrike
         public float voiceVolume = 0.85f;
         public int quality = 1;
         public int targetFps = 30;
-        public bool chineseHelp = true;
+        public bool chineseHelp = false;
     }
     [Serializable] public sealed class WordProgress
     {
