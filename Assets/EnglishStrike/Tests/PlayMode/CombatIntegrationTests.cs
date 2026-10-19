@@ -1,9 +1,12 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace EnglishStrike.Tests
 {
@@ -13,10 +16,15 @@ namespace EnglishStrike.Tests
     {
         byte[] original, backup;
         string path;
+        string originalLayout;
+        bool hadLayout;
         [UnitySetUp] public IEnumerator Setup()
         {
             Debug.Log("ES_TEST_STAGE: setup begin");
             Time.timeScale = 1;
+            hadLayout = PlayerPrefs.HasKey(ButtonLayoutManager.PreferenceKey);
+            originalLayout = hadLayout ? PlayerPrefs.GetString(ButtonLayoutManager.PreferenceKey) : null;
+            PlayerPrefs.DeleteKey(ButtonLayoutManager.PreferenceKey);
             path = Path.Combine(Application.persistentDataPath, "english-strike-v1.json");
             original = File.Exists(path) ? File.ReadAllBytes(path) : null;
             backup = File.Exists(path + ".bak") ? File.ReadAllBytes(path + ".bak") : null;
@@ -34,6 +42,9 @@ namespace EnglishStrike.Tests
             yield return null;
             if (original != null) File.WriteAllBytes(path, original); else if (File.Exists(path)) File.Delete(path);
             if (backup != null) File.WriteAllBytes(path + ".bak", backup); else if (File.Exists(path + ".bak")) File.Delete(path + ".bak");
+            if (hadLayout) PlayerPrefs.SetString(ButtonLayoutManager.PreferenceKey, originalLayout);
+            else PlayerPrefs.DeleteKey(ButtonLayoutManager.PreferenceKey);
+            PlayerPrefs.Save();
         }
         [UnityTest] public IEnumerator SceneStartsPlayingWithSixMobileEnemies()
         {
@@ -124,6 +135,89 @@ namespace EnglishStrike.Tests
             session.Continue();
             Assert.That(session.Paused, Is.False);
             yield return null;
+        }
+
+        [UnityTest] public IEnumerator HudRaycastsRouteTouchesToControlsAndOnlyPauseButtonPauses()
+        {
+            var session = GameSession.Current;
+            Canvas.ForceUpdateCanvases();
+            foreach (var control in session.hud.GetComponentsInChildren<TouchControl>())
+            {
+                var rect = (RectTransform)control.transform;
+                var e = new PointerEventData(EventSystem.current)
+                {
+                    pointerId = 42,
+                    button = PointerEventData.InputButton.Left,
+                    position = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center))
+                };
+                var hits = new List<RaycastResult>(); EventSystem.current.RaycastAll(e, hits);
+                Assert.That(hits.Count, Is.GreaterThan(0), control.name);
+                Assert.That(hits[0].gameObject.GetComponentInParent<TouchControl>(), Is.SameAs(control), control.name);
+                ExecuteEvents.Execute(hits[0].gameObject, e, ExecuteEvents.pointerDownHandler);
+                yield return null; yield return null;
+                ExecuteEvents.Execute(hits[0].gameObject, e, ExecuteEvents.pointerUpHandler);
+                Assert.That(session.Paused, Is.False, control.name);
+            }
+            var pause = session.hud.transform.Find("SafeArea/PauseBtn").GetComponent<Button>();
+            pause.onClick.Invoke();
+            Assert.That(session.Paused, Is.True);
+            Assert.That(session.input.Blocked, Is.True);
+            pause.onClick.Invoke();
+            Assert.That(session.Paused, Is.False);
+        }
+
+        [UnityTest] public IEnumerator FloatingJoystickCentersAtPointerAndRestoresHome()
+        {
+            var session = GameSession.Current;
+            Canvas.ForceUpdateCanvases();
+            var rect = (RectTransform)session.hud.transform.Find("SafeArea/MoveBase");
+            var control = rect.GetComponent<TouchControl>();
+            var home = rect.anchoredPosition;
+            var point = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center)) + new Vector2(12, 8);
+            var e = new PointerEventData(EventSystem.current) { pointerId = 43, position = point };
+            control.OnPointerDown(e);
+            Canvas.ForceUpdateCanvases();
+            Assert.That(Vector2.Distance(RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center)), point), Is.LessThan(1));
+            yield return null; yield return null;
+            Assert.That(session.input.Move.sqrMagnitude, Is.LessThan(.001f));
+            e.position += new Vector2(80, 0); control.OnDrag(e);
+            yield return null; yield return null;
+            Assert.That(session.input.Move.x, Is.GreaterThan(0));
+            control.OnPointerUp(e);
+            yield return null; yield return null;
+            Assert.That(rect.anchoredPosition, Is.EqualTo(home));
+            Assert.That(session.input.Move, Is.EqualTo(Vector2.zero));
+        }
+
+        [UnityTest] public IEnumerator LayoutEditingBlocksFireSavesAcrossReloadAndCanCancel()
+        {
+            var session = GameSession.Current; session.TogglePause();
+            var editor = session.hud.GetComponent<ButtonLayoutEditor>();
+            editor.BeginEditing(); Assert.That(editor.IsEditing, Is.True);
+            int rounds = session.weapon.Ammo.Magazine;
+            var fire = session.hud.transform.Find("SafeArea/Fire").GetComponent<TouchControl>();
+            fire.OnPointerDown(new PointerEventData(EventSystem.current) { pointerId = 42 });
+            yield return null; yield return null;
+            Assert.That(session.input.Fire, Is.False);
+            Assert.That(session.weapon.Ammo.Magazine, Is.EqualTo(rounds));
+            var safe = (RectTransform)session.hud.transform.Find("SafeArea");
+            var target = safe.rect.min + Vector2.Scale(safe.rect.size, new Vector2(.65f, .4f));
+            editor.MoveButton("Fire", RectTransformUtility.WorldToScreenPoint(null, safe.TransformPoint(target)), null);
+            editor.SaveEditing();
+            Assert.That(session.Paused, Is.True);
+            Assert.That(ButtonLayoutManager.Load().buttons.Find(b => b.id == "Fire").x, Is.EqualTo(.65f).Within(.001f));
+            yield return LoadCombatScene(); yield return null;
+            session = GameSession.Current;
+            var fireRect = (RectTransform)session.hud.transform.Find("SafeArea/Fire");
+            Assert.That((fireRect.anchorMin.x + fireRect.anchorMax.x) / 2, Is.EqualTo(.65f).Within(.001f));
+            session.TogglePause(); editor = session.hud.GetComponent<ButtonLayoutEditor>(); editor.BeginEditing();
+            editor.ResetPreview(); editor.CancelEditing();
+            Assert.That((fireRect.anchorMin.x + fireRect.anchorMax.x) / 2, Is.EqualTo(.65f).Within(.001f));
+            editor.BeginEditing();
+            session.Continue();
+            Assert.That(editor.IsEditing, Is.False);
+            Assert.That(session.Paused, Is.False);
+            Assert.That(session.input.Blocked, Is.False);
         }
 
         static IEnumerator LoadCombatScene()
