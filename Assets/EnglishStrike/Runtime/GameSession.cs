@@ -120,6 +120,7 @@ namespace EnglishStrike
             if (player.GetComponent<Health>().Dead) { Respawn(); return; }
             SetPause(false); hud.HideMenu();
             MaybeStartHelloIntro();
+            if (helloDone) MaybeStartNameIntro();
         }
         void MaybeStartHelloIntro()
         {
