@@ -1,0 +1,64 @@
+{
+  "title": "EnglishStrike Visual References V2",
+  "created": "2026-10-19",
+  "confirmed_game_concept_count": 5,
+  "wuhan_mood_count": 2,
+  "before_screenshots": 2,
+  "github_contains_binary_images": false,
+  "files": [
+    {
+      "path": "01_Approved_Game_Art/00_Approved_Overall_FPS_Concept.png",
+      "size": 2898905,
+      "sha256": "b82480edea87f9d3b3a8be71261163b1a62a762d6d734b73926223dfb568ef91",
+      "uploaded_to_github": false
+    },
+    {
+      "path": "01_Approved_Game_Art/01_A3_SciFi_Military_Base.png",
+      "size": 3010546,
+      "sha256": "39b663ebfb104a9b36238b2330f2ad34c7c3013ac05d69f316e3644416576555",
+      "uploaded_to_github": false
+    },
+    {
+      "path": "01_Approved_Game_Art/02_G03_Ground_Combat_Robot.png",
+      "size": 2726919,
+      "sha256": "398f5232a5cd83550c583c1eda337ec748495f0d97d9367d06bad3aa7fb334a4",
+      "uploaded_to_github": false
+    },
+    {
+      "path": "01_Approved_Game_Art/03_ES_AR01_SciFi_Assault_Rifle.png",
+      "size": 2520657,
+      "sha256": "9d580dc8a7c049f1c402943115fb33c43417fc7f3fb2c9b4482d252ab4b16b49",
+      "uploaded_to_github": false
+    },
+    {
+      "path": "01_Approved_Game_Art/04_Android_FPS_HUD_English_Learning.png",
+      "size": 2524481,
+      "sha256": "eddf3e7abc86962efbcba9ee6a319524fbc70b8ccc0333ce67c2a353e483fa23",
+      "uploaded_to_github": false
+    },
+    {
+      "path": "WuhanPhotoMood/暮色江城与霞光古塔.png",
+      "size": 2193501,
+      "sha256": "58fa2fd533762270189cc889ffd7958d05e36c1826b7427ac0ce056422a1c444",
+      "uploaded_to_github": false
+    },
+    {
+      "path": "WuhanPhotoMood/暴雨暮光下的跨江都市大桥.png",
+      "size": 2989082,
+      "sha256": "476f032ac3c198c044d669f6c2daaceeab815b884984a54300354df3ead44be9",
+      "uploaded_to_github": false
+    },
+    {
+      "path": "03_Current_Game_Before_Screenshots/3043.jpg",
+      "size": 111290,
+      "sha256": "1543f72ebcfa7d6a568171718c371807cd2f0921e3c2b8766c9be2f5bf925add",
+      "uploaded_to_github": false
+    },
+    {
+      "path": "03_Current_Game_Before_Screenshots/3044.jpg",
+      "size": 110704,
+      "sha256": "6edd0f2568a2be7415294d47b85ca428bf459532539fd498f26621cd9be5c15d",
+      "uploaded_to_github": false
+    }
+  ]
+}
