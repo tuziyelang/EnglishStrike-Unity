@@ -1,0 +1,6 @@
+{
+  "name": "EnglishStrike.Wuhan.EditTests",
+  "references": ["EnglishStrike.Wuhan.Runtime", "EnglishStrike.Wuhan.Editor"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

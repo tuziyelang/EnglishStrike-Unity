@@ -1,0 +1,5 @@
+{
+  "name": "EnglishStrike.Wuhan.Runtime",
+  "rootNamespace": "EnglishStrike.WuhanMap",
+  "autoReferenced": true
+}

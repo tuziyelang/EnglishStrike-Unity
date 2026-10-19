@@ -1,0 +1,12 @@
+{
+  "name": "EnglishStrike.Wuhan.Editor",
+  "rootNamespace": "EnglishStrike.WuhanMap.Editor",
+  "references": [
+    "EnglishStrike.Wuhan.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}
