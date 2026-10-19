@@ -17,6 +17,7 @@ namespace EnglishStrike
         Quaternion hipRotation;
         float nextShot, reloadStart, dryUntil;
         Coroutine reloadRoutine;
+        public long LastShotId { get; private set; }
         public float ReloadProgress => Ammo != null && Ammo.Reloading ? Mathf.Clamp01((Time.time - reloadStart) / reloadSeconds) : 0;
         void Awake()
         {
@@ -52,6 +53,7 @@ namespace EnglishStrike
         }
         void Fire()
         {
+            if (Time.timeScale == 0 || input.Blocked || motor.GetComponent<Health>().Dead) return;
             if (Ammo.Reloading) return;
             if (!Ammo.Fire())
             {
@@ -60,6 +62,7 @@ namespace EnglishStrike
                 return;
             }
             nextShot = Time.time + fireInterval;
+            LastShotId++;
             Play(shotClip, 1);
             if (muzzleFlash) muzzleFlash.Play();
             motor.Recoil(input.Aim ? .65f : 1.1f);
@@ -79,9 +82,22 @@ namespace EnglishStrike
             if (blocked) end = obstruction.point;
             if (hasHit && !blocked)
             {
-                var target = hit.collider.GetComponentInParent<Health>();
-                if (target && target.Hit(damage)) GameSession.Current?.hud?.HitMarker(target.Dead);
-                CombatFx.Current?.Impact(hit.point, hit.normal);
+                var english = hit.collider.GetComponentInParent<EnglishTarget>();
+                if (english)
+                {
+                    var result = english.ReceiveShot(LastShotId);
+                    if (result == ListeningCombatModel.HitResult.Correct)
+                    {
+                        GameSession.Current?.hud?.HitMarker(true);
+                        CombatFx.Current?.Impact(hit.point, hit.normal);
+                    }
+                }
+                else
+                {
+                    var target = hit.collider.GetComponentInParent<Health>();
+                    if (target && target.Hit(damage)) GameSession.Current?.hud?.HitMarker(target.Dead);
+                    CombatFx.Current?.Impact(hit.point, hit.normal);
+                }
             }
             CombatFx.Current?.Trace(barrel, end, new Color(.25f, .85f, 1));
         }

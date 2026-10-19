@@ -32,6 +32,7 @@ namespace EnglishStrike
         public string equippedWeapon = "XR24";
         public List<string> defeated = new List<string>();
         public List<WordProgress> english = new List<WordProgress>();
+        public ListeningProgress listening = new ListeningProgress();
         public GameSettings settings = new GameSettings();
         public void Validate()
         {
@@ -39,6 +40,8 @@ namespace EnglishStrike
             if (settings == null) settings = new GameSettings();
             if (defeated == null) defeated = new List<string>();
             if (english == null) english = new List<WordProgress>();
+            if (listening == null) listening = new ListeningProgress();
+            listening.Validate();
             if (float.IsNaN(x) || float.IsInfinity(x) || float.IsNaN(y) || float.IsInfinity(y) ||
                 float.IsNaN(z) || float.IsInfinity(z)) { x = 0; y = 0.1f; z = -16; }
             if (float.IsNaN(yaw) || float.IsInfinity(yaw)) yaw = 0;
