@@ -71,6 +71,35 @@ namespace EnglishStrike.Tests
             Assert.That(GameSession.Current.Won, Is.True); Assert.That(GameSession.Current.Data.experience, Is.EqualTo(250));
             Assert.That(Object.FindObjectsByType<EnemyBrain>(FindObjectsSortMode.None).Length, Is.Zero);
         }
+        [UnityTest] public IEnumerator GreetingProgressResumesNameObjectiveAfterSceneReload()
+        {
+            var session = GameSession.Current;
+            session.Continue();
+            Assert.That(session.director.HasObjective, Is.True);
+            Assert.That(session.director.CurrentObjective, Does.Contain("greeting"));
+            session.director.CompleteObjective();
+            Assert.That(session.Data.english.Count, Is.EqualTo(1));
+            Assert.That(session.Data.english[0].correct, Is.EqualTo(1));
+            Assert.That(session.director.CurrentObjective, Does.Contain("name"));
+
+            // Completing the greeting saves it; interrupt before answering the name prompt.
+            yield return LoadCombatScene(); yield return null;
+            session = GameSession.Current;
+            session.Continue();
+            Assert.That(session.director.CurrentObjective, Does.Contain("name"),
+                "A saved greeting must not prevent the unfinished name objective from resuming");
+            session.director.CompleteObjective();
+            Assert.That(session.Data.english.FindAll(w => w.id == "name_question").Count, Is.EqualTo(1));
+            Assert.That(session.director.HasObjective, Is.False);
+
+            yield return LoadCombatScene(); yield return null;
+            session = GameSession.Current;
+            session.Continue();
+            Assert.That(session.director.HasObjective, Is.False,
+                "Completed English objectives must not restart after loading");
+            Assert.That(session.Data.english.Count, Is.EqualTo(2));
+        }
+
         static IEnumerator LoadCombatScene()
         {
             Debug.Log("ES_TEST_STAGE: scene load begin");
