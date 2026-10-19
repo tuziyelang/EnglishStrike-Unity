@@ -3,10 +3,8 @@ using UnityEngine;
 namespace EnglishStrike
 {
     /// <summary>
-    /// Plays commander/NPC voice lines. Voice files are not recorded yet, so
-    /// this currently runs in subtitle mode: it logs the line and returns
-    /// false, and the caller (GameHud radio panel) shows the subtitle instead.
-    /// When Voice/*.ogg files land under Resources, PlayPhrase will play them.
+    /// Plays imported Toby voice clips from Resources/Voice.
+    /// Missing or unrecorded phrases retain subtitle fallback.
     /// </summary>
     [RequireComponent(typeof(AudioSource))]
     public sealed class VoicePlayer : MonoBehaviour
@@ -18,6 +16,7 @@ namespace EnglishStrike
         {
             source = GetComponent<AudioSource>();
             source.playOnAwake = false;
+            source.spatialBlend = 0;
         }
 
         /// <summary>

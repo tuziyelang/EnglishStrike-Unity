@@ -35,8 +35,7 @@ namespace EnglishStrike
     /// <summary>
     /// Loads the English learning content (welcome-unit1.json) at runtime and
     /// provides phrase/command lookup for radio, NPC and terminal interactions.
-    /// Audio files are not recorded yet: callers must handle HasAudio == false
-    /// by falling back to subtitle display (see VoicePlayer).
+    /// Callers handle missing or unrecorded audio with subtitle fallback.
     /// </summary>
     public sealed class EnglishDialogue : MonoBehaviour
     {

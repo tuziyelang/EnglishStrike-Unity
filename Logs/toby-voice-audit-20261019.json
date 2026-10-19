@@ -1,0 +1,270 @@
+{
+  "checks": "ZIP CRC, standard WAV headers, full ffmpeg decode, non-silent samples, identical decoded PCM, JSON mapping, unique GUIDs",
+  "count": 26,
+  "total_seconds": 26.52,
+  "unity_tests": "NOT_RUN",
+  "apk": "NOT_BUILT",
+  "listening_or_transcription": "NOT_PERFORMED",
+  "files": [
+    {
+      "id": "hello",
+      "resource": "Voice/hello.wav",
+      "seconds": 0.52,
+      "original_sha256": "3e4b423870b7c299af9c2955db0c0a1c4f74490b3e5279740b84835304f1b5e1",
+      "imported_sha256": "943e35fed90281cb66a3f2c7665cbdf520034d35cfe24fc4707aa573291dadd0",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "1f9eb15407f848199fab9d833ea0235e"
+    },
+    {
+      "id": "morning",
+      "resource": "Voice/morning.wav",
+      "seconds": 0.88,
+      "original_sha256": "cd9433ea0622392ba9807f6fba53c8a3bb0883d0dc411fc0d586e51ce8a2ccb8",
+      "imported_sha256": "ee2d72b2448ee5d176e47d3eb93ac06359b363b187e3e684305e04f6ccbf2869",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "3b746eeaf62244e19a64572b1cc84fa9"
+    },
+    {
+      "id": "morning_short",
+      "resource": "Voice/morning_short.wav",
+      "seconds": 0.76,
+      "original_sha256": "40b5ef304b0f1f01782cb73193f8e1f5fae23bec63e52f4f77da34b285232780",
+      "imported_sha256": "28c2fc1aa32c7a9fde469296249b1ee55231ee1573af90bda31d99a63173b383",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "c41ecafbb0ff4f34a1e9675ef4319f1c"
+    },
+    {
+      "id": "afternoon",
+      "resource": "Voice/afternoon.wav",
+      "seconds": 1.0,
+      "original_sha256": "89f4bd3fae515b5d00a7771942bd58d6b86761c71530f374f045b933cb3c8eba",
+      "imported_sha256": "79d4134fb15c963243b591b5f3dbd6416e49ef42099626ed7a7cb880587d42a8",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "8dcfd09e5b784c3b825496f03b748d5a"
+    },
+    {
+      "id": "goodbye",
+      "resource": "Voice/goodbye.wav",
+      "seconds": 0.76,
+      "original_sha256": "230ecc77428a30a55a4f11aafbf75172dec11ee4dbe6da9864c1dc10712558c4",
+      "imported_sha256": "1627ed4ae6bfb035fe1a109e13ef9ff5535d54b9052ab2d5d1033e1c43da5cdd",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "1a6a30a19027450e823c7c2bb33fbb53"
+    },
+    {
+      "id": "bye",
+      "resource": "Voice/bye.wav",
+      "seconds": 0.72,
+      "original_sha256": "1b5dcf5ca5cc05feb84c9033113b749cdb3bf151c9dfa6c67527ded2791f7c49",
+      "imported_sha256": "e3c25d6a5119595612cfd4b59ba3bcb83ddba848bf9a929bcdd2837537cb255e",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "f48a279e00e64f29b5f987f04121c9d7"
+    },
+    {
+      "id": "how_are_you",
+      "resource": "Voice/how_are_you.wav",
+      "seconds": 1.08,
+      "original_sha256": "e43ec7135a7998f9741402ede9b341b840c75742ef09451f757b72886c13317a",
+      "imported_sha256": "c1073a71f23f42bf1f0a55ef543022fd5b91868d4b4550dc1bec80b9ecb07caa",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "c5f19733703a418d93dbc72003e9f598"
+    },
+    {
+      "id": "fine",
+      "resource": "Voice/fine.wav",
+      "seconds": 0.92,
+      "original_sha256": "b8db77d783ba7563c3019bc7330e52a26fcdd8f81a63607e376e5367967b4096",
+      "imported_sha256": "51a213e4835131294034626b8b87804310fc4179057b52efb6f06e00fdcfab51",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "9eec3615f1c9445aa93753dfc85ad0b8"
+    },
+    {
+      "id": "ok",
+      "resource": "Voice/ok.wav",
+      "seconds": 0.76,
+      "original_sha256": "e5badef2bfca23a03fd71f655dd1a0546bf53cd6f434b65d22e42b15ddeec99c",
+      "imported_sha256": "ca5e7d6a52c1f05c5652135ce7ccf1c4e20bee963320a345ea1d286ef6bc2b0e",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "eca7af889e014b5a8f0797442747d93d"
+    },
+    {
+      "id": "name_question",
+      "resource": "Voice/name_question.wav",
+      "seconds": 0.92,
+      "original_sha256": "27a7bfec781e623b4e62c9276e224b9d7cd35c42db8c562d55748f9aa6d63b2e",
+      "imported_sha256": "9e80a718ebfa0ce7b8ce8a8468afc26b14b55d7e9128cee70d01bee7a8bcbb5b",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "1a271f1b6db744d2b3c13cd5453503e1"
+    },
+    {
+      "id": "i_am_toby",
+      "resource": "Voice/i_am_toby.wav",
+      "seconds": 0.8,
+      "original_sha256": "274d8bb760a26d663f9309fa3326664eb14150ab463acee4fff3dd1f99089cd5",
+      "imported_sha256": "9215cbbfb6d9bd206e50cdd88b90feb6e8b8611c73b6d4c7b0e8846c2c15389e",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "fea078237ef149c6aad64c9e4024b8b0"
+    },
+    {
+      "id": "name_tutu",
+      "resource": "Voice/name_tutu.wav",
+      "seconds": 1.24,
+      "original_sha256": "0e6aafbab54708f2ce5163d1e4b58196ed4db1328292379aaaf41a8df2fb7102",
+      "imported_sha256": "eff397579225d1d68cc98baa0871216404c09b20778a6c7463754c86cc15345b",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "008611b1f293492b91b9bb768675a59d"
+    },
+    {
+      "id": "nice_to_meet",
+      "resource": "Voice/nice_to_meet.wav",
+      "seconds": 1.08,
+      "original_sha256": "71ec4f24493e390bf77f0b892a4f2ab13a5add0e4d0a45493893f22314490210",
+      "imported_sha256": "1143672b9470562e47ab31d04ecc550ff40e294c50f31bbcf409ea2547802603",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "04276f448b3444068f95a1ba007f4deb"
+    },
+    {
+      "id": "nice_to_meet_too",
+      "resource": "Voice/nice_to_meet_too.wav",
+      "seconds": 1.16,
+      "original_sha256": "b31433ab13d692c6778adc0aa501b611181124d7dfbc003769f7cc0299b09637",
+      "imported_sha256": "ee1ccd1a4951be1798e12c34df74dc1a4d01a705fb05ec7aee10c9bcfeabb519",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "edc565f39b4840828c27f09d5f64fc94"
+    },
+    {
+      "id": "this_is_peck",
+      "resource": "Voice/this_is_peck.wav",
+      "seconds": 1.32,
+      "original_sha256": "c6fb1c6d70c682739437269b5a493e88aeca39b91634d6ffb3fd413fc66d8c87",
+      "imported_sha256": "e5c13fe730a5da397c92cc642b677b8fd1ffee30ea2a4d8f173efb2f1df85916",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "0aa4b64f3b3d4d97a6c0b532a7fe3692"
+    },
+    {
+      "id": "english_is_easy",
+      "resource": "Voice/english_is_easy.wav",
+      "seconds": 1.16,
+      "original_sha256": "c66fbce4edbd2b83b0eceee36cf975d14ffc1e320e3e7baaf0976bc685faddde",
+      "imported_sha256": "81c581ff6e33ea60d0b8776995e6055878d2fd7e55092ce6f21336e3923e626b",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "c9c851afdcaa4ae5adf104a62aaf948d"
+    },
+    {
+      "id": "come_on_join",
+      "resource": "Voice/come_on_join.wav",
+      "seconds": 1.2,
+      "original_sha256": "6e7ce4eff6d6cc6305022bdf94cbae4cac72169dffc93f31bcabcfbb2543e8c1",
+      "imported_sha256": "9893a9266d2e759a0343c1c37a33b62c044ab4fd8c785f548f85e073de179c24",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "bb24ab1bb9094b3685d75c2d3c48c2a1"
+    },
+    {
+      "id": "lets_begin",
+      "resource": "Voice/lets_begin.wav",
+      "seconds": 0.92,
+      "original_sha256": "2b22f7813a981399fe3da408d71376d5f92a210d448f11a5bb6dfb929d48c6b8",
+      "imported_sha256": "0d69448b24566bf86a6fb8a0a4132b74c73bff35c98e746491e5b2f2c3f59053",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "1f938ab27341484296defb3cc195d7cb"
+    },
+    {
+      "id": "are_you_ready",
+      "resource": "Voice/are_you_ready.wav",
+      "seconds": 1.32,
+      "original_sha256": "1988e2ce990c657ec7c7fa97ef8fd091162efd0847de9f7cac58a31a27303e63",
+      "imported_sha256": "b376fe5333b740162e3a7ce12b946ab8b8057cb01c394846aabfb6697d2c8a67",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "b7707df2ee11413889a03c0f504ea0d7"
+    },
+    {
+      "id": "yeah",
+      "resource": "Voice/yeah.wav",
+      "seconds": 0.4,
+      "original_sha256": "26153dd00b147c679ac18bc04c92f36f4e7ec347884994cd2f9a3fdb1dcb0b38",
+      "imported_sha256": "8ed3c77a12a683a65594781affda93ac211a8785c0241362bf692d4d4e295211",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "beec2080825b4a808bc1001970b78805"
+    },
+    {
+      "id": "ok_join_in",
+      "resource": "Voice/ok_join_in.wav",
+      "seconds": 1.72,
+      "original_sha256": "effcdb150990328947b5114d189b00046efee27a622ba6f45aa524470b9d4eec",
+      "imported_sha256": "45242a4e8b9e424c780a92c923bf337595fa3a88329e3c46e031b27eb0dcf9c8",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "6ce8085fff4a427b8b79d45f8470d289"
+    },
+    {
+      "id": "hello_peck",
+      "resource": "Voice/hello_peck.wav",
+      "seconds": 1.16,
+      "original_sha256": "9fff50cea33b7cd61c9237abf53a392117e2e34df4fefc18e3d16814f94b3acc",
+      "imported_sha256": "458ed7fcef0b2c5b078128839fb7ad2889b1814679e2d1f3226390c2a3b76d87",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "594fb7c206ad438d92550839956751e2"
+    },
+    {
+      "id": "goodbye_peck",
+      "resource": "Voice/goodbye_peck.wav",
+      "seconds": 1.08,
+      "original_sha256": "bda37a5613ae11a402963e0dcd8abbb84110c4e3c28708688182575c40695f05",
+      "imported_sha256": "8a63c47e5c8355aa82e57efe3691f5229b86a12d345fa8b55e386976892bbd2d",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "005ae8b6c4c64830bf26cf15dc0ae7f6"
+    },
+    {
+      "id": "good_morning_peck",
+      "resource": "Voice/good_morning_peck.wav",
+      "seconds": 1.16,
+      "original_sha256": "f9e48e3bad80765bf4f8f55871e015fd24ccd4ed3c197274b70c936b4b1c285f",
+      "imported_sha256": "753f84182e6e5e9d561517506796134be4a17b501b6a8391e3c6a93cd69b883b",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "a5c5caa677874354ae031b03e8d4b85d"
+    },
+    {
+      "id": "good_night_peck",
+      "resource": "Voice/good_night_peck.wav",
+      "seconds": 1.04,
+      "original_sha256": "345c38d273da2c3aca8dc9f887ae07f78f3c9e4aaf050a1a065faf995c9f11d2",
+      "imported_sha256": "be10e87a875637fbcf84789c32c52c706c04435ca7be78578960eb5bf85ee5f8",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "6335ccadbe5847aebbcf751ea1422b00"
+    },
+    {
+      "id": "happy_birthday_peck",
+      "resource": "Voice/happy_birthday_peck.wav",
+      "seconds": 1.44,
+      "original_sha256": "81825703c84545b84bbb10ff74f96a1dc7355927d7e64ee98644a592748e31a7",
+      "imported_sha256": "5fc9a2c14b17e4f1f1f607a63d087147e5a703b902e0b11ce3048cb82b07577f",
+      "removed_id3_bytes": 37,
+      "pcm_identical": true,
+      "guid": "9929a361557e4ab3b77249f7f2d2cef4"
+    }
+  ]
+}

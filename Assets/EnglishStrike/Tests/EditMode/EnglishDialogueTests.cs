@@ -44,12 +44,34 @@ namespace EnglishStrike.Tests
             var dialogue = new GameObject("d").AddComponent<EnglishDialogue>();
             try
             {
-                // AddComponent invokes Awake, which loads the real project Resources asset.
+                // EditMode tests explicitly load content; MonoBehaviour Awake is a runtime callback.
+                dialogue.Load();
                 Assert.That(dialogue.Loaded, Is.True);
                 Assert.That(dialogue.GetPhrase("hello"), Is.Not.Null);
                 Assert.That(dialogue.GetPhrase("__missing_phrase__"), Is.Null);
             }
             finally { Object.DestroyImmediate(dialogue.gameObject); }
+        }
+
+        [Test] public void AllRecordedPhrasesResolveToImportedVoiceClips()
+        {
+            var go = new GameObject("voice-content");
+            try
+            {
+                var dialogue = go.AddComponent<EnglishDialogue>();
+                dialogue.Load();
+                Assert.That(dialogue.Loaded, Is.True);
+                Assert.That(dialogue.Content.phrases.Length, Is.EqualTo(26));
+                foreach (var phrase in dialogue.Content.phrases)
+                {
+                    Assert.That(phrase.audioStatus, Is.EqualTo("RECORDED"), phrase.id);
+                    Assert.That(dialogue.HasAudio(phrase), Is.True, phrase.id);
+                    var clip = Resources.Load<AudioClip>(System.IO.Path.ChangeExtension(phrase.audioPath, null));
+                    Assert.That(clip.length, Is.GreaterThan(0), phrase.id);
+                    Assert.That(clip.channels, Is.EqualTo(1), phrase.id);
+                }
+            }
+            finally { Object.DestroyImmediate(go); }
         }
 
         [Test] public void MissionDirectorFiresEventsInOrder()
@@ -93,13 +115,15 @@ namespace EnglishStrike.Tests
             {
                 var dialogue = dialogueGo.AddComponent<EnglishDialogue>();
                 var voice = voiceGo.AddComponent<VoicePlayer>();
+                dialogue.Load();
                 voice.dialogue = dialogue;
                 Assert.That(dialogue.Loaded, Is.True);
-                var phrase = dialogue.GetPhrase("hello");
-                Assert.That(phrase, Is.Not.Null);
-                Assert.That(phrase.audioStatus, Is.EqualTo("NOT_RECORDED"));
-                Assert.That(dialogue.HasAudio(phrase), Is.False);
-                Assert.That(voice.PlayPhrase("hello"), Is.False);
+                // Missing IDs and explicitly unrecorded entries retain subtitle fallback.
+                var missing = new Phrase { id = "missing", audioPath = "Voice/__missing__.wav", audioStatus = "RECORDED" };
+                Assert.That(dialogue.HasAudio(missing), Is.False);
+                var unrecorded = new Phrase { id = "unrecorded", audioPath = "Voice/hello.wav", audioStatus = "NOT_RECORDED" };
+                Assert.That(dialogue.HasAudio(unrecorded), Is.False);
+                Assert.That(voice.PlayPhrase("__missing_phrase__"), Is.False);
             }
             finally { Object.DestroyImmediate(dialogueGo); Object.DestroyImmediate(voiceGo); }
         }
