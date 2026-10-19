@@ -1,87 +1,73 @@
-// Wuhan map: road centerline -> flat ribbon mesh.
-// Width from OSM highway tag. Generates quads along the polyline.
-// Y set by terrain interface (flat 0 in Phase 2 until DEM is available).
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace EnglishStrike.WuhanMap
 {
     public static class WuhanRoadGenerator
     {
         public static GameObject Generate(OsmRoad road, Transform parent,
-            double originLon, double originLat, IWuhanTerrain terrain, Material roadMat)
+            double originLon, double originLat, IWuhanTerrain terrain, Material roadMat, Rect? clipBounds = null)
         {
-            if (road.points.Count < 2) return null;
-
-            var pts = new List<Vector3>();
-            foreach (var n in road.points)
+            if (road == null || road.points == null || road.points.Count < 2 || !WuhanPolygon.Finite(road.widthMeters) || road.widthMeters <= 0) return null;
+            var verts = new List<Vector3>(); var tris = new List<int>(); var uv = new List<Vector2>();
+            float half = road.widthMeters * 0.5f;
+            for (int i = 1; i < road.points.Count; i++)
             {
-                GeoConverter.ToLocal(n.lon, n.lat, originLon, originLat, out float x, out float z);
-                float y = terrain != null ? terrain.GetHeight(x, z) : 0f;
-                pts.Add(new Vector3(x, y + 0.05f, z)); // slight lift to avoid z-fighting
-            }
-
-            float halfW = road.widthMeters * 0.5f;
-            var verts = new List<Vector3>();
-            var tris = new List<int>();
-            var uvs = new List<Vector2>();
-
-            for (int i = 0; i < pts.Count; i++)
-            {
-                Vector3 dir;
-                if (i == 0) dir = (pts[1] - pts[0]).normalized;
-                else if (i == pts.Count - 1) dir = (pts[i] - pts[i - 1]).normalized;
-                else dir = (pts[i + 1] - pts[i - 1]).normalized;
-                dir.y = 0; dir.Normalize();
-                Vector3 side = new Vector3(-dir.z, 0, dir.x) * halfW;
-
-                int s = verts.Count;
-                verts.Add(pts[i] - side);
-                verts.Add(pts[i] + side);
-                uvs.Add(new Vector2(0, i * 0.5f));
-                uvs.Add(new Vector2(1, i * 0.5f));
-                if (i > 0)
+                var na = road.points[i - 1]; var nb = road.points[i];
+                if (na == null || nb == null) return null;
+                GeoConverter.ToLocal(na.lon, na.lat, originLon, originLat, out float ax, out float az);
+                GeoConverter.ToLocal(nb.lon, nb.lat, originLon, originLat, out float bx, out float bz);
+                var a = new Vector2(ax, az); var b = new Vector2(bx, bz);
+                if (!WuhanPolygon.Finite(ax) || !WuhanPolygon.Finite(az) || !WuhanPolygon.Finite(bx) || !WuhanPolygon.Finite(bz)) return null;
+                if (clipBounds.HasValue)
                 {
-                    int p = s - 2;
-                    tris.Add(p); tris.Add(s); tris.Add(p + 1);
-                    tris.Add(p + 1); tris.Add(s); tris.Add(s + 1);
+                    var r = clipBounds.Value;
+                    r = Rect.MinMaxRect(r.xMin + half, r.yMin + half, r.xMax - half, r.yMax - half);
+                    if (!WuhanMapBounds.ClipSegment(r, ref a, ref b)) continue;
                 }
+                if ((b - a).sqrMagnitude < 0.000001f) continue;
+                var dir = (b - a).normalized; var side = new Vector2(-dir.y, dir.x) * half;
+                // Separate segment quads avoid inverted faces at U-turns / folded averaged joins.
+                var corners = new[] { a - side, a + side, b - side, b + side };
+                int s = verts.Count;
+                foreach (var p in corners)
+                {
+                    float y = terrain != null ? terrain.GetHeight(p.x, p.y) : 0;
+                    if (!WuhanPolygon.Finite(y)) return null;
+                    verts.Add(new Vector3(p.x, y + 0.05f, p.y));
+                }
+                var n0 = Vector3.Cross(verts[s + 1] - verts[s], verts[s + 2] - verts[s]);
+                var n1 = Vector3.Cross(verts[s + 3] - verts[s + 1], verts[s + 2] - verts[s + 1]);
+                if (!WuhanPolygon.Finite(n0.sqrMagnitude) || !WuhanPolygon.Finite(n1.sqrMagnitude) || n0.y <= 0 || n1.y <= 0 ||
+                    n0.sqrMagnitude <= 0.0000000001f || n1.sqrMagnitude <= 0.0000000001f)
+                { verts.RemoveRange(s, 4); continue; }
+                float length = Vector2.Distance(a, b);
+                uv.Add(Vector2.zero); uv.Add(Vector2.right); uv.Add(new Vector2(0, length)); uv.Add(new Vector2(1, length));
+                // XZ left turn has negative Y cross product: reverse the old winding.
+                tris.Add(s); tris.Add(s + 1); tris.Add(s + 2);
+                tris.Add(s + 1); tris.Add(s + 3); tris.Add(s + 2);
             }
-
-            var mesh = new Mesh { name = $"Road_{road.osmId}" };
-            mesh.SetVertices(verts);
-            mesh.SetTriangles(tris, 0);
-            mesh.SetUVs(0, uvs);
-            mesh.RecalculateNormals();
-
+            if (tris.Count == 0) return null;
+            var mesh = new Mesh { name = $"RoadMesh_{road.osmId}", indexFormat = verts.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            mesh.SetVertices(verts); mesh.SetUVs(0, uv); mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
             var go = new GameObject(string.IsNullOrEmpty(road.name) ? $"Road_{road.osmId}" : road.name);
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = roadMat;
-            // Roads are walkable; no collider needed (terrain handles it).
+            go.AddComponent<MeshRenderer>().sharedMaterial = roadMat;
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
             return go;
         }
     }
-
-    /// <summary>
-    /// Terrain height interface. Phase 2 ships a flat implementation;
-    /// a DEM-backed implementation can replace it without touching generators.
-    /// Areas without verified elevation data MUST report IsVerified=false.
-    /// </summary>
     public interface IWuhanTerrain
     {
         float GetHeight(float x, float z);
         bool IsVerified(float x, float z);
     }
-
-    /// <summary>
-    /// Flat terrain placeholder. Marks everything as unverified.
-    /// Snake Hill (蛇山) elevation is NOT fabricated here.
-    /// </summary>
     public sealed class WuhanFlatTerrain : IWuhanTerrain
     {
-        public float GetHeight(float x, float z) => 0f;
+        public float GetHeight(float x, float z) => 0;
         public bool IsVerified(float x, float z) => false;
     }
 }

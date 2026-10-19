@@ -1,0 +1,21 @@
+{
+  "date_utc": "2026-10-19",
+  "platform": "Linux-6.18.55-x86_64-with-glibc2.41",
+  "executables": {
+    "Unity": null,
+    "UnityHub": null,
+    "unity-editor": null,
+    "dotnet": null,
+    "csc": null,
+    "mcs": null,
+    "mono": null
+  },
+  "unity_version_required": "6000.3.22f1",
+  "urp_required": "17.3.0",
+  "unity_editor_run": false,
+  "license_status": "not verified; no Editor installed",
+  "package_resolution_run": false,
+  "editor_screenshots": [],
+  "apk_build_triggered": false,
+  "network_install_probe": "curl https://dot.net/v1/dotnet-install.sh failed: could not connect to inherited proxy port 8080"
+}

@@ -1,0 +1,143 @@
+test_coordinate_axis_and_dimensions (__main__.IndependentChecks.test_coordinate_axis_and_dimensions) ... ok
+test_reference_cleans_duplicates_collinear (__main__.IndependentChecks.test_reference_cleans_duplicates_collinear) ... ok
+test_reference_concave_both_orientations (__main__.IndependentChecks.test_reference_concave_both_orientations) ... ok
+test_reference_rejects_bowtie (__main__.IndependentChecks.test_reference_rejects_bowtie) ... ok
+test_reference_rejects_degenerate (__main__.IndependentChecks.test_reference_rejects_degenerate) ... ok
+test_source_ear_index_winding (__main__.IndependentChecks.test_source_ear_index_winding) ... ok
+test_source_road_index_winding_for_multiple_headings (__main__.IndependentChecks.test_source_road_index_winding_for_multiple_headings) ... ok
+test_source_wall_index_winding (__main__.IndependentChecks.test_source_wall_index_winding) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.048s
+
+OK
+{
+  "scope": "Python independent data/reference-math and source-index audit; not C# or Unity execution",
+  "unity_editor_executed": false,
+  "csharp_compiled": false,
+  "reference_checks_run": 8,
+  "reference_failures": 0,
+  "reference_errors": 0,
+  "status": "passed",
+  "osm": {
+    "source_git_blob_sha1": "46021fbda4a80a8ea48ac07613fe0e5391b1bbc5",
+    "source_sha256": "ab8b8e06377d3842b14852840b5e722df3b9f6bf9b4803885f70d6e0c0e20523",
+    "nodes": 2122,
+    "duplicate_node_ids": 0,
+    "ways": 234,
+    "relations": 35,
+    "missing_way_node_refs": [],
+    "building_ways": 67,
+    "reference_triangulatable_buildings": 67,
+    "invalid_buildings": [],
+    "reference_building_triangles": 1792,
+    "complete_buildings_crossing_download_bounds": [
+      "633866282",
+      "1135986378",
+      "1135986381",
+      "1135986382",
+      "1313792244",
+      "1314535676",
+      "1314536878",
+      "1490035672"
+    ],
+    "highway_ways": 121,
+    "highway_area_ways_skipped": 5,
+    "centreline_road_candidates_before_clipping": 116,
+    "multipolygons": [
+      {
+        "id": "16519607",
+        "tags": {
+          "highway": "pedestrian",
+          "type": "multipolygon"
+        },
+        "members": [
+          {
+            "type": "way",
+            "ref": "1216693028",
+            "role": "outer"
+          },
+          {
+            "type": "way",
+            "ref": "1278674430",
+            "role": "inner"
+          }
+        ]
+      },
+      {
+        "id": "17543724",
+        "tags": {
+          "highway": "pedestrian",
+          "type": "multipolygon"
+        },
+        "members": [
+          {
+            "type": "way",
+            "ref": "1216693025",
+            "role": "outer"
+          },
+          {
+            "type": "way",
+            "ref": "81641900",
+            "role": "inner"
+          }
+        ]
+      },
+      {
+        "id": "17543725",
+        "tags": {
+          "highway": "pedestrian",
+          "type": "multipolygon"
+        },
+        "members": [
+          {
+            "type": "way",
+            "ref": "1216693031",
+            "role": "outer"
+          },
+          {
+            "type": "way",
+            "ref": "140619247",
+            "role": "inner"
+          }
+        ]
+      },
+      {
+        "id": "17543726",
+        "tags": {
+          "highway": "pedestrian",
+          "type": "multipolygon"
+        },
+        "members": [
+          {
+            "type": "way",
+            "ref": "1216728232",
+            "role": "outer"
+          },
+          {
+            "type": "way",
+            "ref": "633612794",
+            "role": "inner"
+          }
+        ]
+      }
+    ],
+    "building_multipolygons": 0,
+    "building_height_tags": 1,
+    "building_level_tags": 10,
+    "raw_size_metres": [
+      517.6989684172777,
+      596.916
+    ],
+    "playable_size_metres": [
+      300,
+      300
+    ]
+  },
+  "metadata": {
+    "meta_files_checked": 98,
+    "duplicate_guids": {},
+    "malformed_meta": [],
+    "missing_map_meta": []
+  }
+}

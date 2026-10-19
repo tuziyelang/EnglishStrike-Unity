@@ -1,190 +1,99 @@
-// Wuhan map: building footprint -> 3D block mesh.
-// Handles concave polygons via ear clipping. Generates: top, bottom, sides.
-// Each building gets a MeshCollider + a WuhanBuildingInfo marker (for later
-// replacement with detailed FBX/GLB models).
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace EnglishStrike.WuhanMap
 {
-    /// <summary>
-    /// Marker on every generated building. Priority landmarks can be swapped
-    /// for detailed models later without touching the generator.
-    /// </summary>
-    public sealed class WuhanBuildingInfo : MonoBehaviour
-    {
-        public long osmId;
-        public string buildingName;
-        public float heightMeters;
-        public HeightSource heightSource;
-        public bool isLandmark; // Yellow Crane Tower, pavilions, etc.
-        public string HeightLabel => heightSource == HeightSource.Surveyed ? "surveyed"
-            : heightSource == HeightSource.EstimatedFromLevels ? "estimated(levels)"
-            : "unknown(default)";
-    }
-
     public static class WuhanBuildingGenerator
     {
-        /// <summary>
-        /// Extrude a building footprint to a 3D block. Returns the GameObject.
-        /// parent: container. yBase: terrain height at building location.
-        /// </summary>
+        // Legacy flat-base overload retained for existing callers.
         public static GameObject Generate(OsmBuilding b, Transform parent,
             double originLon, double originLat, float yBase, Material wallMat, Material roofMat)
+            => Generate(b, parent, originLon, originLat, new FixedTerrain(yBase), wallMat, roofMat);
+
+        public static GameObject Generate(OsmBuilding b, Transform parent,
+            double originLon, double originLat, IWuhanTerrain terrain, Material wallMat, Material roofMat)
         {
-            // Convert outline to local XZ
-            var pts2d = new List<Vector2>();
+            if (b == null || b.outline == null || !WuhanPolygon.Finite(b.heightMeters) || b.heightMeters <= 0) return null;
+            if (b.holes != null && b.holes.Count > 0)
+            { Debug.LogWarning($"[WuhanMap] Building {b.osmId}: holes unsupported, skipped rather than filled"); return null; }
+            var raw = new List<Vector2>();
             foreach (var n in b.outline)
             {
+                if (n == null) return null;
                 GeoConverter.ToLocal(n.lon, n.lat, originLon, originLat, out float x, out float z);
-                pts2d.Add(new Vector2(x, z));
+                raw.Add(new Vector2(x, z));
             }
-            // Remove closing duplicate for triangulation
-            if (pts2d.Count > 1 && (pts2d[0] - pts2d[pts2d.Count - 1]).sqrMagnitude < 1e-8f)
-                pts2d.RemoveAt(pts2d.Count - 1);
-            if (pts2d.Count < 3) return null;
+            if (!WuhanPolygon.TryTriangulate(raw, out var pts, out var caps, out var error))
+            { Debug.LogWarning($"[WuhanMap] Building {b.osmId}: {error}, skipped"); return null; }
 
-            var triangles = Triangulate(pts2d);
-            if (triangles == null || triangles.Count == 0) return null;
-
-            var go = new GameObject(string.IsNullOrEmpty(b.name) ? $"Building_{b.osmId}" : b.name);
-            go.transform.SetParent(parent, false);
-
-            var mesh = new Mesh { name = $"Mesh_{b.osmId}" };
-            var verts = new List<Vector3>();
-            var tris = new List<int>();
-            var uvs = new List<Vector2>();
-
-            float h = b.heightMeters;
-
-            // Top face (y = yBase + h)
-            int topStart = verts.Count;
-            foreach (var p in pts2d) { verts.Add(new Vector3(p.x, yBase + h, p.y)); uvs.Add(p * 0.1f); }
-            foreach (var t in triangles) { tris.Add(topStart + t); }
-
-            // Bottom face (y = yBase), reversed winding
-            int botStart = verts.Count;
-            foreach (var p in pts2d) { verts.Add(new Vector3(p.x, yBase - 0.1f, p.y)); uvs.Add(p * 0.1f); }
-            for (int i = triangles.Count - 1; i >= 0; i--) tris.Add(botStart + triangles[i]);
-
-            // Sides
-            for (int i = 0; i < pts2d.Count; i++)
+            // Level roof above the highest footprint sample, foundations follow the terrain.
+            // This is a blockout foundation policy, not a DEM or a surveyed building base.
+            var bases = new List<float>();
+            float highest = float.NegativeInfinity;
+            bool verified = terrain != null;
+            foreach (var p in pts)
             {
-                int j = (i + 1) % pts2d.Count;
-                var a = pts2d[i]; var c = pts2d[j];
-                int s = verts.Count;
-                verts.Add(new Vector3(a.x, yBase, a.y));
-                verts.Add(new Vector3(c.x, yBase, c.y));
-                verts.Add(new Vector3(c.x, yBase + h, c.y));
-                verts.Add(new Vector3(a.x, yBase + h, a.y));
-                uvs.Add(new Vector2(0, 0)); uvs.Add(new Vector2(1, 0));
-                uvs.Add(new Vector2(1, 1)); uvs.Add(new Vector2(0, 1));
-                tris.Add(s); tris.Add(s + 2); tris.Add(s + 1);
-                tris.Add(s); tris.Add(s + 3); tris.Add(s + 2);
+                float y = terrain != null ? terrain.GetHeight(p.x, p.y) : 0;
+                if (!WuhanPolygon.Finite(y)) return null;
+                bases.Add(y - 0.1f); highest = Mathf.Max(highest, y);
+                verified &= terrain != null && terrain.IsVerified(p.x, p.y);
             }
-
-            mesh.SetVertices(verts);
-            mesh.SetTriangles(tris, 0);
-            mesh.SetUVs(0, uvs);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-
-            // Two submeshes would need material split; use wall mat for all in Phase 2.
-            var mf = go.AddComponent<MeshFilter>();
-            mf.sharedMesh = mesh;
-            var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = wallMat;
-
-            var col = go.AddComponent<MeshCollider>();
-            col.sharedMesh = mesh;
-
-            var info = go.AddComponent<WuhanBuildingInfo>();
-            info.osmId = b.osmId;
-            info.buildingName = b.name;
-            info.heightMeters = h;
-            info.heightSource = b.heightSource;
-            info.isLandmark = IsLandmark(b);
-
-            return go;
-        }
-
-        static bool IsLandmark(OsmBuilding b)
-        {
-            if (string.IsNullOrEmpty(b.name)) return false;
-            return b.name.Contains("黄鹤楼") || b.name.Contains("白云阁") || b.name.Contains("千禧钟");
-        }
-
-        /// <summary>Ear clipping triangulation. Handles concave polygons. Returns triangle indices.</summary>
-        static List<int> Triangulate(List<Vector2> pts)
-        {
-            int n = pts.Count;
-            if (n < 3) return null;
-            // Ensure counterclockwise
-            if (SignedArea(pts) < 0) pts.Reverse();
-
-            var indices = new List<int>();
-            for (int i = 0; i < n; i++) indices.Add(i);
-            var tris = new List<int>();
-            int guard = 0;
-
-            while (indices.Count > 3 && guard < n * n)
-            {
-                guard++;
-                bool earFound = false;
-                for (int i = 0; i < indices.Count; i++)
-                {
-                    int prev = indices[(i - 1 + indices.Count) % indices.Count];
-                    int curr = indices[i];
-                    int next = indices[(i + 1) % indices.Count];
-                    if (IsEar(pts, prev, curr, next, indices))
-                    {
-                        tris.Add(prev); tris.Add(curr); tris.Add(next);
-                        indices.RemoveAt(i);
-                        earFound = true;
-                        break;
-                    }
-                }
-                if (!earFound) break; // degenerate, bail out
-            }
-            if (indices.Count == 3) { tris.Add(indices[0]); tris.Add(indices[1]); tris.Add(indices[2]); }
-            return tris;
-        }
-
-        static float SignedArea(List<Vector2> pts)
-        {
-            float a = 0;
+            float roofY = highest + b.heightMeters;
+            var verts = new List<Vector3>(); var uv = new List<Vector2>();
+            var faces = new List<int>(); var walls = new List<int>();
+            for (int i = 0; i < pts.Count; i++) { verts.Add(new Vector3(pts[i].x, roofY, pts[i].y)); uv.Add(pts[i] * 0.1f); }
+            faces.AddRange(caps); // upward roof
+            int bottom = verts.Count;
+            for (int i = 0; i < pts.Count; i++) { verts.Add(new Vector3(pts[i].x, bases[i], pts[i].y)); uv.Add(pts[i] * 0.1f); }
+            for (int i = 0; i < caps.Count; i += 3)
+            { faces.Add(bottom + caps[i]); faces.Add(bottom + caps[i + 2]); faces.Add(bottom + caps[i + 1]); }
             for (int i = 0; i < pts.Count; i++)
             {
-                int j = (i + 1) % pts.Count;
-                a += pts[i].x * pts[j].y - pts[j].x * pts[i].y;
+                int j = (i + 1) % pts.Count, s = verts.Count;
+                verts.Add(new Vector3(pts[i].x, bases[i], pts[i].y));
+                verts.Add(new Vector3(pts[j].x, bases[j], pts[j].y));
+                verts.Add(new Vector3(pts[j].x, roofY, pts[j].y));
+                verts.Add(new Vector3(pts[i].x, roofY, pts[i].y));
+                float length = Vector2.Distance(pts[i], pts[j]);
+                uv.Add(Vector2.zero); uv.Add(new Vector2(length, 0));
+                uv.Add(new Vector2(length, roofY - bases[j])); uv.Add(new Vector2(0, roofY - bases[i]));
+                // CCW footprint: these normals face away from the polygon interior.
+                walls.Add(s); walls.Add(s + 2); walls.Add(s + 1);
+                walls.Add(s); walls.Add(s + 3); walls.Add(s + 2);
             }
-            return a * 0.5f;
+            if (!ValidTriangles(verts, walls) || !ValidTriangles(verts, faces))
+            { Debug.LogWarning($"[WuhanMap] Building {b.osmId}: degenerate/non-finite 3D geometry, skipped"); return null; }
+            var mesh = new Mesh { name = $"BuildingMesh_{b.osmId}", indexFormat = verts.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            mesh.SetVertices(verts); mesh.SetUVs(0, uv); mesh.subMeshCount = 2;
+            mesh.SetTriangles(walls, 0); mesh.SetTriangles(faces, 1);
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            var go = new GameObject(string.IsNullOrEmpty(b.name) ? $"Building_{b.osmId}" : b.name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterials = new[] { wallMat, roofMat != null ? roofMat : wallMat };
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            var info = go.AddComponent<WuhanBuildingInfo>();
+            info.osmId = b.osmId; info.buildingName = b.name; info.heightMeters = b.heightMeters;
+            info.heightSource = b.heightSource; info.terrainVerified = verified;
+            info.isLandmark = !string.IsNullOrEmpty(b.name) && (b.name.Contains("黄鹤楼") || b.name.Contains("白云阁") || b.name.Contains("千禧钟"));
+            return go;
         }
-
-        static bool IsEar(List<Vector2> pts, int a, int b, int c, List<int> indices)
+        static bool ValidTriangles(List<Vector3> vertices, List<int> triangles)
         {
-            var pa = pts[a]; var pb = pts[b]; var pc = pts[c];
-            // Must be convex (CCW turn)
-            float cross = (pb.x - pa.x) * (pc.y - pa.y) - (pb.y - pa.y) * (pc.x - pa.x);
-            if (cross <= 1e-6f) return false;
-            // No other point inside triangle
-            foreach (int idx in indices)
+            for (int i = 0; i < triangles.Count; i += 3)
             {
-                if (idx == a || idx == b || idx == c) continue;
-                if (PointInTriangle(pts[idx], pa, pb, pc)) return false;
+                var n = Vector3.Cross(vertices[triangles[i + 1]] - vertices[triangles[i]], vertices[triangles[i + 2]] - vertices[triangles[i]]);
+                if (!WuhanPolygon.Finite(n.sqrMagnitude) || n.sqrMagnitude <= 0.0000000001f) return false;
             }
             return true;
         }
-
-        static bool PointInTriangle(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
+        sealed class FixedTerrain : IWuhanTerrain
         {
-            float d1 = Sign(p, a, b), d2 = Sign(p, b, c), d3 = Sign(p, c, a);
-            bool neg = (d1 < 0) || (d2 < 0) || (d3 < 0);
-            bool pos = (d1 > 0) || (d2 > 0) || (d3 > 0);
-            return !(neg && pos);
+            readonly float height;
+            public FixedTerrain(float height) { this.height = height; }
+            public float GetHeight(float x, float z) => height;
+            public bool IsVerified(float x, float z) => false;
         }
-
-        static float Sign(Vector2 p1, Vector2 p2, Vector2 p3)
-            => (p1.x - p3.x) * (p2.y - p3.y) - (p2.x - p3.x) * (p1.y - p3.y);
     }
 }

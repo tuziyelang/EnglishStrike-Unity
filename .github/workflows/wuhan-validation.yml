@@ -1,0 +1,139 @@
+name: Wuhan Unity validation (manual, approval required)
+run-name: Wuhan validation ${{ inputs.target_sha }} / ${{ inputs.execution }}
+
+# Registration on the default branch needs separate approval. No push/PR/schedule triggers.
+on:
+  workflow_dispatch:
+    inputs:
+      target_sha:
+        description: 'Approved full 40-character source commit SHA'
+        required: true
+        type: string
+      execution:
+        description: 'Existing licensed machine preferred; hosted requires existing Pro serial entitlement'
+        required: true
+        type: choice
+        default: self-hosted-hub
+        options:
+          - self-hosted-hub
+          - hosted-existing-pro
+      approved:
+        description: 'Owner approved this single validation run (no APK)'
+        type: boolean
+        default: false
+      license_confirmed:
+        description: 'License owner confirmed entitlement for this runner; no Personal CLI workaround'
+        type: boolean
+        default: false
+      budget_reviewed:
+        description: 'Owner checked remaining Actions minutes, storage and spending block'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+concurrency:
+  group: wuhan-unity-validation
+  cancel-in-progress: false
+
+jobs:
+  hosted-gameci:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.execution == 'hosted-existing-pro' &&
+      inputs.approved && inputs.license_confirmed && inputs.budget_reviewed &&
+      github.run_attempt == '1' && vars.ES_WUHAN_CI_ENABLED == 'true' &&
+      vars.ES_WUHAN_LICENSE_MODE == 'existing-pro-serial' &&
+      inputs.target_sha == vars.ES_WUHAN_APPROVED_SHA
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      ES_TARGET_SHA: ${{ inputs.target_sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4, pinned
+        with:
+          ref: ${{ inputs.target_sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Preflight (before image download or license activation)
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        run: python3 Tools/WuhanCI/preflight.py hosted
+      - name: Verify published image manifest once (no retry)
+        run: >-
+          timeout 60s docker manifest inspect
+          unityci/editor@sha256:4f2c6d45c36be987dd57b8335fab9314e99af5e753c137fc652351e3c0f2093d
+          > "$RUNNER_TEMP/wuhan-image-manifest.json"
+      - name: Compile, run 24 EditMode cases, generate and reload sample
+        id: unity
+        timeout-minutes: 25
+        uses: game-ci/unity-test-runner@32e57712352b500e17974b245a6dce9e11a73213 # v4, reviewed
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          unityVersion: 6000.3.22f1
+          cliVersion: v0.1.72
+          customImage: unityci/editor@sha256:4f2c6d45c36be987dd57b8335fab9314e99af5e753c137fc652351e3c0f2093d
+          projectPath: .
+          testMode: EditMode
+          customParameters: -assemblyNames EnglishStrike.Wuhan.EditTests -esWuhanSceneValidation
+          coverageEnabled: false
+          artifactsPath: raw-artifacts
+          githubToken: ''
+      - name: Verify evidence and prepare sanitized allowlisted artifacts
+        id: evidence
+        if: always()
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        run: python3 Tools/WuhanCI/collect.py
+      - name: Upload evidence (never Library, licenses or the full workspace)
+        if: always() && steps.evidence.outputs.package_ready == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, pinned
+        with:
+          name: wuhan-validation-${{ github.run_id }}
+          path: ci-evidence/
+          if-no-files-found: error
+          retention-days: 3
+          include-hidden-files: false
+
+  existing-hub-machine:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.execution == 'self-hosted-hub' &&
+      inputs.approved && inputs.license_confirmed && inputs.budget_reviewed &&
+      github.run_attempt == '1' && vars.ES_WUHAN_CI_ENABLED == 'true' &&
+      vars.ES_WUHAN_LICENSE_MODE == 'hub-on-this-machine' &&
+      inputs.target_sha == vars.ES_WUHAN_APPROVED_SHA
+    runs-on: [self-hosted, Linux, X64, unity-6000.3.22f1-hub]
+    timeout-minutes: 30
+    env:
+      ES_TARGET_SHA: ${{ inputs.target_sha }}
+      ES_UNITY_EDITOR: ${{ vars.ES_UNITY_EDITOR_PATH }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4, pinned
+        with:
+          ref: ${{ inputs.target_sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check source and existing native Editor (no activation command)
+        run: python3 Tools/WuhanCI/preflight.py native
+      - name: Use the same OS account already activated through Unity Hub
+        timeout-minutes: 25
+        run: bash Tools/WuhanCI/run-native.sh
+      - name: Verify and sanitize evidence
+        id: evidence
+        if: always()
+        run: python3 Tools/WuhanCI/collect.py
+      - name: Upload evidence
+        if: always() && steps.evidence.outputs.package_ready == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, pinned
+        with:
+          name: wuhan-validation-${{ github.run_id }}
+          path: ci-evidence/
+          if-no-files-found: error
+          retention-days: 3
+          include-hidden-files: false

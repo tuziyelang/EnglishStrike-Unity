@@ -8,8 +8,8 @@ namespace EnglishStrike.WuhanMap
     /// <summary>How a building's height was determined. Never fabricate.</summary>
     public enum HeightSource
     {
-        /// <summary>From OSM 'height' tag (meters). Surveyed.</summary>
-        Surveyed,
+        /// <summary>From OSM 'height' tag (meters); provenance is not independently verified.</summary>
+        Surveyed, // Legacy enum name/value retained for serialized compatibility; not proof of a survey.
         /// <summary>From OSM 'building:levels' × 3m. Estimated, marked.</summary>
         EstimatedFromLevels,
         /// <summary>No height info. Uses district default, marked unknown.</summary>
