@@ -1,5 +1,5 @@
 {
  "name": "EnglishStrike.PlayTests",
- "references": ["EnglishStrike.Runtime"],
+ "references": ["EnglishStrike.Runtime", "UnityEngine.UI"],
  "optionalUnityReferences": ["TestAssemblies"]
 }

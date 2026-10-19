@@ -57,18 +57,19 @@ namespace EnglishStrike
             weapon.Restore(Data.magazine, Data.reserve);
             player.GetComponent<Health>().Died += OnPlayerDied;
             ApplySettings();
-            SetPause(true);
-            hud.ShowMenu(Won ? "COMBAT LAB COMPLETE" : "ENGLISH STRIKE / MILESTONE A");
+            Debug.Log("ES_START: completedSave=" + Won + " frame=" + Time.frameCount);
+            if (Won) { SetPause(true, "completed-save"); hud.ShowMenu("COMBAT LAB COMPLETE"); }
+            else Continue();
             saveAt = Time.unscaledTime + 15;
         }
         void Update()
         {
-            if (input.PausePressed && !Won && !player.GetComponent<Health>().Dead) TogglePause();
+            if (input.PausePressed && !Won && !player.GetComponent<Health>().Dead) TogglePause("desktop-input");
             if (!Paused && !Won && Data.defeated.Count >= enemyCount &&
                 Vector3.Distance(player.transform.position, extraction.position) < 2.4f)
             {
                 Data.extracted = true; Data.experience += 100;
-                Save(); SetPause(true); hud.ShowMenu("COMBAT LAB COMPLETE / +100 XP");
+                Save(); SetPause(true, "extracted"); hud.ShowMenu("COMBAT LAB COMPLETE / +100 XP");
             }
             if (Time.unscaledTime >= saveAt)
             {
@@ -104,7 +105,7 @@ namespace EnglishStrike
             weapon.Restore(weapon.Ammo.Magazine, weapon.Ammo.Reserve);
             Data.health = 100; Data.x = 0; Data.y = .1f; Data.z = -16; Data.yaw = 0;
             if (weapon.Ammo.Magazine + weapon.Ammo.Reserve < 24) weapon.Ammo.AddReserve(72);
-            Save(); SetPause(true); hud.ShowMenu("SUIT OFFLINE / RETRY CHECKPOINT");
+            Save(); SetPause(true, "player-death"); hud.ShowMenu("SUIT OFFLINE / RETRY CHECKPOINT");
         }
         public void Respawn()
         {
@@ -170,13 +171,15 @@ namespace EnglishStrike
             // Chain to the next intro.
             if (helloDone && !nameDone) MaybeStartNameIntro();
         }
-        public void TogglePause()
+        public void TogglePause(string reason = "pause-button")
         {
             if (Paused) Continue();
-            else { Save(); SetPause(true); hud.ShowMenu("MISSION PAUSED"); }
+            else { Save(); SetPause(true, reason); hud.ShowMenu("MISSION PAUSED"); }
         }
-        public void SetPause(bool value)
+        public void SetPause(bool value, string reason = "gameplay")
         {
+            if (Paused != value)
+                Debug.Log("ES_PAUSE: paused=" + value + " reason=" + reason + " frame=" + Time.frameCount);
             Paused = value; Time.timeScale = value ? 0 : 1;
             input.Block(value);
             foreach (var control in FindObjectsByType<TouchControl>(FindObjectsSortMode.None)) control.ResetControl();
@@ -207,13 +210,18 @@ namespace EnglishStrike
         }
         void OnApplicationPause(bool paused)
         {
+            Debug.Log("ES_APPLICATION_PAUSE: " + paused + " frame=" + Time.frameCount);
             if (paused && Data != null && weapon && weapon.Ammo != null)
-            { Save(); SetPause(true); if (hud) hud.ShowMenu("MISSION PAUSED"); }
+            { Save(); SetPause(true, "application-background"); if (hud) hud.ShowMenu("MISSION PAUSED"); }
         }
+        // Android window/keyboard focus can change while the activity remains foreground.
+        // Actual backgrounding is handled by OnApplicationPause on every platform.
+        public static bool ShouldPauseForFocusChange(bool mobile, bool focus) => !mobile && !focus;
         void OnApplicationFocus(bool focus)
         {
-            if (!focus && Data != null && weapon && weapon.Ammo != null)
-            { Save(); SetPause(true); if (hud) hud.ShowMenu("MISSION PAUSED"); }
+            Debug.Log("ES_FOCUS: focused=" + focus + " mobile=" + Application.isMobilePlatform + " frame=" + Time.frameCount);
+            if (ShouldPauseForFocusChange(Application.isMobilePlatform, focus) && Data != null && weapon && weapon.Ammo != null)
+            { Save(); SetPause(true, "desktop-focus-loss"); if (hud) hud.ShowMenu("MISSION PAUSED"); }
         }
         void OnApplicationQuit() => Save();
         void OnDestroy()
@@ -228,4 +236,3 @@ namespace EnglishStrike
         }
     }
 }
-
