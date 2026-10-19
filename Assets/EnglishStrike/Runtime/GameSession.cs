@@ -57,8 +57,8 @@ namespace EnglishStrike
             weapon.Restore(Data.magazine, Data.reserve);
             player.GetComponent<Health>().Died += OnPlayerDied;
             ApplySettings();
-            SetPause(true);
-            hud.ShowMenu(Won ? "COMBAT LAB COMPLETE" : "ENGLISH STRIKE / MILESTONE A");
+            if (Won) { SetPause(true, "completed-save"); hud.ShowMenu("COMBAT LAB COMPLETE"); }
+            else Continue();
             saveAt = Time.unscaledTime + 15;
         }
         void Update()
@@ -175,8 +175,10 @@ namespace EnglishStrike
             if (Paused) Continue();
             else { Save(); SetPause(true); hud.ShowMenu("MISSION PAUSED"); }
         }
-        public void SetPause(bool value)
+        public void SetPause(bool value, string reason = "gameplay")
         {
+            if (Paused != value)
+                Debug.Log("ES_PAUSE: paused=" + value + " reason=" + reason + " frame=" + Time.frameCount);
             Paused = value; Time.timeScale = value ? 0 : 1;
             input.Block(value);
             foreach (var control in FindObjectsByType<TouchControl>(FindObjectsSortMode.None)) control.ResetControl();
@@ -208,12 +210,15 @@ namespace EnglishStrike
         void OnApplicationPause(bool paused)
         {
             if (paused && Data != null && weapon && weapon.Ammo != null)
-            { Save(); SetPause(true); if (hud) hud.ShowMenu("MISSION PAUSED"); }
+            { Save(); SetPause(true, "application-background"); if (hud) hud.ShowMenu("MISSION PAUSED"); }
         }
+        // Android window/keyboard focus can change while the activity remains foreground.
+        // Actual backgrounding is handled by OnApplicationPause on every platform.
+        public static bool ShouldPauseForFocusChange(bool mobile, bool focus) => !mobile && !focus;
         void OnApplicationFocus(bool focus)
         {
-            if (!focus && Data != null && weapon && weapon.Ammo != null)
-            { Save(); SetPause(true); if (hud) hud.ShowMenu("MISSION PAUSED"); }
+            if (ShouldPauseForFocusChange(Application.isMobilePlatform, focus) && Data != null && weapon && weapon.Ammo != null)
+            { Save(); SetPause(true, "desktop-focus-loss"); if (hud) hud.ShowMenu("MISSION PAUSED"); }
         }
         void OnApplicationQuit() => Save();
         void OnDestroy()
@@ -228,4 +233,3 @@ namespace EnglishStrike
         }
     }
 }
-

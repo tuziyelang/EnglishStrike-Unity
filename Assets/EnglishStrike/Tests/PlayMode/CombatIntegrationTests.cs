@@ -35,10 +35,11 @@ namespace EnglishStrike.Tests
             if (original != null) File.WriteAllBytes(path, original); else if (File.Exists(path)) File.Delete(path);
             if (backup != null) File.WriteAllBytes(path + ".bak", backup); else if (File.Exists(path + ".bak")) File.Delete(path + ".bak");
         }
-        [UnityTest] public IEnumerator SceneStartsPausedWithSixMobileEnemies()
+        [UnityTest] public IEnumerator SceneStartsPlayingWithSixMobileEnemies()
         {
             Debug.Log("ES_TEST_STAGE: patrol test");
-            var session = GameSession.Current; Assert.That(session, Is.Not.Null); Assert.That(session.Paused, Is.True);
+            var session = GameSession.Current; Assert.That(session, Is.Not.Null); Assert.That(session.Paused, Is.False);
+            Assert.That(session.hud.transform.Find("SafeArea/PauseMenu").gameObject.activeSelf, Is.False);
             var enemies = Object.FindObjectsByType<EnemyBrain>(FindObjectsSortMode.None); Assert.That(enemies.Length, Is.EqualTo(6));
             session.Continue(); yield return AdvanceGameplay(1.5f);
             bool moved = false;
@@ -98,6 +99,31 @@ namespace EnglishStrike.Tests
             Assert.That(session.director.HasObjective, Is.False,
                 "Completed English objectives must not restart after loading");
             Assert.That(session.Data.english.Count, Is.EqualTo(2));
+        }
+
+        [UnityTest] public IEnumerator GameplayTouchInputsDoNotPauseButBackgroundingDoes()
+        {
+            var session = GameSession.Current;
+            foreach (string id in new[] { "Fire", "Aim", "Jump", "Crouch", "Reload", "Sprint" })
+            {
+                session.input.SetButton(id, true);
+                yield return null; yield return null;
+                session.input.SetButton(id, false);
+                Assert.That(session.Paused, Is.False, id);
+                Assert.That(session.hud.transform.Find("SafeArea/PauseMenu").gameObject.activeSelf, Is.False, id);
+            }
+            session.input.SetMove(Vector2.right); session.input.AddLook(Vector2.right);
+            yield return null; yield return null;
+            Assert.That(session.Paused, Is.False);
+            session.input.ClearTouch();
+            session.SendMessage("OnApplicationPause", true);
+            Assert.That(session.Paused, Is.True);
+            Assert.That(session.input.Blocked, Is.True);
+            session.SendMessage("OnApplicationPause", false);
+            Assert.That(session.Paused, Is.True, "Returning from background requires explicit Continue");
+            session.Continue();
+            Assert.That(session.Paused, Is.False);
+            yield return null;
         }
 
         static IEnumerator LoadCombatScene()

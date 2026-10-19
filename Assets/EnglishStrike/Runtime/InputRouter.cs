@@ -42,7 +42,9 @@ namespace EnglishStrike
         void OnDestroy() => actions?.Dispose();
         void Update()
         {
-            PausePressed = pause.WasPressedThisFrame();
+            // Mobile pause comes only from the dedicated HUD button. Do not consume
+            // keyboard/Android Back emulation as a gameplay pause request.
+            PausePressed = !Application.isMobilePlatform && pause.WasPressedThisFrame();
             bool desktop = !Application.isMobilePlatform;
             Move = Blocked ? Vector2.zero : Vector2.ClampMagnitude(touchMove + (desktop ? move.ReadValue<Vector2>() : Vector2.zero), 1);
             Look = Blocked ? Vector2.zero : touchLook + (desktop && Cursor.lockState == CursorLockMode.Locked ? look.ReadValue<Vector2>() : Vector2.zero);
