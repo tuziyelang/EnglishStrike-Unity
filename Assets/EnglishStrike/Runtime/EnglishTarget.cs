@@ -25,7 +25,7 @@ namespace EnglishStrike
                 label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                 label.GetComponent<MeshRenderer>().sharedMaterial = label.font.material;
                 label.anchor = TextAnchor.MiddleCenter; label.alignment = TextAlignment.Center;
-                label.characterSize = .32f; label.fontSize = 56;
+                label.characterSize = .08f; label.fontSize = 48;
                 label.color = new Color(.8f, 1, 1);
             }
             label.text = text;
