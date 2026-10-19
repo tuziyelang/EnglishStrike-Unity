@@ -57,7 +57,9 @@ namespace EnglishStrike
             var joyBase = CirclePanel("MoveBase", safe, new Vector2(.03f, .06f), new Vector2(.17f, .30f), new Color(.13f, .25f, .3f, .35f));
             var knob = CirclePanel("Knob", joyBase, new Vector2(.32f, .32f), new Vector2(.68f, .68f), new Color(.2f, .8f, 1, .5f));
             knob.GetComponent<Image>().raycastTarget = false;
-            var joystick = Control(joyBase, TouchControl.Mode.Joystick); joystick.knob = knob;
+            var joystick = Control(joyBase, TouchControl.Mode.Joystick);
+            joystick.knob = knob;
+            joystick.floating = true; // floating: base appears where thumb lands
 
             // Right thumb cluster: circular icon buttons
             IconButton("Fire", "◉", .865f, .30f, .115f, "Fire");       // big fire button
@@ -76,6 +78,9 @@ namespace EnglishStrike
             BuildPauseMenu();
             RefreshSafeArea();
             menu.gameObject.SetActive(false); // start hidden
+            // Ensure look zone is below all buttons (prevents camera rotation when tapping buttons)
+            var lookZone = safe.Find("LookZone");
+            if (lookZone) lookZone.SetAsFirstSibling();
         }
 
         Texture2D MakeCircleTexture(int size)
