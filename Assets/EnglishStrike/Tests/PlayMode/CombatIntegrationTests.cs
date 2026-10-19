@@ -8,22 +8,27 @@ using UnityEngine.TestTools;
 namespace EnglishStrike.Tests
 {
     // These tests temporarily isolate the game's save files and restore their original bytes.
+    [PrebuildSetup("EnglishStrike.Tests.CombatSceneBuildSetup, EnglishStrike.EditTests")]
     public sealed class CombatIntegrationTests
     {
         byte[] original, backup;
         string path;
         [UnitySetUp] public IEnumerator Setup()
         {
+            Debug.Log("ES_TEST_STAGE: setup begin");
+            Time.timeScale = 1;
             path = Path.Combine(Application.persistentDataPath, "english-strike-v1.json");
             original = File.Exists(path) ? File.ReadAllBytes(path) : null;
             backup = File.Exists(path + ".bak") ? File.ReadAllBytes(path + ".bak") : null;
             if (File.Exists(path)) File.Delete(path);
             if (File.Exists(path + ".bak")) File.Delete(path + ".bak");
-            yield return SceneManager.LoadSceneAsync("CombatLab");
+            yield return LoadCombatScene();
             yield return null;
         }
         [UnityTearDown] public IEnumerator Cleanup()
         {
+            Debug.Log("ES_TEST_STAGE: cleanup begin");
+            Time.timeScale = 1;
             var session = GameSession.Current;
             if (session) Object.Destroy(session.gameObject);
             yield return null;
@@ -32,9 +37,10 @@ namespace EnglishStrike.Tests
         }
         [UnityTest] public IEnumerator SceneStartsPausedWithSixMobileEnemies()
         {
+            Debug.Log("ES_TEST_STAGE: patrol test");
             var session = GameSession.Current; Assert.That(session, Is.Not.Null); Assert.That(session.Paused, Is.True);
             var enemies = Object.FindObjectsByType<EnemyBrain>(FindObjectsSortMode.None); Assert.That(enemies.Length, Is.EqualTo(6));
-            session.Continue(); yield return new WaitForSeconds(1.5f);
+            session.Continue(); yield return AdvanceGameplay(1.5f);
             bool moved = false;
             foreach (var enemy in enemies) if (enemy.CurrentState != EnemyBrain.State.Dead && enemy.GetComponent<UnityEngine.AI.NavMeshAgent>().velocity.sqrMagnitude > .01f) moved = true;
             Assert.That(moved, Is.True, "At least one enemy must patrol or chase");
@@ -42,16 +48,18 @@ namespace EnglishStrike.Tests
         }
         [UnityTest] public IEnumerator HeldFireConsumesRoundsAndReloadCompletes()
         {
+            Debug.Log("ES_TEST_STAGE: fire test");
             var session = GameSession.Current; session.Continue(); session.input.SetButton("Fire", true);
-            yield return new WaitForSeconds(.38f); session.input.SetButton("Fire", false);
+            yield return AdvanceGameplay(.38f); session.input.SetButton("Fire", false);
             Assert.That(session.weapon.Ammo.Magazine, Is.LessThan(24));
             int total = session.weapon.Ammo.Magazine + session.weapon.Ammo.Reserve;
-            session.weapon.StartReload(); yield return new WaitForSeconds(1.9f);
+            session.weapon.StartReload(); yield return AdvanceGameplay(1.9f);
             Assert.That(session.weapon.Ammo.Magazine, Is.EqualTo(24));
             Assert.That(session.weapon.Ammo.Magazine + session.weapon.Ammo.Reserve, Is.EqualTo(total));
         }
         [UnityTest] public IEnumerator DeathRewardIsAwardedOnceAndExtractionPersists()
         {
+            Debug.Log("ES_TEST_STAGE: extraction test");
             var session = GameSession.Current; session.Continue();
             foreach (var enemy in Object.FindObjectsByType<EnemyBrain>(FindObjectsSortMode.None))
             { enemy.GetComponent<Health>().Hit(1000); enemy.GetComponent<Health>().Hit(1000); }
@@ -59,9 +67,38 @@ namespace EnglishStrike.Tests
             session.player.Teleport(session.extraction.position + Vector3.up * .1f, 0);
             yield return null; yield return null;
             Assert.That(session.Won, Is.True); Assert.That(session.Data.experience, Is.EqualTo(250));
-            yield return SceneManager.LoadSceneAsync("CombatLab"); yield return null;
+            yield return LoadCombatScene(); yield return null;
             Assert.That(GameSession.Current.Won, Is.True); Assert.That(GameSession.Current.Data.experience, Is.EqualTo(250));
             Assert.That(Object.FindObjectsByType<EnemyBrain>(FindObjectsSortMode.None).Length, Is.Zero);
+        }
+        static IEnumerator LoadCombatScene()
+        {
+            Debug.Log("ES_TEST_STAGE: scene load begin");
+            var operation = SceneManager.LoadSceneAsync("CombatLab");
+            Assert.That(operation, Is.Not.Null, "CombatLab load did not start");
+            float deadline = Time.realtimeSinceStartup + 30;
+            while (!operation.isDone)
+            {
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline),
+                    "CombatLab load exceeded 30 real seconds");
+                yield return null;
+            }
+            Debug.Log("ES_TEST_STAGE: scene load complete");
+        }
+
+        // Preserve simulated-time assertions, but never wait forever on a paused game.
+        static IEnumerator AdvanceGameplay(float seconds)
+        {
+            float target = Time.time + seconds;
+            float deadline = Time.realtimeSinceStartup + 15;
+            while (Time.time < target)
+            {
+                Assert.That(Time.timeScale, Is.GreaterThan(0),
+                    "Gameplay paused during test (check focus/pause callbacks)");
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline),
+                    "Gameplay did not advance within 15 real seconds");
+                yield return null;
+            }
         }
     }
 }
