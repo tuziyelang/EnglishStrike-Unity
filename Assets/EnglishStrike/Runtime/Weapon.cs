@@ -71,6 +71,9 @@ namespace EnglishStrike
             float spread = input.Aim ? .001f : motor.Moving ? .014f : .007f;
             var cam = motor.viewCamera.transform;
             Vector3 direction = (cam.forward + cam.right * Random.Range(-spread, spread) + cam.up * Random.Range(-spread, spread)).normalized;
+            // Aim assist: if crosshair is near an enemy, gently pull the shot toward them.
+            // This helps young players on touch screens without feeling like auto-aim.
+            direction = ApplyAimAssist(origin, direction);
             Vector3 end = origin + direction * range;
             int mask = (1 << 0) | (1 << 10);
             bool hasHit = Physics.Raycast(origin, direction, out var hit, range, mask, QueryTriggerInteraction.Ignore);
@@ -115,6 +118,41 @@ namespace EnglishStrike
             GameSession.Current?.Save();
         }
         void Play(AudioClip clip, float volume) { if (sound && clip) sound.PlayOneShot(clip, FpsMotor.EffectsVolume * volume); }
+
+        /// <summary>
+        /// Gentle aim assist for touch screens. If an enemy is within a small angular
+        /// threshold of the crosshair, blend the shot direction toward their center mass.
+        /// Strength is deliberately mild so skilled play still matters.
+        /// </summary>
+        Vector3 ApplyAimAssist(Vector3 origin, Vector3 direction)
+        {
+            const float maxAngle = 6f;      // degrees: only assist when already close
+            const float blend = 0.55f;      // how strongly to pull toward the target
+            const float maxDist = 60f;      // ignore far-away enemies
+
+            Transform best = null;
+            float bestAngle = maxAngle;
+            // Check both regular enemies (Health) and listening targets (EnglishTarget).
+            var hits = Physics.SphereCastAll(origin, 1.2f, direction, maxDist,
+                (1 << 0) | (1 << 10), QueryTriggerInteraction.Ignore);
+            foreach (var h in hits)
+            {
+                var t = h.collider.GetComponentInParent<Health>();
+                var e = h.collider.GetComponentInParent<EnglishTarget>();
+                if (t == null && e == null) continue;
+                if (t != null && t.Dead) continue;
+                Vector3 toTarget = (h.collider.bounds.center - origin).normalized;
+                float angle = Vector3.Angle(direction, toTarget);
+                if (angle < bestAngle)
+                {
+                    bestAngle = angle;
+                    best = h.collider.transform;
+                }
+            }
+            if (best == null) return direction;
+            Vector3 targetDir = (best.GetComponent<Collider>().bounds.center - origin).normalized;
+            return Vector3.Slerp(direction, targetDir, blend * (1 - bestAngle / maxAngle)).normalized;
+        }
         void OnDisable()
         {
             if (reloadRoutine != null) StopCoroutine(reloadRoutine);
