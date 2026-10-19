@@ -16,6 +16,9 @@ namespace EnglishStrike
         Coroutine sequence;
         string feedback;
         int previousCorrectSlot = -1;
+        // Listening-mode hint flag is session-local and defaults to OFF, so the
+        // English question text is hidden even for old saves with chineseHelp=true.
+        bool hintsOn;
 
         public void Initialize(GameSession game)
         {
@@ -54,6 +57,7 @@ namespace EnglishStrike
         {
             Debug.Log("ES_LISTENING_ROUND: " + Model.CurrentRound.questionId + " prompt=" + Model.CurrentRound.voicePhraseId);
             feedback = null;
+            hintsOn = false;
             // Shuffle labels, and avoid a fixed correct lane across consecutive rounds.
             var answers = (string[])Model.CurrentRound.answerIds.Clone();
             for (int i = answers.Length - 1; i > 0; i--)
@@ -152,8 +156,8 @@ namespace EnglishStrike
 
         public void ToggleHints()
         {
-            session.Data.settings.chineseHelp = !session.Data.settings.chineseHelp;
-            session.Save(); RefreshHud();
+            hintsOn = !hintsOn;
+            RefreshHud();
         }
 
         public void RefreshHud()
@@ -167,10 +171,10 @@ namespace EnglishStrike
             else
             {
                 var phrase = session.dialogue.GetPhrase(Model.CurrentRound.voicePhraseId);
-                english = feedback ?? (session.Data.settings.chineseHelp ? phrase.english : "Listen, find the answer and shoot");
-                if (session.Data.settings.chineseHelp) chinese = phrase.chinese;
+                english = feedback ?? (hintsOn ? phrase.english : "Listen, find the answer and shoot");
+                if (hintsOn) chinese = phrase.chinese;
             }
-            session.hud.ShowListeningRadio(english, chinese, Replay, ToggleHints, session.Data.settings.chineseHelp);
+            session.hud.ShowListeningRadio(english, chinese, Replay, ToggleHints, hintsOn);
         }
 
         void Update()
