@@ -12,7 +12,7 @@ namespace EnglishStrike
         RectTransform safe, menu;
         Text status, ammo, objective, hit, menuTitle, error;
         RectTransform radio;
-        Text radioEn, radioZh;
+        Text radioSpeaker, radioEn, radioZh;
         Font font;
         float hitUntil;
         readonly Color cyan = new Color(.2f, .84f, 1), ink = new Color(.025f, .055f, .08f, .94f);
@@ -108,15 +108,18 @@ namespace EnglishStrike
         void BuildRadioPanel()
         {
             radio = Panel("Radio", safe, new Vector2(.22f, .64f), new Vector2(.78f, .85f), new Color(.02f, .05f, .08f, .92f));
-            radioEn = Label("RadioEn", radio, new Vector2(.04f, .55f), new Vector2(.96f, .95f), 30, TextAnchor.MiddleCenter);
+            radioSpeaker = Label("RadioSpeaker", radio, new Vector2(.04f, .82f), new Vector2(.96f, .98f), 20, TextAnchor.MiddleLeft);
+            radioSpeaker.color = new Color(1, .75f, .25f);
+            radioEn = Label("RadioEn", radio, new Vector2(.04f, .52f), new Vector2(.96f, .82f), 30, TextAnchor.MiddleCenter);
             radioEn.color = Color.white;
-            radioZh = Label("RadioZh", radio, new Vector2(.04f, .32f), new Vector2(.96f, .55f), 22, TextAnchor.MiddleCenter);
+            radioZh = Label("RadioZh", radio, new Vector2(.04f, .30f), new Vector2(.96f, .52f), 22, TextAnchor.MiddleCenter);
             radioZh.color = new Color(.7f, .85f, .9f);
             radio.gameObject.SetActive(false);
         }
-        /// <summary>Shows the commander radio panel. Callbacks wire to MissionDirector.</summary>
-        public void ShowRadio(string english, string chinese, Action onRespond, Action onReplay)
+        /// <summary>Shows the radio panel with speaker name. Callbacks wire to MissionDirector.</summary>
+        public void ShowRadio(string speaker, string english, string chinese, Action onRespond, Action onReplay)
         {
+            radioSpeaker.text = speaker;
             radioEn.text = english; radioZh.text = chinese;
             // Rebuild buttons each time to avoid stale listeners.
             foreach (Transform child in radio.transform)

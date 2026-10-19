@@ -22,7 +22,8 @@ namespace EnglishStrike
         public EnglishDialogue dialogue;
         public VoicePlayer voice;
         public MissionDirector director;
-        bool helloDone;
+        bool helloDone, nameDone;
+        string currentPhraseId = "hello";
         SaveRepository repository;
         UniversalRenderPipelineAsset runtimePipeline;
         RenderPipelineAsset originalPipeline;
@@ -124,27 +125,49 @@ namespace EnglishStrike
         {
             if (helloDone || director.HasObjective) return;
             if (dialogue == null || !dialogue.Loaded) return;
-            var phrase = dialogue.GetPhrase("hello");
+            // Time-based greeting from the textbook: Good morning / Good afternoon.
+            string phraseId = System.DateTime.Now.Hour < 12 ? "morning" : "afternoon";
+            var phrase = dialogue.GetPhrase(phraseId) ?? dialogue.GetPhrase("hello");
             if (phrase == null) return;
             // Skip if already recorded in a previous session.
             foreach (var w in Data.english)
-                if (w != null && w.id == "hello" && w.correct > 0) { helloDone = true; return; }
-            director.SetObjective("Respond to the commander's greeting / 回应指挥官的问候");
-            voice.PlayPhrase("hello");
-            hud.ShowRadio(phrase.english, phrase.chinese,
+                if (w != null && w.id == phrase.id && w.correct > 0) { helloDone = true; return; }
+            currentPhraseId = phrase.id;
+            director.SetObjective("Respond to Toby's greeting / 回应托比的问候");
+            voice.PlayPhrase(phrase.id);
+            hud.ShowRadio("TOBY", phrase.english, phrase.chinese,
                 onRespond: () => director.CompleteObjective(),
-                onReplay: () => { voice.PlayPhrase("hello"); });
+                onReplay: () => { voice.PlayPhrase(phrase.id); });
+        }
+        void MaybeStartNameIntro()
+        {
+            // Second intro: Toby asks "What's your name?" (Unit 1).
+            if (nameDone || director.HasObjective) return;
+            if (dialogue == null || !dialogue.Loaded) return;
+            var phrase = dialogue.GetPhrase("name_question");
+            if (phrase == null) return;
+            foreach (var w in Data.english)
+                if (w != null && w.id == "name_question" && w.correct > 0) { nameDone = true; return; }
+            currentPhraseId = phrase.id;
+            director.SetObjective("Tell Toby your name / 告诉托比你的名字");
+            voice.PlayPhrase(phrase.id);
+            hud.ShowRadio("TOBY", phrase.english, phrase.chinese,
+                onRespond: () => director.CompleteObjective(),
+                onReplay: () => { voice.PlayPhrase(phrase.id); });
         }
         void OnObjectiveCompleted(string objective)
         {
-            helloDone = true;
             hud.HideRadio();
             // Record English progress (WordProgress already exists in SaveData).
-            var progress = new WordProgress { id = "hello", correct = 1 };
-            Data.english.RemoveAll(w => w != null && w.id == "hello");
+            var progress = new WordProgress { id = currentPhraseId, correct = 1 };
+            Data.english.RemoveAll(w => w != null && w.id == currentPhraseId);
             Data.english.Add(progress);
             Save();
-            Debug.Log("[GameSession] English objective completed: hello");
+            Debug.Log("[GameSession] English objective completed: " + currentPhraseId);
+            if (currentPhraseId == "name_question") nameDone = true;
+            else helloDone = true;
+            // Chain to the next intro.
+            if (helloDone && !nameDone) MaybeStartNameIntro();
         }
         public void TogglePause()
         {
