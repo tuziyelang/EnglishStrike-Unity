@@ -42,3 +42,11 @@
 - 场景的第一阶段验收须为**Unity第一人称真实游戏截图**，且符合 [画面质量纠偏标准](VISUAL_QUALITY_RESET_20261020.md)。街道质感、路面/石缝、黄鹤楼南门建筑、灯光与层次比继续加G03零件更重要。
 - 已归档 `WuhanSouthGate/Models/Huanghelou_V2_Architecture_Prototype.glb.xz`、真实 Blender 渲染、完整建模源脚本和 [缺陷/验证报告](WuhanSouthGate/Models/Huanghelou_V2_PrototypeReport.md)。它**不是已完成的写实黄鹤楼**，模型约178.6k triangles / 1,986 mesh，远超可直接导入安卓的合理背景网格预算；要先做照片形体审核、LOD、去展示台、街区位置和DEM校准。
 - **Codex仍先完成HUD PR #9 的Unity编译和测试准备**。本美术分支只交付数据、模型研究与质量规范，不允许因此擅自触发Unity云构建或把未经批准模型合进稳定场景。
+
+## 真实 Snake Hill / 黄鹤楼地形新交付（2026-10-20）
+
+- **有真实源头的 SRTM 高程文件**：`WuhanSouthGate/Terrain/` 已提交 65×73 的绝对高度厘米 CSV、16-bit PNG、高程/许可元数据与 `read_wuhan_terrain.py`。原始数据来自 Mapzen/AWS `N30E114.hgt.gz`，不是原来平坦的 `WuhanFlatTerrain` 假设。原始 DEM 约30米分辨率，插值图 65×73 **不代表新增8米测绘精度**。
+- **可直接下载的三档独立纯地形GLB**：`WuhanSouthGate/Terrain/Meshes/` 有 `Wuhan_SnakeHill_TerrainOnly_LOD0.glb.xz` （9,216 triangles）、LOD1（2,304）、LOD2（576）及可重复生成的标准库 Python 脚本、SHA 校验日志。无模型占位方盒、无图片广告牌，不夹带演示柱。独立二次检验 glTF 二进制、完整索引和朝上法线全部通过。可用 Python lzma 还原 `.glb`。
+- **同源可视 Blender 检查场景**：`https://higgsfield.ai/3d-jutsu/1651c6b4-0a11-4664-9b9c-0a30a0204ca3`（revision 2），在正确经纬度处展示黄鹤楼、南门、黄鹤楼东路相对位置。**不是游戏实景**；地形颜色仅调试，标记柱是参考，不是 Unity 玩法模型。真实 Blender 渲染图位于 `Terrain/Meshes/SnakeHill_V2_ActualBlenderRender.jpg`。
+- **高程读数与局限**：黄鹤楼 OSM 轮廓中心附近约61.7m、南门约44.4m、样板道路两端约43.8/44.7m。这是 SRTM 雷达 DEM 的模型估计，不可当成现场楼基、台阶、坡度的精确实测。要保留数据源、垂直基准及误差说明。
+- **开发暂停仍有效**：Codex/Muse 无需现在执行任务，不合并、不触发Unity Cloud。未来用户允许后，Codex再负责DEM地形导入、位置标高核验、游戏场景和真机测试。地形可用**不表示**黄鹤楼建筑、城市外立面、PBR材质灯光已经达到用户的写实目标。
