@@ -42,6 +42,9 @@ namespace EnglishStrike
             agent = GetComponent<NavMeshAgent>(); health = GetComponent<Health>();
             health.Damaged += OnDamaged; health.Died += OnDied;
             if (visual) visualBase = visual.localPosition;
+            var mount = GetComponent<UI.EnemyMountPoint>();
+            if (!mount) mount = gameObject.AddComponent<UI.EnemyMountPoint>();
+            mount.Initialize(visual);
         }
         void Start()
         {

@@ -3,22 +3,30 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
+using EnglishStrike.UI;
 
 namespace EnglishStrike
 {
     /// <summary>
     /// Redesigned mobile FPS HUD: circular floating joystick, icon buttons,
-    /// slim top bar, bottom subtitle radio. CoD-Mobile style layout.
+    /// safe-area health/mission bar, listening card and live weapon readout.
     /// </summary>
     public sealed class GameHud : MonoBehaviour
     {
         public GameSession session;
         RectTransform safe, menu;
-        Text status, ammo, objective, hit, menuTitle, error;
+        Text menuTitle, error;
         RectTransform radio;
-        Text radioSpeaker, radioEn, radioZh;
         Font font;
-        float hitUntil;
+        CombatHud combat;
+        ListeningCardUI listeningCard;
+        TouchControls touch;
+        Health playerHealth;
+        Texture2D markerTex;
+        Sprite markerSprite;
+        public CombatHud Combat => combat;
+        public ListeningCardUI ListeningCard => listeningCard;
+        public TouchControls Touch => touch;
         readonly Color cyan = new Color(.2f, .84f, 1), ink = new Color(.025f, .055f, .08f, .94f);
         Rect lastSafe;
         int lastW, lastH;
@@ -41,20 +49,14 @@ namespace EnglishStrike
                 events.AddComponent<InputSystemUIInputModule>().AssignDefaultActions();
             }
             safe = Rect("SafeArea", transform, Vector2.zero, Vector2.one);
+            touch = gameObject.AddComponent<TouchControls>();
+            touch.Initialize(session.input);
             // Look zone: right side of screen (drag to aim)
             var look = Panel("LookZone", safe, new Vector2(.38f, 0), Vector2.one, new Color(0, 0, 0, 0));
             Control(look, TouchControl.Mode.Look);
 
-            // Slim top HUD bar
-            var hudBar = Panel("HudBar", safe, new Vector2(0, .92f), new Vector2(1, 1), new Color(.02f, .05f, .08f, .75f));
-            status = Label("Status", hudBar, new Vector2(.02f, .1f), new Vector2(.30f, .9f), 24, TextAnchor.MiddleLeft);
-            objective = Label("Objective", hudBar, new Vector2(.32f, .1f), new Vector2(.68f, .9f), 22, TextAnchor.MiddleCenter);
-            ammo = Label("Ammo", hudBar, new Vector2(.70f, .1f), new Vector2(.98f, .9f), 24, TextAnchor.MiddleRight);
-
+            BuildCombatHud();
             BuildRadioPanel();
-            // Small crosshair
-            Label("Crosshair", safe, new Vector2(.492f, .478f), new Vector2(.508f, .522f), 28, TextAnchor.MiddleCenter).text = "+";
-            hit = Label("HitMarker", safe, new Vector2(.485f, .46f), new Vector2(.515f, .54f), 32, TextAnchor.MiddleCenter);
 
             // Circular floating joystick (bottom-left)
             var joyBase = CirclePanel("MoveBase", safe, new Vector2(.03f, .06f), new Vector2(.17f, .30f), new Color(.13f, .25f, .3f, .35f));
@@ -65,15 +67,15 @@ namespace EnglishStrike
             joystick.floating = true; // floating: base appears where thumb lands
 
             // Right thumb cluster: circular icon buttons
-            IconButton("Fire", "◉", .865f, .30f, .115f, "Fire");       // big fire button
-            IconButton("ADS", "◎", .745f, .22f, .075f, "Aim");          // aim down sights
-            IconButton("JUMP", "▲", .885f, .55f, .070f, "Jump");        // jump
-            IconButton("CROUCH", "▼", .755f, .08f, .070f, "Crouch");    // crouch
-            IconButton("RELOAD", "↻", .865f, .13f, .070f, "Reload");    // reload
-            IconButton("SPRINT", "»", .195f, .34f, .065f, "Sprint");    // sprint near joystick
+            IconButton("Fire", "FIRE", .865f, .30f, .115f, "Fire");
+            IconButton("ADS", "ADS", .745f, .22f, .075f, "Aim");
+            IconButton("JUMP", "JUMP", .885f, .55f, .070f, "Jump");
+            IconButton("CROUCH", "LOW", .755f, .08f, .070f, "Crouch");
+            IconButton("RELOAD", "RLD", .865f, .13f, .070f, "Reload");
+            IconButton("SPRINT", "RUN", .195f, .34f, .065f, "Sprint");
 
             // Pause: small icon top-right
-            var pauseBtn = CirclePanel("PauseBtn", safe, new Vector2(.935f, .92f), new Vector2(.985f, .995f), new Color(.05f, .23f, .3f, .8f));
+            var pauseBtn = CirclePanel("PauseBtn", safe, new Vector2(.935f, .925f), new Vector2(.985f, .995f), new Color(.05f, .23f, .3f, .8f));
             var pb = pauseBtn.gameObject.AddComponent<Button>(); pb.targetGraphic = pauseBtn.GetComponent<Image>();
             pb.onClick.AddListener(() => session.TogglePause());
             Label("PauseIcon", pauseBtn, Vector2.zero, Vector2.one, 26, TextAnchor.MiddleCenter).text = "II";
@@ -110,6 +112,7 @@ namespace EnglishStrike
             var rect = Rect(name, parent, min, max);
             var img = rect.gameObject.AddComponent<Image>();
             img.sprite = circleSprite;
+            img.preserveAspect = true;
             img.color = color;
             return rect;
         }
@@ -120,7 +123,7 @@ namespace EnglishStrike
             var rect = CirclePanel(name, safe,
                 new Vector2(cx - half, cy - half), new Vector2(cx + half, cy + half),
                 new Color(.06f, .21f, .28f, .55f));
-            Label(name + "Icon", rect, Vector2.zero, Vector2.one, 40, TextAnchor.MiddleCenter).text = icon;
+            Label(name + "Icon", rect, Vector2.zero, Vector2.one, 24, TextAnchor.MiddleCenter).text = icon;
             var control = Control(rect, TouchControl.Mode.Button); control.buttonId = buttonId;
         }
 
@@ -153,6 +156,8 @@ namespace EnglishStrike
 
         void Start()
         {
+            playerHealth = session.player.GetComponent<Health>();
+            playerHealth.Damaged += OnPlayerDamaged;
             foreach (var slider in menu.GetComponentsInChildren<Slider>(true))
             {
                 if (slider.name == "LOOK SENSITIVITY") slider.SetValueWithoutNotify(session.Data.settings.sensitivity);
@@ -165,16 +170,22 @@ namespace EnglishStrike
         {
             RefreshSafeArea();
             if (session.Data == null || session.weapon.Ammo == null) return;
-            status.text = "🛡" + Mathf.CeilToInt(session.player.GetComponent<Health>().Current) + "  XP " + session.Data.experience;
+            combat.SetHealth(Mathf.CeilToInt(playerHealth.Current), Mathf.CeilToInt(playerHealth.maximum));
+            combat.SetScore(session.Data.experience);
             var rounds = session.weapon.Ammo;
-            ammo.text = rounds.Reloading ? "↻ " + Mathf.CeilToInt(session.weapon.ReloadProgress * 100) + "%" : rounds.Magazine + " / " + rounds.Reserve;
+            combat.SetAmmo(rounds.Magazine, rounds.Reserve);
+            combat.SetReload(rounds.Reloading, session.weapon.ReloadProgress);
             var model = session.listening ? session.listening.Model : null;
             string stage = model != null && model.State == ListeningCombatModel.Phase.VoicePrompt ? "LISTEN " :
                 model != null && model.State == ListeningCombatModel.Phase.AudioUnavailable ? "VOICE NOT READY " :
                 model != null && model.State == ListeningCombatModel.Phase.CorrectFeedback ? "CORRECT " : "SHOOT ";
-            objective.text = model == null ? "LISTENING NOT READY" : session.Won ? "TRAINING COMPLETE" :
-                stage + (model.RoundIndex + 1) + "/" + model.RoundCount + "  STREAK " + session.Data.listening.streak;
-            hit.text = Time.unscaledTime < hitUntil ? "×" : "";
+            combat.SetMission(model == null ? "LISTENING NOT READY" : session.Won ? "TRAINING COMPLETE" :
+                stage + (model.RoundIndex + 1) + "/" + model.RoundCount + "  STREAK " + session.Data.listening.streak);
+            // Highlight any physical target, without revealing which answer is correct.
+            bool onTarget = !session.Paused && Physics.Raycast(session.player.viewCamera.transform.position,
+                session.player.viewCamera.transform.forward, out var targetHit, session.weapon.range,
+                (1 << 0) | (1 << 10), QueryTriggerInteraction.Ignore) && targetHit.collider.GetComponentInParent<EnglishTarget>() != null;
+            combat.SetCrosshairOnTarget(onTarget);
             error.text = string.IsNullOrEmpty(session.SaveError) ?
                 "Auto-save / " + new[] { "LOW", "MEDIUM", "HIGH" }[session.Data.settings.quality] + " / " + session.Data.settings.targetFps + " FPS" :
                 "SAVE WARNING: " + session.SaveError;
@@ -188,47 +199,97 @@ namespace EnglishStrike
             safe.anchorMin = new Vector2(area.x / lastW, area.y / lastH);
             safe.anchorMax = new Vector2(area.xMax / lastW, area.yMax / lastH);
         }
-        public void HitMarker(bool killed) { hit.color = killed ? new Color(1, .6f, .15f) : Color.white; hitUntil = Time.unscaledTime + .16f; }
+        public void HitMarker(bool killed) => combat.ShowHitMarker(killed);
+        void OnPlayerDamaged(float amount) => combat.ShowDamageFlash();
 
+        void BuildCombatHud()
+        {
+            combat = gameObject.AddComponent<CombatHud>();
+            // Decorative panels never capture the camera drag or button touches.
+            var hudBar = Panel("HudBar", safe, new Vector2(0, .92f), Vector2.one, new Color(.02f, .05f, .08f, .8f));
+            hudBar.GetComponent<Image>().raycastTarget = false;
+            var hp = Label("Health", hudBar, new Vector2(.02f, .35f), new Vector2(.16f, .95f), 22, TextAnchor.MiddleLeft);
+            var healthTrack = Panel("HealthTrack", hudBar, new Vector2(.02f, .12f), new Vector2(.20f, .27f), new Color(.12f, .22f, .28f));
+            healthTrack.GetComponent<Image>().raycastTarget = false;
+            var fill = Panel("HealthFill", healthTrack, Vector2.zero, Vector2.one, new Color(.2f, .9f, .65f)).GetComponent<Image>();
+            fill.sprite = SpriteForSolidFill(); fill.type = Image.Type.Filled; fill.fillMethod = Image.FillMethod.Horizontal; fill.raycastTarget = false;
+            var score = Label("Score", hudBar, new Vector2(.22f, .1f), new Vector2(.32f, .9f), 24, TextAnchor.MiddleLeft);
+            var objective = Label("Objective", hudBar, new Vector2(.34f, .1f), new Vector2(.90f, .9f), 24, TextAnchor.MiddleRight);
+            var ammoPanel = Panel("AmmoPanel", safe, new Vector2(.40f, .025f), new Vector2(.62f, .14f), new Color(.02f, .05f, .08f, .8f));
+            ammoPanel.GetComponent<Image>().raycastTarget = false;
+            var weapon = Label("WeaponName", ammoPanel, new Vector2(.05f, .68f), new Vector2(.95f, .98f), 18, TextAnchor.MiddleCenter);
+            var ammo = Label("Ammo", ammoPanel, new Vector2(.05f, .25f), new Vector2(.95f, .72f), 32, TextAnchor.MiddleCenter);
+            var reload = Label("ReloadStatus", ammoPanel, new Vector2(.05f, 0), new Vector2(.95f, .27f), 18, TextAnchor.MiddleCenter);
+            var reticle = Panel("Crosshair", safe, new Vector2(.498f, .497f), new Vector2(.502f, .503f), Color.white).GetComponent<Image>();
+            reticle.sprite = circleSprite; reticle.raycastTarget = false;
+            // Render the marker as a texture, so it does not depend on Unicode glyph availability.
+            markerTex = new Texture2D(32, 32, TextureFormat.ARGB32, false);
+            var pixels = new Color[32 * 32];
+            for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++)
+                pixels[y * 32 + x] = Mathf.Abs(x - y) < 2 || Mathf.Abs(x + y - 31) < 2 ? Color.white : Color.clear;
+            markerTex.SetPixels(pixels); markerTex.Apply();
+            markerSprite = Sprite.Create(markerTex, new Rect(0, 0, 32, 32), new Vector2(.5f, .5f));
+            var hit = Panel("HitMarker", safe, new Vector2(.49f, .482f), new Vector2(.51f, .518f), Color.white).GetComponent<Image>();
+            hit.sprite = markerSprite; hit.raycastTarget = false;
+            var damage = Panel("DamageFlash", safe, Vector2.zero, Vector2.one, new Color(.8f, .05f, .08f, .16f)).GetComponent<Image>();
+            damage.raycastTarget = false;
+            combat.Bind(objective, score, hp, fill, ammo, weapon, reload, reticle, hit, damage);
+            combat.SetWeaponName("XR24 / TRAINING");
+        }
+        // A white UI sprite gives Image.Filled a real source without a new asset dependency.
+        Sprite solidSprite;
+        Texture2D solidTex;
+        Sprite SpriteForSolidFill()
+        {
+            solidTex = new Texture2D(1, 1, TextureFormat.ARGB32, false);
+            solidTex.SetPixel(0, 0, Color.white); solidTex.Apply();
+            solidSprite = Sprite.Create(solidTex, new Rect(0, 0, 1, 1), new Vector2(.5f, .5f));
+            return solidSprite;
+        }
         void BuildRadioPanel()
         {
-            // Slim bottom subtitle bar (does not block center/crosshair)
-            radio = Panel("Radio", safe, new Vector2(.25f, .02f), new Vector2(.75f, .12f), new Color(.02f, .05f, .08f, .85f));
-            radioSpeaker = Label("RadioSpeaker", radio, new Vector2(.02f, .55f), new Vector2(.20f, .95f), 18, TextAnchor.MiddleLeft);
-            radioSpeaker.color = new Color(1, .75f, .25f);
-            radioEn = Label("RadioEn", radio, new Vector2(.20f, .50f), new Vector2(.98f, .95f), 22, TextAnchor.MiddleLeft);
-            radioEn.color = Color.white;
-            radioZh = Label("RadioZh", radio, new Vector2(.20f, .05f), new Vector2(.98f, .50f), 18, TextAnchor.MiddleLeft);
-            radioZh.color = new Color(.7f, .85f, .9f);
-            radio.gameObject.SetActive(false);
+            radio = Panel("Radio", safe, new Vector2(.25f, .74f), new Vector2(.75f, .90f), new Color(.02f, .05f, .08f, .9f));
+            radio.GetComponent<Image>().raycastTarget = false;
+            listeningCard = radio.gameObject.AddComponent<ListeningCardUI>();
+            var speaker = Label("RadioSpeaker", radio, new Vector2(.03f, .72f), new Vector2(.65f, .98f), 20, TextAnchor.MiddleLeft);
+            speaker.color = new Color(1, .75f, .25f);
+            var en = Label("RadioEn", radio, new Vector2(.03f, .38f), new Vector2(.97f, .73f), 24, TextAnchor.MiddleLeft);
+            en.color = Color.white;
+            var zh = Label("RadioZh", radio, new Vector2(.03f, .04f), new Vector2(.68f, .37f), 19, TextAnchor.MiddleLeft);
+            var progress = Label("Progress", radio, new Vector2(.65f, .72f), new Vector2(.97f, .98f), 17, TextAnchor.MiddleRight);
+            var hint = CardButton("HintBtn", radio, new Vector2(.70f, .04f), new Vector2(.82f, .36f), "HINT", out var hintCaption);
+            var replay = CardButton("ReplayBtn", radio, new Vector2(.84f, .04f), new Vector2(.98f, .36f), "REPLAY", out _);
+            listeningCard.Bind(speaker, en, zh, progress, hintCaption, replay, hint);
+            listeningCard.Hide();
+        }
+        Button CardButton(string name, Transform parent, Vector2 min, Vector2 max, string caption, out Text text)
+        {
+            var root = Panel(name, parent, min, max, new Color(.06f, .25f, .32f, 1));
+            var button = root.gameObject.AddComponent<Button>(); button.targetGraphic = root.GetComponent<Image>();
+            text = Label("Label", root, Vector2.zero, Vector2.one, 16, TextAnchor.MiddleCenter); text.text = caption;
+            return button;
         }
         /// <summary>Learning assistance only. No button can submit an answer.</summary>
         public void ShowListeningRadio(string english, string chinese, Action onReplay, Action onHints, bool hints)
         {
-            radioSpeaker.text = "TOBY";
-            radioEn.text = english; radioZh.text = chinese;
-            foreach (Transform child in radio.transform)
-                if (child.name == "HintBtn" || child.name == "ReplayBtn") { child.gameObject.SetActive(false); Destroy(child.gameObject); }
-            var hint = Panel("HintBtn", radio, new Vector2(.02f, .05f), new Vector2(.09f, .45f), new Color(.05f, .35f, .45f, .95f));
-            var hb = hint.gameObject.AddComponent<Button>(); hb.targetGraphic = hint.GetComponent<Image>();
-            hb.onClick.AddListener(() => onHints?.Invoke());
-            Label("HintLbl", hint, Vector2.zero, Vector2.one, 14, TextAnchor.MiddleCenter).text = hints ? "? ON" : "? OFF";
-            var replay = Panel("ReplayBtn", radio, new Vector2(.10f, .05f), new Vector2(.19f, .45f), new Color(.1f, .2f, .26f, .95f));
-            var pb = replay.gameObject.AddComponent<Button>(); pb.targetGraphic = replay.GetComponent<Image>();
-            pb.onClick.AddListener(() => onReplay?.Invoke());
-            Label("ReplayLbl", replay, Vector2.zero, Vector2.one, 16, TextAnchor.MiddleCenter).text = "↻";
-            radio.gameObject.SetActive(true);
+            var model = session.listening ? session.listening.Model : null;
+            listeningCard.ShowQuestion(english, chinese, model?.RoundIndex ?? 0, model?.RoundCount ?? 0, hints, onReplay, onHints);
         }
-        public void HideRadio() { if (radio) radio.gameObject.SetActive(false); }
+        public void HideRadio() { if (listeningCard) listeningCard.Hide(); }
         public void ShowMenu(string title) { if (layoutEditor) layoutEditor.CancelEditing(); if (menuTitle) menuTitle.text = title; if (menu) menu.gameObject.SetActive(true); }
         public void HideMenu() { if (layoutEditor) layoutEditor.CancelEditing(); menu.gameObject.SetActive(false); session.Save(); }
         void OnDestroy()
         {
+            if (playerHealth) playerHealth.Damaged -= OnPlayerDamaged;
+            if (markerSprite) Destroy(markerSprite);
+            if (markerTex) Destroy(markerTex);
+            if (solidSprite) Destroy(solidSprite);
+            if (solidTex) Destroy(solidTex);
             if (circleSprite) Destroy(circleSprite);
             if (circleTex) Destroy(circleTex);
         }
         TouchControl Control(RectTransform rect, TouchControl.Mode mode)
-        { var control = rect.gameObject.AddComponent<TouchControl>(); control.mode = mode; control.input = session.input; return control; }
+        { var control = rect.gameObject.AddComponent<TouchControl>(); control.mode = mode; control.input = session.input; touch.Register(control); return control; }
         void Button(string title, Transform parent, float x1, float y1, float x2, float y2, Action action)
         {
             var rect = Panel(title, parent, new Vector2(x1, y1), new Vector2(x2, y2), new Color(.05f, .23f, .3f, .95f));

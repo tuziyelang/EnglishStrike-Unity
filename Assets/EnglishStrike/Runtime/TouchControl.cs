@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 
 namespace EnglishStrike
 {
-    public sealed class TouchControl : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler
+    public sealed class TouchControl : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler, ICancelHandler
     {
         public enum Mode { Joystick, Look, Button }
         public Mode mode;
@@ -11,6 +11,7 @@ namespace EnglishStrike
         public string buttonId;
         public RectTransform knob;
         public bool floating = false; // floating joystick: base follows initial touch
+        public UI.TouchControls coordinator;
         RectTransform baseRect;
         Vector2 baseHome; // original anchored position
         int pointer = int.MinValue;
@@ -23,6 +24,7 @@ namespace EnglishStrike
 
         public void OnPointerDown(PointerEventData e)
         {
+            if (coordinator) { coordinator.Begin(this, e); return; }
             if (!input || input.Blocked || e.button != PointerEventData.InputButton.Left) return;
             if (pointer != int.MinValue) return;
             if (Debug.isDebugBuild) Debug.Log("ES_TOUCH: control=" + name + " mode=" + mode + " frame=" + Time.frameCount);
@@ -45,6 +47,7 @@ namespace EnglishStrike
         }
         public void OnDrag(PointerEventData e)
         {
+            if (coordinator) { coordinator.Drag(this, e); return; }
             if (pointer != e.pointerId) return;
             if (mode == Mode.Look) input.AddLook(e.delta);
             if (mode == Mode.Joystick)
@@ -59,11 +62,13 @@ namespace EnglishStrike
         }
         public void OnPointerUp(PointerEventData e)
         {
+            if (coordinator) { coordinator.End(this, e); return; }
             if (e.pointerId != pointer) return;
             ResetControl();
         }
         public void ResetControl()
         {
+            if (coordinator) { coordinator.Release(this); return; }
             pointer = int.MinValue;
             if (floating && baseRect) baseRect.anchoredPosition = baseHome;
             if (!input) return;
@@ -71,6 +76,7 @@ namespace EnglishStrike
             if (mode == Mode.Button) input.SetButton(buttonId, false);
         }
         void OnDisable() => ResetControl();
+        public void OnCancel(BaseEventData e) => ResetControl();
         void OnApplicationFocus(bool focus) { if (!focus) ResetControl(); }
     }
 }

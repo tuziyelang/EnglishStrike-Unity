@@ -1,0 +1,83 @@
+{
+  "scope": "Source/resource references only; NOT Unity compilation, rendering, physics, input playback or device testing",
+  "unity_executed": false,
+  "inventory_commit": "e6b5aa4bde997fa43546b45b29af46df714080a9",
+  "passed": 14,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "meta-guid-format",
+      "passed": true,
+      "detail": "83 valid meta files"
+    },
+    {
+      "name": "meta-guid-uniqueness",
+      "passed": true,
+      "detail": "83 distinct GUIDs"
+    },
+    {
+      "name": "script-and-guid:CombatHud",
+      "passed": true,
+      "detail": "Assets/EnglishStrike/Runtime/UI/CombatHud.cs"
+    },
+    {
+      "name": "script-and-guid:ListeningCardUI",
+      "passed": true,
+      "detail": "Assets/EnglishStrike/Runtime/UI/ListeningCardUI.cs"
+    },
+    {
+      "name": "script-and-guid:TouchControls",
+      "passed": true,
+      "detail": "Assets/EnglishStrike/Runtime/UI/TouchControls.cs"
+    },
+    {
+      "name": "script-and-guid:WeaponMountPoint",
+      "passed": true,
+      "detail": "Assets/EnglishStrike/Runtime/UI/WeaponMountPoint.cs"
+    },
+    {
+      "name": "script-and-guid:EnemyMountPoint",
+      "passed": true,
+      "detail": "Assets/EnglishStrike/Runtime/UI/EnemyMountPoint.cs"
+    },
+    {
+      "name": "monobehaviour-filenames",
+      "passed": true,
+      "detail": "All runtime MonoBehaviour names match files"
+    },
+    {
+      "name": "new-assets-have-metas",
+      "passed": true,
+      "detail": "UI folder and all scripts have meta files"
+    },
+    {
+      "name": "ui-in-runtime-assembly",
+      "passed": true,
+      "detail": "EnglishStrike.Runtime"
+    },
+    {
+      "name": "no-unreviewed-default-assembly-copies",
+      "passed": true,
+      "detail": "Muse scripts live only inside EnglishStrike.Runtime"
+    },
+    {
+      "name": "listening-audio-references",
+      "passed": true,
+      "detail": {
+        "questions": 5,
+        "source": "pinned Git inventory",
+        "audio_import_or_playback_tested": false
+      }
+    },
+    {
+      "name": "protected-gameplay-and-data-unchanged",
+      "passed": true,
+      "detail": "12 files byte-identical to baseline"
+    },
+    {
+      "name": "existing-audio-metadata-unchanged",
+      "passed": true,
+      "detail": "Downloaded audio metadata unchanged; binary objects inherited from base tree"
+    }
+  ]
+}

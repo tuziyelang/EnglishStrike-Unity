@@ -326,6 +326,182 @@ namespace EnglishStrike.Tests
             Assert.That(session.input.Move, Is.EqualTo(Vector2.zero)); Assert.That(session.input.Fire, Is.False);
         }
 
+        [UnityTest] public IEnumerator GeneratedHudTracksHealthAmmoReloadAndUnscaledFeedback()
+        {
+            var session = GameSession.Current;
+            var hud = session.hud;
+            Assert.That(hud.GetComponent<Canvas>().renderMode, Is.EqualTo(RenderMode.ScreenSpaceOverlay));
+            Assert.That(hud.Combat, Is.Not.Null); Assert.That(hud.ListeningCard, Is.Not.Null);
+            Assert.That(hud.Touch, Is.Not.Null);
+            var health = session.player.GetComponent<Health>();
+            health.Hit(10);
+            Assert.That(hud.transform.Find("SafeArea/DamageFlash").GetComponent<Image>().enabled, Is.True);
+            yield return null; yield return null;
+            Assert.That(hud.transform.Find("SafeArea/HudBar/Health").GetComponent<Text>().text, Does.Contain("90"));
+            Assert.That(hud.transform.Find("SafeArea/HudBar/HealthTrack/HealthFill").GetComponent<Image>().fillAmount, Is.EqualTo(.9f).Within(.001f));
+            session.weapon.SendMessage("Fire");
+            yield return null; yield return null;
+            Assert.That(hud.transform.Find("SafeArea/AmmoPanel/Ammo").GetComponent<Text>().text, Does.StartWith("23 /"));
+            session.weapon.StartReload();
+            yield return null; yield return null;
+            Assert.That(hud.transform.Find("SafeArea/AmmoPanel/ReloadStatus").GetComponent<Text>().text, Does.StartWith("RELOADING"));
+            session.TogglePause(); hud.HitMarker(true);
+            Assert.That(hud.transform.Find("SafeArea/HitMarker").GetComponent<Image>().enabled, Is.True);
+            yield return new WaitForSecondsRealtime(.35f);
+            Assert.That(hud.transform.Find("SafeArea/HitMarker").GetComponent<Image>().enabled, Is.False);
+            Assert.That(hud.transform.Find("SafeArea/DamageFlash").GetComponent<Image>().enabled, Is.False);
+            foreach (string path in new[] { "HudBar", "AmmoPanel", "Crosshair", "HitMarker", "DamageFlash", "Radio" })
+                Assert.That(hud.transform.Find("SafeArea/" + path).GetComponent<Image>().raycastTarget, Is.False, path);
+        }
+
+        [UnityTest] public IEnumerator FourPointersMoveLookFireAimWithoutStealingEachOther()
+        {
+            var hud = GameSession.Current.hud; var input = GameSession.Current.input;
+            var move = hud.transform.Find("SafeArea/MoveBase").GetComponent<TouchControl>();
+            var look = hud.transform.Find("SafeArea/LookZone").GetComponent<TouchControl>();
+            var fire = hud.transform.Find("SafeArea/Fire").GetComponent<TouchControl>();
+            var aim = hud.transform.Find("SafeArea/ADS").GetComponent<TouchControl>();
+            var rect = (RectTransform)move.transform;
+            var m = new PointerEventData(EventSystem.current) { pointerId = 101, position = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center)) };
+            var l = new PointerEventData(EventSystem.current) { pointerId = 102, delta = new Vector2(10, 2) };
+            var f = new PointerEventData(EventSystem.current) { pointerId = 103 };
+            var a = new PointerEventData(EventSystem.current) { pointerId = 104 };
+            move.OnPointerDown(m); m.position += new Vector2(80, 0); move.OnDrag(m);
+            look.OnPointerDown(l); fire.OnPointerDown(f); aim.OnPointerDown(a); look.OnDrag(l);
+            Assert.That(hud.Touch.ActivePointerCount, Is.EqualTo(4));
+            aim.OnPointerUp(f); // A different finger cannot release ADS.
+            fire.OnPointerUp(a);
+            yield return null; yield return null;
+            Assert.That(input.Move.x, Is.GreaterThan(0)); Assert.That(input.Fire && input.Aim, Is.True);
+            fire.OnPointerUp(f); look.OnPointerDown(f); // Only now can this finger become a look pointer.
+            Assert.That(hud.Touch.ActivePointerCount, Is.EqualTo(3), "Look already has an owner");
+            yield return null; yield return null;
+            Assert.That(input.Fire, Is.False); Assert.That(input.Aim, Is.True);
+            move.OnPointerUp(m); look.OnPointerUp(l); aim.OnPointerUp(a);
+            Assert.That(hud.Touch.ActivePointerCount, Is.Zero);
+        }
+
+        [UnityTest] public IEnumerator PauseInvalidatesPointersAndStaleEventsCannotResumeShooting()
+        {
+            var session = GameSession.Current;
+            var fire = session.hud.transform.Find("SafeArea/Fire").GetComponent<TouchControl>();
+            var look = session.hud.transform.Find("SafeArea/LookZone").GetComponent<TouchControl>();
+            var f = new PointerEventData(EventSystem.current) { pointerId = 111 };
+            var l = new PointerEventData(EventSystem.current) { pointerId = 112, delta = new Vector2(90, 20) };
+            fire.OnPointerDown(f); look.OnPointerDown(l); look.OnDrag(l);
+            yield return null; yield return null;
+            Assert.That(session.input.Fire, Is.True);
+            session.TogglePause();
+            Assert.That(session.input.Fire, Is.False, "Clear published inputs immediately, without waiting for Update");
+            Assert.That(session.input.Look, Is.EqualTo(Vector2.zero));
+            Assert.That(session.hud.Touch.ActivePointerCount, Is.Zero);
+            session.input.SetButton("Fire", true); session.input.AddLook(Vector2.one * 500);
+            int ammo = session.weapon.Ammo.Magazine;
+            session.Continue();
+            look.OnDrag(l); fire.OnPointerUp(f);
+            yield return null; yield return null;
+            Assert.That(session.input.Fire, Is.False); Assert.That(session.input.Look, Is.EqualTo(Vector2.zero));
+            Assert.That(session.weapon.Ammo.Magazine, Is.EqualTo(ammo));
+            fire.OnPointerDown(f); Assert.That(session.hud.Touch.ActivePointerCount, Is.EqualTo(1));
+            fire.OnPointerUp(f);
+        }
+
+        [UnityTest] public IEnumerator DuplicatePointerCannotAlsoPressFireAndCancelReleasesOwner()
+        {
+            var hud = GameSession.Current.hud;
+            var aim = hud.transform.Find("SafeArea/ADS").GetComponent<TouchControl>();
+            var fire = hud.transform.Find("SafeArea/Fire").GetComponent<TouchControl>();
+            var mouse = new PointerEventData(EventSystem.current) { pointerId = -1 };
+            aim.OnPointerDown(mouse); fire.OnPointerDown(mouse);
+            yield return null; yield return null;
+            Assert.That(GameSession.Current.input.Aim, Is.True);
+            Assert.That(GameSession.Current.input.Fire, Is.False);
+            Assert.That(hud.Touch.ActivePointerCount, Is.EqualTo(1));
+            aim.OnCancel(new BaseEventData(EventSystem.current));
+            yield return null; yield return null;
+            Assert.That(GameSession.Current.input.Aim, Is.False); Assert.That(hud.Touch.ActivePointerCount, Is.Zero);
+            fire.OnPointerDown(mouse); fire.gameObject.SetActive(false);
+            yield return null; yield return null;
+            Assert.That(GameSession.Current.input.Fire, Is.False);
+            fire.gameObject.SetActive(true); fire.OnPointerDown(mouse);
+            GameSession.Current.input.SendMessage("OnApplicationFocus", false);
+            Assert.That(hud.Touch.ActivePointerCount, Is.Zero); Assert.That(GameSession.Current.input.Fire, Is.False);
+            fire.OnPointerDown(mouse); hud.Touch.enabled = false;
+            Assert.That(hud.Touch.ActivePointerCount, Is.Zero); Assert.That(GameSession.Current.input.Fire, Is.False);
+            hud.Touch.enabled = true;
+        }
+
+        [UnityTest] public IEnumerator JoystickUsesCanvasCoordinatesAcrossDifferentScales()
+        {
+            var hud = GameSession.Current.hud;
+            var canvas = hud.GetComponent<Canvas>(); var scaler = hud.GetComponent<CanvasScaler>();
+            var move = hud.transform.Find("SafeArea/MoveBase").GetComponent<TouchControl>();
+            var rect = (RectTransform)move.transform;
+            float originalScale = canvas.scaleFactor; bool wasFloating = move.floating;
+            scaler.enabled = false; move.floating = false;
+            try
+            {
+                foreach (float scale in new[] { .5f, 1f, 2f })
+                {
+                    canvas.scaleFactor = scale; Canvas.ForceUpdateCanvases();
+                    float radius = Mathf.Min(rect.rect.width, rect.rect.height) * .36f;
+                    var local = rect.rect.center + Vector2.right * radius * .5f;
+                    var pointer = new PointerEventData(EventSystem.current) { pointerId = 121, position = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(local)) };
+                    move.OnPointerDown(pointer);
+                    Assert.That(hud.Touch.MoveInput.x, Is.EqualTo(.5f).Within(.005f), "Canvas scale " + scale);
+                    Assert.That(Mathf.Abs(hud.Touch.MoveInput.y), Is.LessThan(.005f));
+                    move.OnPointerUp(pointer);
+                }
+            }
+            finally { canvas.scaleFactor = originalScale; scaler.enabled = true; move.floating = wasFloating; }
+            yield return null;
+        }
+
+        [UnityTest] public IEnumerator ListeningCardRefreshReusesButtonsAndOnlyInvokesLatestCallbacks()
+        {
+            var hud = GameSession.Current.hud;
+            int replayCount = 0, hintCount = 0;
+            for (int i = 0; i < 10; i++) hud.ShowListeningRadio("Listen and shoot", "", () => replayCount++, () => hintCount++, false);
+            var card = hud.transform.Find("SafeArea/Radio");
+            var replay = card.Find("ReplayBtn").GetComponent<Button>();
+            var hints = card.Find("HintBtn").GetComponent<Button>();
+            Assert.That(card.GetComponentsInChildren<Button>().Length, Is.EqualTo(2));
+            replay.onClick.Invoke(); hints.onClick.Invoke();
+            Assert.That(replayCount, Is.EqualTo(1)); Assert.That(hintCount, Is.EqualTo(1));
+            hud.ShowListeningRadio("Updated prompt", "", () => replayCount += 10, () => hintCount += 10, false);
+            replay.onClick.Invoke(); hints.onClick.Invoke();
+            Assert.That(replayCount, Is.EqualTo(11)); Assert.That(hintCount, Is.EqualTo(11));
+            Assert.That(GameSession.Current.Data.experience, Is.Zero); Assert.That(GameSession.Current.Data.english, Is.Empty);
+            yield return null;
+        }
+
+        [UnityTest] public IEnumerator ModelSocketsAreEmptyAndAttachingVisualPreservesAnchorsAndPhysics()
+        {
+            var session = GameSession.Current;
+            var weaponSocket = session.weapon.GetComponent<UI.WeaponMountPoint>();
+            Assert.That(weaponSocket, Is.Not.Null); Assert.That(weaponSocket.weaponMount.childCount, Is.Zero);
+            Assert.That(weaponSocket.muzzlePoint, Is.SameAs(session.weapon.muzzle));
+            var anchor = new GameObject("FutureAnchor"); anchor.transform.SetParent(weaponSocket.weaponMount, false);
+            var visual = new GameObject("ImportedVisualTest");
+            Assert.That(weaponSocket.AttachModel(visual), Is.True);
+            Assert.That(weaponSocket.AttachModel(visual), Is.True, "Attaching the same visual must be idempotent");
+            var replacement = new GameObject("ImportedVisualReplacement");
+            Assert.That(weaponSocket.AttachModel(replacement), Is.True);
+            Assert.That(weaponSocket.AttachModel(session.weapon.gameObject), Is.False, "Reject a hierarchy cycle");
+            yield return null;
+            Assert.That(anchor, Is.Not.Null); Assert.That(anchor.transform.parent, Is.EqualTo(weaponSocket.weaponMount));
+            Assert.That(weaponSocket.muzzlePoint, Is.SameAs(session.weapon.muzzle));
+            foreach (var enemy in session.listening.Targets)
+            {
+                var socket = enemy.GetComponent<UI.EnemyMountPoint>();
+                Assert.That(socket, Is.Not.Null); Assert.That(socket.modelMount.childCount, Is.Zero);
+                int hitboxes = enemy.GetComponentsInChildren<Collider>().Length;
+                Assert.That(socket.AttachModel(new GameObject("RobotVisualTest")), Is.True);
+                Assert.That(enemy.GetComponentsInChildren<Collider>().Length, Is.EqualTo(hitboxes));
+                Assert.That(enemy.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled, Is.True);
+            }
+        }
+
         static EnglishTarget Option(string id)
         {
             foreach (var target in GameSession.Current.listening.Targets) if (target.AnswerId == id) return target;
