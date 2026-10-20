@@ -1,0 +1,25 @@
+name: Request Unity Activation File
+
+# Run ONCE to generate the .alf activation request file.
+# Then: download the artifact -> upload it at https://license.unity3d.com/manual
+# -> download the .ulf license -> save it as repo Secret UNITY_LICENSE.
+# See Docs/CI/SETUP_GUIDE.md for the full walkthrough.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  request-activation-file:
+    name: Request activation file
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request manual activation file
+        id: getManualLicenseFile
+        uses: game-ci/unity-request-activation-file@v2
+        with:
+          unityVersion: 6000.3.22f1
+      - name: Expose as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.getManualLicenseFile.outputs.filePath }}
+          path: ${{ steps.getManualLicenseFile.outputs.filePath }}

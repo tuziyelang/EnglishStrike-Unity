@@ -1,0 +1,52 @@
+name: Build Android APK
+
+# Builds the Unity project and uploads the APK as an artifact.
+# Trigger manually from the Actions tab, or on every push to selected branches.
+# Prerequisites (one-time): Docs/CI/SETUP_GUIDE.md
+#   - UNITY_LICENSE secret (the .ulf file content)
+#   - UNITY_EMAIL + UNITY_PASSWORD secrets
+
+on:
+  workflow_dispatch:
+    inputs:
+      targetBranch:
+        description: 'Branch to build'
+        required: true
+        default: 'feature/issue-4-listening-combat'
+  push:
+    branches:
+      - feature/issue-4-listening-combat
+      - feature/hud-redesign-04
+
+env:
+  UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+
+jobs:
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.targetBranch || github.ref }}
+          lfs: true
+
+      - name: Build project
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.3.22f1
+          targetPlatform: Android
+          buildMethod: EnglishStrike.Editor.BuildScript.PerformAndroidBuild
+          # Fallback if no custom build method exists:
+          # (remove buildMethod and let unity-builder use default scene build)
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: EnglishStrike-Android
+          path: build/Android
