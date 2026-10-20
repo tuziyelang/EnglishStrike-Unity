@@ -1,5 +1,10 @@
 # 给 Muse 与 Codex 的正式美术开发交接
 
+> **当前阶段暂停 Codex/Muse 新开发任务（2026-10-20 用户确认）**：暂由 ChatGPT 独立准备武汉场景、模型、贴图和照实景的美术质量审核。Codex 的 PR #9 可以保持 Draft/待验证状态，不要求其此刻继续工作或构建；Muse 暂不开展新任务。等美术资产达到可交付标准后，再由用户确认是否恢复 Codex Unity 接入与真实安卓验证。**不能替用户远程暂停任何已在运行的 Codex/Muse 会话。**
+
+> **最新实际提交**：[`WuhanSouthGate/VISUAL_AUDIT_20261020.md`](WuhanSouthGate/VISUAL_AUDIT_20261020.md) 比对 CC0 黄鹤楼实景与 V2 失败形体、拒收空旷道路 V1 的画面；[`WuhanSouthGate/Materials/README.md`](WuhanSouthGate/Materials/README.md) 指向已入库的 ambientCG CC0 沥青/混凝土两套共6张移动端贴图。**贴图已经交付，但模型/街景画面仍未达用户要求**。
+
+
 > **最新美术要求（2026-10-20，最高优先级）**：用户反馈 G-03 V8 只可暂作单一普通敌人，不接受其玩具/拼块质感扩散成整款游戏画面。必须以真实武汉城市街道、可信地标建筑、FPS第一人称武器和整体光影质量为主导。完整标准：[VISUAL_QUALITY_RESET_20261020.md](VISUAL_QUALITY_RESET_20261020.md)。此前关于不断加细G-03的优先级应让位于环境样板和实际引擎画面验收。此条不要求 Codex 立刻打断 PR #9 的测试工作。
 
 
