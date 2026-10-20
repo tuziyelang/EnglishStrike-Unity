@@ -16,12 +16,14 @@
 4. **武汉视觉样板**：从现有OSM武汉地图的小区域提升道路材质、地面、建筑轮廓、URP灯光、雨夜/暮色氛围；`WuhanPhotoMood/` 两图是气氛参考，不是空间测绘依据；不得用虚构基地假冒真实武汉。
 5. **升级对比**：以 `03_Current_Game_Before_Screenshots/3043.jpg` 和 `3044.jpg` 为旧效果对照，交付后必须展示真实Unity或APK截图并标明来源。
 
-## 责任与验收
+## 2026-10-20 最新职责与模型状态（覆盖旧分工）
 
-- **Muse负责**：继续Unity HUD/听力UI落地、武器/机器人挂载逻辑、局部场景材质与光照，以及合法可用的模型资源的导入接口。无需自行声称能够从概念图完成复杂3D建模。
-- **Codex负责**：审查代码、功能兼容性和Unity验证方案，独立记录编译/测试结果及缺陷；不要仅把Python检查当作Unity运行成功。
-- **AI建模或合规模型文件**：实际的GLB/FBX、纹理、授权证据需要后续交付。2D概念图不能代替3D模型；不得拿简单Cube或整幅平面图贴屏冒充成品。
-- **安全边界**：本阶段不改稳定main、CombatLab的核心射击与存档功能，不合并现有PR，不触发Unity Cloud或收费建模任务。不得伪造实际运行/截图。
-- **完成证据**：每个里程碑给出源码分支/commit、Unity实际资源路径、输入参考图名称、实际可运行截图、遗留缺口。
+- **Codex 唯一主开发**：接管 HUD / 听力 UI、安卓触控、枪械与机器人资产导入、游戏代码/动画接口、Unity 工程整合与验证。审查 Muse 分支 `feature/hud-redesign-04` 的单次 HUD commit `7988449ff0c4986d3dbc380bbc2c54672fc4c18e`。不要直接合并该分支的全部历史提交。
+- **ChatGPT 建模负责人**：按批准的概念图制作可用的真正3D网格、材质、必要的骨骼/动画或分部件资源。技术成果均以真实模型文件及实际视觉验收为准。
+- **Muse 仅负责已完成的成果交接或辅助**：不继续与 Codex 重复开发相同 HUD、地图或动画接入任务。
+- **已交付 ES-AR01 V1 GLB（原型，不是成品）**：`Docs/ArtDirection/Models/ES_AR01_SciFi_Rifle_HardSurface_Prototype_v1.glb`，预览 `Docs/ArtDirection/Models/ES_AR01_Model_Rendered_Preview.png`，源脚本 `Docs/ArtDirection/Models/Source/build_es_ar01.py`。共 115 个独立网格 / 3,056 triangles / 8 材质分类；GLB round-trip 已验证；**未在 Unity 导入、编译或安卓验证，未制作枪械动画，机械细节仍不足，不能认定为最终模型。**
+- **G-03 机器人**：已有 Higgsfield 3D Jutsu 可查看原型，但仍较方块化且无骨骼动画，尚未正式在 GitHub 交付生产模型。不得宣称完成。
+- **程序安全**：不要改稳定 main、核心射击与存档规则，不合并现有 PR，不擅自使用 Unity Cloud 额度或付费服务。所有“Unity实测成功”都需要真实的 Editor/安卓验证记录。
+- **交接规则**：美术参考已全部存在 GitHub `Docs/ArtDirection/Originals/`，不要再次让用户手动下载/上传，亦不可假设 Muse 能访问 ChatGPT 文件库。Codex 应主动以 GitHub 为真实信息源。
 
-**从现在开始，所有后续美术参考图优先直接提交GitHub美术分支，再让Muse/Codex读取。请勿再要求用户重复中转。**
+**从现在开始，所有后续美术参考图优先直接提交GitHub美术分支，再让Codex读取。请勿再要求用户重复中转。**
