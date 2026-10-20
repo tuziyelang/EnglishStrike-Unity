@@ -54,3 +54,11 @@
 ## 2026-10-20 蛇山实际高程3D资产 V2（新增）
 
 **已实际上传并核对文件**：`WuhanSouthGate/Terrain/Wuhan_SnakeHill_DEM_V2_65x73.glb.xz`（真GLB的XZ压缩文件，解压和 SHA-256 见 `WuhanSouthGate/Terrain/Wuhan_SnakeHill_DEM_V2_AssetReport.md`）、`WuhanSouthGate/Terrain/WuhanSnakeHill_V2_ActualRender.jpg`（真实Blender渲染），以及完整高程CSV/16位高度图/元数据/生成源码。 terrain V2 = 4,745 地形顶点、9,216 地形三角面；原始 DEM 约30米分辨率，不可声称为测绘级地形。地标/道路为参考标记，**不是**黄鹤楼建筑模型和真实道路渲染。当前仍维持 Codex/Muse 暂停接新任务，未经用户批准不得改 main、整合至 HUD PR #9 或触发 Unity Cloud 构建。
+
+## 2026-10-20 更新：蛇山真实高程地形 V3 已完成文件交付（仍不是城市美术成品）
+
+- **最新、无需演示标记的实物**：`WuhanSouthGate/Terrain/Wuhan_SnakeHill_TerrainOnly_V3.glb.xz` 是压缩真实 glTF 2.0 模型（单个地形mesh、4745顶点、9216 triangles）。校验、解压命令、真实坐标、约30m SRTM/Mapzen 原生分辨率局限，请看 [Terrain V3 Asset Report](WuhanSouthGate/Terrain/Wuhan_SnakeHill_V3_TerrainAssetReport.md)。
+- 实际 Blender V3 渲染，非概念图：`WuhanSouthGate/Terrain/Wuhan_SnakeHill_TerrainOnly_V3_ActualBlenderRender.jpg`。只有坡面，没有城市房屋或真实植被、没放黄鹤楼3D模型，不得以此冒充高品质武汉游戏画面。
+- DEM 数值原件：`WuhanSouthGate/Terrain/Wuhan_SnakeHill_65x73_HeightCM.csv` 及16位PNG、数据来源与元信息、两份可复现的 Blender 脚本。当地形场景真正放到Unity时要检查坐标 X东/Z南、Y高程原点40m、南门和黄鹤楼的相对高差。不属于已测量场地标高。
+- **新增3套CC0摄影材质**：`WuhanSouthGate/Materials/SnakeHill/` 内有 `Ground106`、`Rock051`、`Bricks097` 的颜色/NormalGL/粗糙度共9张512纹理。GitHub分四段储存真正的二进制ZIP，运行 `unpack_snakehill_materials.py` 后用完整SHA256校验再解压；[材质README](WuhanSouthGate/Materials/SnakeHill/README.md) 含CC0来源/Unity URP处理限制。通用岩土砖石材质不能当成武汉现场真实墙面证据。
+- 当前**已做好资源备份、并未做好Unity中的画面**，因此不要求Codex/Muse现在导入，也不得触发云端构建/合并 main。用户明确要求先做好美术资产，图像最终验收仍以**写实武汉一段街道的实际Unity第一人称截图**为准。
