@@ -10,6 +10,16 @@
 - 接收 ZIP 后，请验证压缩包中的 `manifest_sha256.json`，以未经改动的原图保存在 `Docs/ArtDirection/Originals/`，维持 ZIP 相对路径，不重命名，不重新编码（如有必要制作运行时派生资源，请另存）。
 - 不要把概念图直接贴到 3D 游戏相机画面里冒充真实世界或模型。
 
+
+## 已上传 ChatGPT 文件库（2026-10-20）
+
+资源现已保存到**用户本人 ChatGPT 文件库**，可在具备同一用户文件库读取权限的会话中直接检索，而不是要求用户重复下载/上传：
+
+- `/EnglishStrike/ArtReferences/EnglishStrike_全套美术参考资料_V2.zip`（18,689,043 字节，包含9张图、README、manifest）
+- `/EnglishStrike/ArtReferences/EnglishStrike_3D_Modeling_Reference_Pack_V1.zip`（3,066,813 字节，4张适合建模的裁切图）
+
+**限制**：这些文件是 ChatGPT 用户文件库内容，**不是 GitHub 附件、不是公开网址**；Muse 只有在其工作环境能访问**同一 ChatGPT 文件库**时才能直接读取。不同应用/独立服务不能仅凭上述文字路径获取文件；不能声称已自动通知 Muse。Github 现阶段依然只有文档，没有图片二进制。
+
 ## 优先顺序
 
 1. **Unity 安卓 HUD**：按 `04_Android_FPS_HUD_English_Learning.png` 和整体图 `00_Approved_Overall_FPS_Concept.png` 重新开发可响应点击的摇杆、攻击、跳跃、弹药/护盾、听音题卡（文字必须是 TextMeshPro/Unity 真正控件；不可直接截图覆盖）。
