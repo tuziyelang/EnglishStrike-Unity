@@ -22,7 +22,7 @@
 - **ChatGPT 建模负责人**：按批准的概念图制作可用的真正3D网格、材质、必要的骨骼/动画或分部件资源。技术成果均以真实模型文件及实际视觉验收为准。
 - **Muse 仅负责已完成的成果交接或辅助**：不继续与 Codex 重复开发相同 HUD、地图或动画接入任务。
 - **已交付 ES-AR01 V1 GLB（原型，不是成品）**：`Docs/ArtDirection/Models/ES_AR01_SciFi_Rifle_HardSurface_Prototype_v1.glb`，预览 `Docs/ArtDirection/Models/ES_AR01_Model_Rendered_Preview.png`，源脚本 `Docs/ArtDirection/Models/Source/build_es_ar01.py`。共 115 个独立网格 / 3,056 triangles / 8 材质分类；GLB round-trip 已验证；**未在 Unity 导入、编译或安卓验证，未制作枪械动画，机械细节仍不足，不能认定为最终模型。**
-- **G-03 机器人**：已有 Higgsfield 3D Jutsu 可查看原型，但仍较方块化且无骨骼动画，尚未正式在 GitHub 交付生产模型。不得宣称完成。
+- **G-03 机器人最新里程碑 V5（模型与基础待机动画，仍非成品）**：已在 `Docs/ArtDirection/Models/G03_v5_RiggedIdle.glb.xz` 提交真实GLB（二进制XZ压缩），含15根骨骼、274个机械零件网格、1段机械式循环待机动作。正反面预览、V4完整建模脚本、V5骨骼动画脚本和 SHA 校验/解压说明见 `G03_v5_AnimationReport.md`。该模型仍未通过Unity导入/安卓验证、写实材质和走跑射击动作验收；Codex不应抢在完成HUD PR #9验证前强行集成。
 - **程序安全**：不要改稳定 main、核心射击与存档规则，不合并现有 PR，不擅自使用 Unity Cloud 额度或付费服务。所有“Unity实测成功”都需要真实的 Editor/安卓验证记录。
 - **交接规则**：美术参考已全部存在 GitHub `Docs/ArtDirection/Originals/`，不要再次让用户手动下载/上传，亦不可假设 Muse 能访问 ChatGPT 文件库。Codex 应主动以 GitHub 为真实信息源。
 
