@@ -1,47 +1,27 @@
-# 给 Muse 和 Codex 的正式美术交接（V2）
+# 给 Muse 与 Codex 的正式美术开发交接
 
-更新时间 2026-10-19。独立美术分支：`feature/art-direction-catalog-20261019`；草稿 PR #8。武汉技术审查 PR #7 不受影响。
+**2026-10-20更新：原始文件已就绪，无需用户中转。** 仓库 `tuziyelang/EnglishStrike-Unity`，分支 `feature/art-direction-catalog-20261019`，草稿 PR #8；武汉技术审查 PR #7 保持独立。
 
-## 重要的真实状态
+## 全部文件都在 GitHub
 
-- 本分支已存档项目美术**目录、用途定义、SHA256校验清单**。
-- 高清图片的原始二进制还**没有**上传 GitHub；目前保存在本会话提供的 `EnglishStrike_全套美术参考资料_V2.zip`（约18 MiB，9张图片加说明和manifest）。
-- **请先获取压缩包本身，再开始图像处理**；仅凭此目录或文字描述不能当作已经拥有参考图。
-- 接收 ZIP 后，请验证压缩包中的 `manifest_sha256.json`，以未经改动的原图保存在 `Docs/ArtDirection/Originals/`，维持 ZIP 相对路径，不重命名，不重新编码（如有必要制作运行时派生资源，请另存）。
-- 不要把概念图直接贴到 3D 游戏相机画面里冒充真实世界或模型。
+`Docs/ArtDirection/Originals/` 已实际包含且校验通过**9张初始资料（5张概念图+2张武汉氛围图+2张旧画面对比截图）和4张专用3D建模参考图**。文件清单、路径和SHA见 `Docs/ArtDirection/manifest_sha256.json`。
 
+请直接从该分支读取原始PNG/JPG。原先关于“仅有文字清单”“必须向用户索取ZIP”“Muse可能需要访问ChatGPT文件库”的表述**全部作废**。
 
-## 已上传 ChatGPT 文件库（2026-10-20）
+## 开发优先顺序（先解决游戏画面）
 
-资源现已保存到**用户本人 ChatGPT 文件库**，可在具备同一用户文件库读取权限的会话中直接检索，而不是要求用户重复下载/上传：
+1. **可用安卓HUD及英语听音题卡**：按 `01_Approved_Game_Art/04_Android_FPS_HUD_English_Learning.png`、整体FPS图重建摇杆、射击/换弹/跳跃、生命/护盾/弹药及可交互听力卡。使用真实Unity UI/TextMeshPro，布局避开主要射击视野，兼容安卓触控。
+2. **枪械接入接口**：ES-AR01 概念图和 `04_3D_Modeling_Refs/ES_AR01_rifle_*reference.png` 是外观标准。先完成武器模型挂载点、缩放/瞄准/后坐、枪口和动画接口，不能用方块枪宣称3D美术已完成；模型未就绪就明确标记placeholder。
+3. **机器人接入接口**：G-03概念图和 `04_3D_Modeling_Refs/G03_robot_*reference.png` 为外观基准。要求红色胸口弱点、可识别机器人轮廓、受击反馈和后续骨骼/动画接口，保留旧AI行为。
+4. **武汉视觉样板**：从现有OSM武汉地图的小区域提升道路材质、地面、建筑轮廓、URP灯光、雨夜/暮色氛围；`WuhanPhotoMood/` 两图是气氛参考，不是空间测绘依据；不得用虚构基地假冒真实武汉。
+5. **升级对比**：以 `03_Current_Game_Before_Screenshots/3043.jpg` 和 `3044.jpg` 为旧效果对照，交付后必须展示真实Unity或APK截图并标明来源。
 
-- `/EnglishStrike/ArtReferences/EnglishStrike_全套美术参考资料_V2.zip`（18,689,043 字节，包含9张图、README、manifest）
-- `/EnglishStrike/ArtReferences/EnglishStrike_3D_Modeling_Reference_Pack_V1.zip`（3,066,813 字节，4张适合建模的裁切图）
+## 责任与验收
 
-**限制**：这些文件是 ChatGPT 用户文件库内容，**不是 GitHub 附件、不是公开网址**；Muse 只有在其工作环境能访问**同一 ChatGPT 文件库**时才能直接读取。不同应用/独立服务不能仅凭上述文字路径获取文件；不能声称已自动通知 Muse。Github 现阶段依然只有文档，没有图片二进制。
+- **Muse负责**：继续Unity HUD/听力UI落地、武器/机器人挂载逻辑、局部场景材质与光照，以及合法可用的模型资源的导入接口。无需自行声称能够从概念图完成复杂3D建模。
+- **Codex负责**：审查代码、功能兼容性和Unity验证方案，独立记录编译/测试结果及缺陷；不要仅把Python检查当作Unity运行成功。
+- **AI建模或合规模型文件**：实际的GLB/FBX、纹理、授权证据需要后续交付。2D概念图不能代替3D模型；不得拿简单Cube或整幅平面图贴屏冒充成品。
+- **安全边界**：本阶段不改稳定main、CombatLab的核心射击与存档功能，不合并现有PR，不触发Unity Cloud或收费建模任务。不得伪造实际运行/截图。
+- **完成证据**：每个里程碑给出源码分支/commit、Unity实际资源路径、输入参考图名称、实际可运行截图、遗留缺口。
 
-## 优先顺序
-
-1. **Unity 安卓 HUD**：按 `04_Android_FPS_HUD_English_Learning.png` 和整体图 `00_Approved_Overall_FPS_Concept.png` 重新开发可响应点击的摇杆、攻击、跳跃、弹药/护盾、听音题卡（文字必须是 TextMeshPro/Unity 真正控件；不可直接截图覆盖）。
-2. **第一人称武器**：按 `03_ES_AR01_SciFi_Assault_Rifle.png` 的机身轮廓与瞄具，制作或获取可合法使用的真实网格及材质，替换方块枪；保留原射击逻辑。
-3. **地面机器人**：按 `02_G03_Ground_Combat_Robot.png` 制作可动画的机器人，红色核心弱点与身体轮廓必须清楚；保留 AI 和攻击/受击功能。
-4. **武汉首关真实城市视觉**：OSM/真实地形是地理基础；`01_A3_SciFi_Military_Base.png` 的工业细节只作为质感/灯光参考；两张 `WuhanPhotoMood/` 图只作为天气与光照参考，不是现实测绘建筑数据。黄鹤楼和街道外观后续另需真实资料和3D模型。
-5. **前后对比**：`3043.jpg` 和 `3044.jpg` 是原有灰盒截图；请提交实际 Editor/安卓画面比对，注明测试条件。
-
-## 第一轮验收交付
-
-- 首先回报ZIP接收、清单校验（每张图的SHA256一致）和**9个原图文件已经提交的真实GitHub commit链接**。在此之前不得声称“全部图片已导入GitHub”。
-- 视觉实现请创建独立分支；首轮先做一小块可控场景、完整安卓UI、真实武器与机器人外观；不要大规模改造武汉整个地区。
-- 每项报实际Unity资源路径、许可证（如引入外部模型）、功能影响、真实运行截图、对照参考图的差距。严格区分“参考图”“导入Unity的纹理”“可动3D模型”“已运行关卡”四种进度。
-- 不修改稳定 CombatLab、游戏存档和英语学习流程，不操作 Unity Cloud 额度，不合并 main，不覆盖 Codex PR #7。
-
-## 安全及质量要求
-
-- 用户已确定：成年感军事科幻质感、真实武汉空间关系，适合8岁儿童、无血腥；地面机器人为主要敌人，飞行目标容易瞄准。
-- AI生成的文字与图标常有伪字，应使用可编辑的 Unity UI 和真实英语词条替换。
-- 原始高清图片优先存入 `Docs/ArtDirection/Originals/`，避免把参考大图直接加入最终安卓APK。
-- **Muse主责**：接收文件、将全部原图上传到美术PR #8、完成Unity视觉场景和UI实施。
-- **Codex主责**：静态审查、程序集/资源路径、测试与修复；若Muse不能提交二进制文件，再由Codex按相同清单协助。
-- 图像规格及散列见 `manifest_sha256.json`；图片二进制提交完成后才可将 `uploaded_to_github` 字段改为true。
-
-**不要要求用户再次重复解释画面风格。已经确认的参考图就是美术方向。**
+**从现在开始，所有后续美术参考图优先直接提交GitHub美术分支，再让Muse/Codex读取。请勿再要求用户重复中转。**
