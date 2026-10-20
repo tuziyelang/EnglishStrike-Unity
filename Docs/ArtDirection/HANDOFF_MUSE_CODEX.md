@@ -50,3 +50,7 @@
 - **同源可视 Blender 检查场景**：`https://higgsfield.ai/3d-jutsu/1651c6b4-0a11-4664-9b9c-0a30a0204ca3`（revision 2），在正确经纬度处展示黄鹤楼、南门、黄鹤楼东路相对位置。**不是游戏实景**；地形颜色仅调试，标记柱是参考，不是 Unity 玩法模型。真实 Blender 渲染图位于 `Terrain/Meshes/SnakeHill_V2_ActualBlenderRender.jpg`。
 - **高程读数与局限**：黄鹤楼 OSM 轮廓中心附近约61.7m、南门约44.4m、样板道路两端约43.8/44.7m。这是 SRTM 雷达 DEM 的模型估计，不可当成现场楼基、台阶、坡度的精确实测。要保留数据源、垂直基准及误差说明。
 - **开发暂停仍有效**：Codex/Muse 无需现在执行任务，不合并、不触发Unity Cloud。未来用户允许后，Codex再负责DEM地形导入、位置标高核验、游戏场景和真机测试。地形可用**不表示**黄鹤楼建筑、城市外立面、PBR材质灯光已经达到用户的写实目标。
+
+## 2026-10-20 蛇山实际高程3D资产 V2（新增）
+
+**已实际上传并核对文件**：`WuhanSouthGate/Terrain/Wuhan_SnakeHill_DEM_V2_65x73.glb.xz`（真GLB的XZ压缩文件，解压和 SHA-256 见 `WuhanSouthGate/Terrain/Wuhan_SnakeHill_DEM_V2_AssetReport.md`）、`WuhanSouthGate/Terrain/WuhanSnakeHill_V2_ActualRender.jpg`（真实Blender渲染），以及完整高程CSV/16位高度图/元数据/生成源码。 terrain V2 = 4,745 地形顶点、9,216 地形三角面；原始 DEM 约30米分辨率，不可声称为测绘级地形。地标/道路为参考标记，**不是**黄鹤楼建筑模型和真实道路渲染。当前仍维持 Codex/Muse 暂停接新任务，未经用户批准不得改 main、整合至 HUD PR #9 或触发 Unity Cloud 构建。
