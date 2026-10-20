@@ -1,0 +1,90 @@
+{
+  "LOD_reports": [
+    {
+      "level": 1,
+      "glb_bytes": 189796,
+      "glb_sha256": "ba9d9cd2e5a77b3b506fcc42d3a59dfd9e33dc2a88ec8bb8388c7dc1b24000f3",
+      "compressed_bytes": 70916,
+      "xz_sha256": "76bfac8677e73cc71669bf6390614a5a8cd87743ed2909ec67fa93c13427fa2f",
+      "num_vertices": 4745,
+      "num_triangles": 9216,
+      "grid": [
+        65,
+        73
+      ],
+      "positive_y_normals": true,
+      "bounds": {
+        "min": [
+          -259.74000000041997,
+          -10.620000000000001,
+          -298.45800000008984
+        ],
+        "max": [
+          259.7399999990529,
+          33.629999999999995,
+          298.45800000008984
+        ]
+      },
+      "output": "/home/user/Wuhan_Terrain_LODs/Wuhan_SnakeHill_TerrainOnly_LOD0.glb.xz"
+    },
+    {
+      "level": 2,
+      "glb_bytes": 49620,
+      "glb_sha256": "c80a74862e367a0371eafe99f901040f7f0e54a9411ef9376ef6bf6e43664689",
+      "compressed_bytes": 20856,
+      "xz_sha256": "edbcfed6f91a4fcb5b1e1866d6e49b76d30e5a0b4a7141339f3107fb304ad5b2",
+      "num_vertices": 1221,
+      "num_triangles": 2304,
+      "grid": [
+        33,
+        37
+      ],
+      "positive_y_normals": true,
+      "bounds": {
+        "min": [
+          -259.74000000041997,
+          -9.66,
+          -298.45800000008984
+        ],
+        "max": [
+          259.7399999990529,
+          33.36,
+          298.45800000008984
+        ]
+      },
+      "output": "/home/user/Wuhan_Terrain_LODs/Wuhan_SnakeHill_TerrainOnly_LOD1.glb.xz"
+    },
+    {
+      "level": 4,
+      "glb_bytes": 14112,
+      "glb_sha256": "b7b32efefcf30fb9260578ee4f9a1b55c511b16174b4e05e1b562a672efb2bb9",
+      "compressed_bytes": 7032,
+      "xz_sha256": "80191a5d36afab2171a00abc1ab44f6fdbf71d6525725c75fc265e98bf8f9166",
+      "num_vertices": 323,
+      "num_triangles": 576,
+      "grid": [
+        17,
+        19
+      ],
+      "positive_y_normals": true,
+      "bounds": {
+        "min": [
+          -259.74000000041997,
+          -9.469999999999999,
+          -298.45800000008984
+        ],
+        "max": [
+          259.7399999990529,
+          33.36,
+          298.45800000008984
+        ]
+      },
+      "output": "/home/user/Wuhan_Terrain_LODs/Wuhan_SnakeHill_TerrainOnly_LOD2.glb.xz"
+    }
+  ],
+  "license": "Mapzen Terrain Tiles; SRTM courtesy USGS, see official terrain registry",
+  "real_elev_m_approximate": [
+    29.38,
+    73.63
+  ]
+}
