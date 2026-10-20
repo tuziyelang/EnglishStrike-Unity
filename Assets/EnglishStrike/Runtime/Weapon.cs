@@ -24,6 +24,9 @@ namespace EnglishStrike
             Ammo = new AmmoState(24, 24, 144);
             hipPosition = model.localPosition;
             hipRotation = model.localRotation;
+            var mount = GetComponent<UI.WeaponMountPoint>();
+            if (!mount) mount = gameObject.AddComponent<UI.WeaponMountPoint>();
+            mount.Initialize(model, muzzle);
         }
         public void Restore(int magazine, int reserve)
         {
