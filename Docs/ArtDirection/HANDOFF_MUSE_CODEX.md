@@ -30,3 +30,10 @@
 - **交接规则**：美术参考已全部存在 GitHub `Docs/ArtDirection/Originals/`，不要再次让用户手动下载/上传，亦不可假设 Muse 能访问 ChatGPT 文件库。Codex 应主动以 GitHub 为真实信息源。
 
 **从现在开始，所有后续美术参考图优先直接提交GitHub美术分支，再让Codex读取。请勿再要求用户重复中转。**
+
+## 武汉画面样板 — 2026-10-20 新增真实地理基础（高于机器人外观迭代优先级）
+
+- 优先读 [南门外真实街道 Golden Slice 蓝图](WuhanSouthGate/SCENE_BLUEPRINT.md)：以 OSM **黄鹤楼东路 way 105570787 的 86.88m 精确几何线段**为主样板，搭配南门 / 鹅池 / 古碑廊 / 南楼等真实建筑和步行道空间数据。不要把景区内部步道冒充城市马路。GeoJSON 在 `WuhanSouthGate/`；地图以真实经纬度为准，坡度/DEM/建筑立面仍然未知。
+- 场景的第一阶段验收须为**Unity第一人称真实游戏截图**，且符合 [画面质量纠偏标准](VISUAL_QUALITY_RESET_20261020.md)。街道质感、路面/石缝、黄鹤楼南门建筑、灯光与层次比继续加G03零件更重要。
+- 已归档 `WuhanSouthGate/Models/Huanghelou_V2_Architecture_Prototype.glb.xz`、真实 Blender 渲染、完整建模源脚本和 [缺陷/验证报告](WuhanSouthGate/Models/Huanghelou_V2_PrototypeReport.md)。它**不是已完成的写实黄鹤楼**，模型约178.6k triangles / 1,986 mesh，远超可直接导入安卓的合理背景网格预算；要先做照片形体审核、LOD、去展示台、街区位置和DEM校准。
+- **Codex仍先完成HUD PR #9 的Unity编译和测试准备**。本美术分支只交付数据、模型研究与质量规范，不允许因此擅自触发Unity云构建或把未经批准模型合进稳定场景。
