@@ -46,12 +46,13 @@ namespace EnglishStrike.Tests
             else PlayerPrefs.DeleteKey(ButtonLayoutManager.PreferenceKey);
             PlayerPrefs.Save();
         }
-        [UnityTest] public IEnumerator SceneStartsPlayingWithSixMobileEnemies()
+        [UnityTest] public IEnumerator SceneStartsPlayingWithThreeLabeledMobileRobots()
         {
             Debug.Log("ES_TEST_STAGE: patrol test");
             var session = GameSession.Current; Assert.That(session, Is.Not.Null); Assert.That(session.Paused, Is.False);
             Assert.That(session.hud.transform.Find("SafeArea/PauseMenu").gameObject.activeSelf, Is.False);
-            var enemies = Object.FindObjectsByType<EnemyBrain>(FindObjectsSortMode.None); Assert.That(enemies.Length, Is.EqualTo(6));
+            var enemies = Object.FindObjectsByType<EnemyBrain>(FindObjectsSortMode.None); Assert.That(enemies.Length, Is.EqualTo(3));
+            Assert.That(Object.FindObjectsByType<EnglishTarget>(FindObjectsSortMode.None).Length, Is.EqualTo(3));
             session.Continue(); yield return AdvanceGameplay(1.5f);
             bool moved = false;
             foreach (var enemy in enemies) if (enemy.CurrentState != EnemyBrain.State.Dead && enemy.GetComponent<UnityEngine.AI.NavMeshAgent>().velocity.sqrMagnitude > .01f) moved = true;
@@ -69,47 +70,35 @@ namespace EnglishStrike.Tests
             Assert.That(session.weapon.Ammo.Magazine, Is.EqualTo(24));
             Assert.That(session.weapon.Ammo.Magazine + session.weapon.Ammo.Reserve, Is.EqualTo(total));
         }
-        [UnityTest] public IEnumerator DeathRewardIsAwardedOnceAndExtractionPersists()
+        [UnityTest] public IEnumerator DirectDamageCannotKillOptionsOrAwardCombatXp()
         {
             Debug.Log("ES_TEST_STAGE: extraction test");
             var session = GameSession.Current; session.Continue();
             foreach (var enemy in Object.FindObjectsByType<EnemyBrain>(FindObjectsSortMode.None))
             { enemy.GetComponent<Health>().Hit(1000); enemy.GetComponent<Health>().Hit(1000); }
-            Assert.That(session.Data.defeated.Count, Is.EqualTo(6)); Assert.That(session.Data.experience, Is.EqualTo(150));
+            Assert.That(session.Data.defeated.Count, Is.Zero); Assert.That(session.Data.experience, Is.Zero);
+            foreach (var target in session.listening.Targets)
+                Assert.That(target.GetComponent<Health>().Dead, Is.False);
             session.player.Teleport(session.extraction.position + Vector3.up * .1f, 0);
             yield return null; yield return null;
-            Assert.That(session.Won, Is.True); Assert.That(session.Data.experience, Is.EqualTo(250));
+            Assert.That(session.Won, Is.False); Assert.That(session.Data.experience, Is.Zero);
             yield return LoadCombatScene(); yield return null;
-            Assert.That(GameSession.Current.Won, Is.True); Assert.That(GameSession.Current.Data.experience, Is.EqualTo(250));
-            Assert.That(Object.FindObjectsByType<EnemyBrain>(FindObjectsSortMode.None).Length, Is.Zero);
+            Assert.That(GameSession.Current.Won, Is.False); Assert.That(GameSession.Current.Data.experience, Is.Zero);
+            Assert.That(Object.FindObjectsByType<EnemyBrain>(FindObjectsSortMode.None).Length, Is.EqualTo(3));
         }
-        [UnityTest] public IEnumerator GreetingProgressResumesNameObjectiveAfterSceneReload()
+        [UnityTest] public IEnumerator ReplayAndHintButtonsCannotGrantCorrectness()
         {
             var session = GameSession.Current;
             session.Continue();
-            Assert.That(session.director.HasObjective, Is.True);
-            Assert.That(session.director.CurrentObjective, Does.Contain("greeting"));
-            session.director.CompleteObjective();
-            Assert.That(session.Data.english.Count, Is.EqualTo(1));
-            Assert.That(session.Data.english[0].correct, Is.EqualTo(1));
-            Assert.That(session.director.CurrentObjective, Does.Contain("name"));
-
-            // Completing the greeting saves it; interrupt before answering the name prompt.
+            var radio = session.hud.transform.Find("SafeArea/Radio");
+            Assert.That(radio.GetComponentsInChildren<Button>().Length, Is.EqualTo(2));
+            foreach (var button in radio.GetComponentsInChildren<Button>()) button.onClick.Invoke();
+            Assert.That(session.Data.english.Count, Is.Zero);
+            Assert.That(session.Data.experience, Is.Zero);
             yield return LoadCombatScene(); yield return null;
             session = GameSession.Current;
-            session.Continue();
-            Assert.That(session.director.CurrentObjective, Does.Contain("name"),
-                "A saved greeting must not prevent the unfinished name objective from resuming");
-            session.director.CompleteObjective();
-            Assert.That(session.Data.english.FindAll(w => w.id == "name_question").Count, Is.EqualTo(1));
-            Assert.That(session.director.HasObjective, Is.False);
-
-            yield return LoadCombatScene(); yield return null;
-            session = GameSession.Current;
-            session.Continue();
-            Assert.That(session.director.HasObjective, Is.False,
-                "Completed English objectives must not restart after loading");
-            Assert.That(session.Data.english.Count, Is.EqualTo(2));
+            Assert.That(session.listening.Model.RoundIndex, Is.Zero);
+            Assert.That(session.Data.english.Count, Is.Zero);
         }
 
         [UnityTest] public IEnumerator GameplayTouchInputsDoNotPauseButBackgroundingDoes()
@@ -218,6 +207,163 @@ namespace EnglishStrike.Tests
             Assert.That(editor.IsEditing, Is.False);
             Assert.That(session.Paused, Is.False);
             Assert.That(session.input.Blocked, Is.False);
+        }
+
+        [UnityTest] public IEnumerator RealWeaponHitCorrectsWrongAnswerThenAwardsCorrectOnce()
+        {
+            yield return AwaitAnswer();
+            var session = GameSession.Current;
+            var wrong = Option("hello");
+            Vector3 before = wrong.transform.position;
+            yield return AdvanceGameplay(.5f);
+            Assert.That(Vector3.Distance(before, wrong.transform.position), Is.GreaterThan(.05f));
+            float health = wrong.GetComponent<Health>().Current;
+            yield return AimAndShoot(wrong);
+            Assert.That(session.Data.experience, Is.Zero);
+            Assert.That(wrong.gameObject.activeSelf, Is.True);
+            Assert.That(wrong.GetComponent<Health>().Current, Is.EqualTo(health));
+            var progress = session.Data.english.Find(w => w.id == "listen-morning");
+            Assert.That(progress.incorrect, Is.EqualTo(1)); Assert.That(progress.correct, Is.Zero);
+            Assert.That(progress.lastWrongAnswer, Is.EqualTo("Hello!"));
+            long previousShot = session.weapon.LastShotId;
+            yield return AwaitAnswer();
+            Assert.That(wrong.ReceiveShot(previousShot), Is.EqualTo(ListeningCombatModel.HitResult.Ignored));
+            Assert.That(progress.incorrect, Is.EqualTo(1));
+            yield return AimAndShoot(Option("morning"));
+            Assert.That(session.Data.experience, Is.EqualTo(25)); Assert.That(progress.correct, Is.EqualTo(1));
+            var restored = new SaveRepository(Application.persistentDataPath).Load();
+            Assert.That(restored.experience, Is.EqualTo(25));
+            Assert.That(restored.english.Find(w => w.id == "listen-morning").incorrect, Is.EqualTo(1));
+        }
+
+        [UnityTest] public IEnumerator FivePhysicalAnswersCompleteAndReloadWithoutDuplicateRewards()
+        {
+            EnglishTarget previousCorrect = null;
+            for (int i = 0; i < 5; i++)
+            {
+                yield return AwaitAnswer();
+                var session = GameSession.Current;
+                Assert.That(session.listening.Model.RoundIndex, Is.EqualTo(i));
+                Assert.That(session.voice.CurrentClip.name, Is.EqualTo(session.listening.Model.CurrentRound.voicePhraseId));
+                var correct = Option(session.listening.Model.CurrentRound.correctAnswerId);
+                Assert.That(correct, Is.Not.SameAs(previousCorrect), "Correct answers must not remain in one lane");
+                previousCorrect = correct;
+                yield return AimAndShoot(correct);
+                Assert.That(session.Data.experience, Is.EqualTo((i + 1) * 25));
+                float deadline = Time.realtimeSinceStartup + 15;
+                while (!session.Won && session.listening.Model.RoundIndex == i)
+                { Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline)); yield return null; }
+            }
+            Assert.That(GameSession.Current.Paused, Is.True);
+            Assert.That(GameSession.Current.Data.listening.streak, Is.EqualTo(5));
+            yield return LoadCombatScene(); yield return null;
+            Assert.That(GameSession.Current.Won, Is.True);
+            Assert.That(GameSession.Current.Data.experience, Is.EqualTo(125));
+            Assert.That(GameSession.Current.Data.english.TrueForAll(w => w.correct == 1), Is.True);
+        }
+
+        [UnityTest] public IEnumerator WallAndMissDoNotSubmitAnswers()
+        {
+            yield return AwaitAnswer();
+            var session = GameSession.Current; session.player.enabled = false;
+            var cam = session.player.viewCamera.transform;
+            cam.rotation = Quaternion.LookRotation(new Vector3(0, -1, .2f));
+            session.weapon.SendMessage("Fire");
+            cam.rotation = Quaternion.LookRotation(Vector3.up);
+            session.weapon.SendMessage("Fire");
+            Assert.That(session.Data.english, Is.Empty); Assert.That(session.Data.experience, Is.Zero);
+            Assert.That(session.weapon.Ammo.Magazine, Is.EqualTo(22));
+        }
+
+        [UnityTest] public IEnumerator PauseStopsPromptAndBlocksWeaponUntilExplicitContinue()
+        {
+            var session = GameSession.Current;
+            session.TogglePause();
+            Assert.That(session.voice.IsPlaying, Is.False);
+            int ammo = session.weapon.Ammo.Magazine;
+            session.weapon.SendMessage("Fire");
+            Assert.That(session.weapon.Ammo.Magazine, Is.EqualTo(ammo));
+            Assert.That(session.listening.Targets[0].ReceiveShot(1), Is.EqualTo(ListeningCombatModel.HitResult.Ignored));
+            yield return new WaitForSecondsRealtime(.1f);
+            Assert.That(session.Data.english, Is.Empty);
+            session.Continue(); yield return AwaitAnswer();
+            Assert.That(session.Paused, Is.False);
+        }
+
+        [UnityTest] public IEnumerator MutedVoiceBlocksCompletionUntilAudioIsRestoredAndReplayed()
+        {
+            var session = GameSession.Current;
+            session.voice.SetVolume(0); session.listening.Replay(); yield return null;
+            Assert.That(session.listening.Model.State, Is.EqualTo(ListeningCombatModel.Phase.AudioUnavailable));
+            foreach (var target in session.listening.Targets)
+                Assert.That(target.ReceiveShot(90), Is.EqualTo(ListeningCombatModel.HitResult.Ignored));
+            Assert.That(session.Data.english, Is.Empty); Assert.That(session.Data.experience, Is.Zero);
+            session.voice.SetVolume(.85f); session.listening.Replay(); yield return AwaitAnswer();
+            Assert.That(session.listening.Model.State, Is.EqualTo(ListeningCombatModel.Phase.AwaitShot));
+        }
+
+        [UnityTest] public IEnumerator ThreePointerMoveLookAndFireCoexistAndRespectPointerOwnership()
+        {
+            var session = GameSession.Current;
+            var move = session.hud.transform.Find("SafeArea/MoveBase").GetComponent<TouchControl>();
+            var look = session.hud.transform.Find("SafeArea/LookZone").GetComponent<TouchControl>();
+            var fire = session.hud.transform.Find("SafeArea/Fire").GetComponent<TouchControl>();
+            var rect = (RectTransform)move.transform;
+            var m = new PointerEventData(EventSystem.current) { pointerId = 1, position = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center)) };
+            var l = new PointerEventData(EventSystem.current) { pointerId = 2, delta = new Vector2(15, 3) };
+            var f = new PointerEventData(EventSystem.current) { pointerId = 3 };
+            Quaternion rotation = session.player.viewCamera.transform.rotation;
+            move.OnPointerDown(m); m.position += new Vector2(60, 0); move.OnDrag(m);
+            look.OnPointerDown(l); fire.OnPointerDown(f);
+            for (int i = 0; i < 10; i++) { look.OnDrag(l); yield return null; }
+            Assert.That(session.input.Move.x, Is.GreaterThan(0));
+            Assert.That(Quaternion.Angle(rotation, session.player.viewCamera.transform.rotation), Is.GreaterThan(.01f));
+            Assert.That(session.weapon.Ammo.Magazine, Is.LessThan(24)); Assert.That(session.Paused, Is.False);
+            move.OnPointerUp(new PointerEventData(EventSystem.current) { pointerId = 999 });
+            fire.OnPointerUp(f); look.OnPointerUp(l); yield return null; yield return null;
+            Assert.That(session.input.Move.x, Is.GreaterThan(0));
+            move.OnPointerUp(m); yield return null; yield return null;
+            Assert.That(session.input.Move, Is.EqualTo(Vector2.zero)); Assert.That(session.input.Fire, Is.False);
+        }
+
+        static EnglishTarget Option(string id)
+        {
+            foreach (var target in GameSession.Current.listening.Targets) if (target.AnswerId == id) return target;
+            Assert.Fail("Missing answer target: " + id); return null;
+        }
+        static IEnumerator AwaitAnswer()
+        {
+            float deadline = Time.realtimeSinceStartup + 15;
+            while (GameSession.Current.listening.Model.State != ListeningCombatModel.Phase.AwaitShot)
+            {
+                Assert.That(GameSession.Current.listening.InitializationError, Is.Null);
+                Assert.That(GameSession.Current.listening.Model.State, Is.Not.EqualTo(ListeningCombatModel.Phase.AudioUnavailable),
+                    "A real imported voice clip must start and finish before this test can shoot");
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline), "Voice prompt did not finish");
+                yield return null;
+            }
+        }
+        static IEnumerator AimAndShoot(EnglishTarget target)
+        {
+            var session = GameSession.Current;
+            session.input.SetButton("Aim", true); yield return null; yield return null;
+            session.player.enabled = false;
+            Collider largest = null; float volume = 0;
+            foreach (var collider in target.GetComponentsInChildren<Collider>())
+            {
+                var size = collider.bounds.size; float candidate = size.x * size.y * size.z;
+                if (candidate > volume) { volume = candidate; largest = collider; }
+            }
+            Assert.That(largest, Is.Not.Null);
+            var cam = session.player.viewCamera.transform;
+            cam.rotation = Quaternion.LookRotation(largest.bounds.center - cam.position);
+            Physics.SyncTransforms();
+            Assert.That(Physics.Raycast(cam.position, cam.forward, out var hit, 100, (1 << 0) | (1 << 10)), Is.True);
+            Assert.That(hit.collider.GetComponentInParent<EnglishTarget>(), Is.SameAs(target));
+            long shot = session.weapon.LastShotId;
+            session.weapon.SendMessage("Fire");
+            Assert.That(session.weapon.LastShotId, Is.EqualTo(shot + 1));
+            session.input.SetButton("Aim", false);
         }
 
         static IEnumerator LoadCombatScene()

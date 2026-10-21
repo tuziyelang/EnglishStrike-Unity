@@ -129,11 +129,12 @@ namespace EnglishStrike
             menu = Panel("PauseMenu", safe, Vector2.zero, Vector2.one, ink);
             menuTitle = Label("Title", menu, new Vector2(.09f, .81f), new Vector2(.91f, .9f), 38, TextAnchor.MiddleLeft);
             Label("Subtitle", menu, new Vector2(.09f, .70f), new Vector2(.87f, .81f), 22, TextAnchor.MiddleLeft).text =
-                "Combat prototype / temporary art and sound\nEliminate 6 machines, then reach the cyan extraction beacon.";
+                "Listen to Toby, move, aim and shoot the robot with the matching English answer.\nWrong answer? Listen to the correction and try the same question again.";
             Button("CONTINUE / RETRY", menu, .09f, .56f, .39f, .66f, () => session.Continue());
             Button("NEW TRAINING RUN", menu, .43f, .56f, .76f, .66f, () => session.NewRun());
-            Slider("LOOK SENSITIVITY", .04f, .35f, .13f, .45f, value => session.Data.settings.sensitivity = value);
-            Slider("EFFECTS VOLUME", 0, 1, .75f, .35f, value => session.Data.settings.effectsVolume = value);
+            Slider("LOOK SENSITIVITY", .04f, .35f, .13f, .46f, value => session.Data.settings.sensitivity = value);
+            Slider("EFFECTS VOLUME", 0, 1, .75f, .38f, value => session.Data.settings.effectsVolume = value);
+            Slider("VOICE VOLUME", 0, 1, .85f, .30f, value => session.Data.settings.voiceVolume = value);
             // Per-button size/opacity are edited together in the controls editor.
             Label("Quality", menu, new Vector2(.09f, .21f), new Vector2(.29f, .28f), 22, TextAnchor.MiddleLeft).text = "QUALITY";
             for (int i = 0; i < 3; i++)
@@ -156,6 +157,7 @@ namespace EnglishStrike
             {
                 if (slider.name == "LOOK SENSITIVITY") slider.SetValueWithoutNotify(session.Data.settings.sensitivity);
                 else if (slider.name == "EFFECTS VOLUME") slider.SetValueWithoutNotify(session.Data.settings.effectsVolume);
+                else if (slider.name == "VOICE VOLUME") slider.SetValueWithoutNotify(session.Data.settings.voiceVolume);
             }
         }
         void SetFps(int fps) { session.Data.settings.targetFps = fps; session.ApplySettings(); session.Save(); }
@@ -166,8 +168,12 @@ namespace EnglishStrike
             status.text = "🛡" + Mathf.CeilToInt(session.player.GetComponent<Health>().Current) + "  XP " + session.Data.experience;
             var rounds = session.weapon.Ammo;
             ammo.text = rounds.Reloading ? "↻ " + Mathf.CeilToInt(session.weapon.ReloadProgress * 100) + "%" : rounds.Magazine + " / " + rounds.Reserve;
-            int remaining = Mathf.Max(0, session.enemyCount - session.Data.defeated.Count);
-            objective.text = remaining > 0 ? "◈ " + remaining + " HOSTILES" : "SECTOR CLEAR → EXTRACTION";
+            var model = session.listening ? session.listening.Model : null;
+            string stage = model != null && model.State == ListeningCombatModel.Phase.VoicePrompt ? "LISTEN " :
+                model != null && model.State == ListeningCombatModel.Phase.AudioUnavailable ? "VOICE NOT READY " :
+                model != null && model.State == ListeningCombatModel.Phase.CorrectFeedback ? "CORRECT " : "SHOOT ";
+            objective.text = model == null ? "LISTENING NOT READY" : session.Won ? "TRAINING COMPLETE" :
+                stage + (model.RoundIndex + 1) + "/" + model.RoundCount + "  STREAK " + session.Data.listening.streak;
             hit.text = Time.unscaledTime < hitUntil ? "×" : "";
             error.text = string.IsNullOrEmpty(session.SaveError) ?
                 "Auto-save / " + new[] { "LOW", "MEDIUM", "HIGH" }[session.Data.settings.quality] + " / " + session.Data.settings.targetFps + " FPS" :
@@ -196,18 +202,18 @@ namespace EnglishStrike
             radioZh.color = new Color(.7f, .85f, .9f);
             radio.gameObject.SetActive(false);
         }
-        /// <summary>Shows the radio subtitle bar. Callbacks wire to MissionDirector.</summary>
-        public void ShowRadio(string speaker, string english, string chinese, Action onRespond, Action onReplay)
+        /// <summary>Learning assistance only. No button can submit an answer.</summary>
+        public void ShowListeningRadio(string english, string chinese, Action onReplay, Action onHints, bool hints)
         {
-            radioSpeaker.text = speaker;
+            radioSpeaker.text = "TOBY";
             radioEn.text = english; radioZh.text = chinese;
             foreach (Transform child in radio.transform)
-                if (child.name == "RespondBtn" || child.name == "ReplayBtn") Destroy(child.gameObject);
-            var respond = Panel("RespondBtn", radio, new Vector2(.02f, .05f), new Vector2(.14f, .45f), new Color(.05f, .35f, .45f, .95f));
-            var rb = respond.gameObject.AddComponent<Button>(); rb.targetGraphic = respond.GetComponent<Image>();
-            rb.onClick.AddListener(() => onRespond?.Invoke());
-            Label("RespondLbl", respond, Vector2.zero, Vector2.one, 16, TextAnchor.MiddleCenter).text = "✓";
-            var replay = Panel("ReplayBtn", radio, new Vector2(.15f, .05f), new Vector2(.19f, .45f), new Color(.1f, .2f, .26f, .95f));
+                if (child.name == "HintBtn" || child.name == "ReplayBtn") { child.gameObject.SetActive(false); Destroy(child.gameObject); }
+            var hint = Panel("HintBtn", radio, new Vector2(.02f, .05f), new Vector2(.09f, .45f), new Color(.05f, .35f, .45f, .95f));
+            var hb = hint.gameObject.AddComponent<Button>(); hb.targetGraphic = hint.GetComponent<Image>();
+            hb.onClick.AddListener(() => onHints?.Invoke());
+            Label("HintLbl", hint, Vector2.zero, Vector2.one, 14, TextAnchor.MiddleCenter).text = hints ? "? ON" : "? OFF";
+            var replay = Panel("ReplayBtn", radio, new Vector2(.10f, .05f), new Vector2(.19f, .45f), new Color(.1f, .2f, .26f, .95f));
             var pb = replay.gameObject.AddComponent<Button>(); pb.targetGraphic = replay.GetComponent<Image>();
             pb.onClick.AddListener(() => onReplay?.Invoke());
             Label("ReplayLbl", replay, Vector2.zero, Vector2.one, 16, TextAnchor.MiddleCenter).text = "↻";

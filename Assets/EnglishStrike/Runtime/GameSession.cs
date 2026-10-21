@@ -17,13 +17,11 @@ namespace EnglishStrike
         public int enemyCount = 6;
         public SaveData Data { get; private set; }
         public bool Paused { get; private set; }
-        public bool Won => Data.extracted;
+        public bool Won => listening && listening.Complete;
         public string SaveError { get; private set; }
         public EnglishDialogue dialogue;
         public VoicePlayer voice;
-        public MissionDirector director;
-        bool helloDone, nameDone;
-        string currentPhraseId = "hello";
+        public ListeningCombatDirector listening;
         SaveRepository repository;
         UniversalRenderPipelineAsset runtimePipeline;
         RenderPipelineAsset originalPipeline;
@@ -43,34 +41,32 @@ namespace EnglishStrike
             { runtimePipeline = Instantiate(urp); GraphicsSettings.defaultRenderPipeline = runtimePipeline; QualitySettings.renderPipeline = runtimePipeline; }
             dialogue = gameObject.AddComponent<EnglishDialogue>();
             voice = gameObject.AddComponent<VoicePlayer>(); voice.dialogue = dialogue;
-            director = gameObject.AddComponent<MissionDirector>();
-            director.ObjectiveCompleted += OnObjectiveCompleted;
+            listening = gameObject.AddComponent<ListeningCombatDirector>();
         }
         void Start()
         {
             var position = new Vector3(Data.x, Data.y, Data.z);
+            // First entry from an old combat save starts beside the listening robots.
+            // Historical XP, defeated IDs and English records remain in the save.
+            bool firstListeningEntry = string.IsNullOrEmpty(Data.listening.deckId);
+            if (firstListeningEntry) position = new Vector3(0, .1f, -16);
             // Protect against an old/corrupt position outside this prototype's arena.
             if (Mathf.Abs(position.x) > 17 || Mathf.Abs(position.z) > 23 || position.y < -.2f || position.y > 3)
                 position = new Vector3(0, .1f, -16);
-            player.Teleport(position, Data.yaw);
+            player.Teleport(position, firstListeningEntry ? 0 : Data.yaw);
             player.GetComponent<Health>().Restore(Data.health);
             weapon.Restore(Data.magazine, Data.reserve);
             player.GetComponent<Health>().Died += OnPlayerDied;
             ApplySettings();
+            listening.Initialize(this);
             Debug.Log("ES_START: completedSave=" + Won + " frame=" + Time.frameCount);
-            if (Won) { SetPause(true, "completed-save"); hud.ShowMenu("COMBAT LAB COMPLETE"); }
+            if (Won) { SetPause(true, "completed-save"); hud.ShowMenu("LISTENING TRAINING COMPLETE"); }
             else Continue();
             saveAt = Time.unscaledTime + 15;
         }
         void Update()
         {
             if (input.PausePressed && !Won && !player.GetComponent<Health>().Dead) TogglePause("desktop-input");
-            if (!Paused && !Won && Data.defeated.Count >= enemyCount &&
-                Vector3.Distance(player.transform.position, extraction.position) < 2.4f)
-            {
-                Data.extracted = true; Data.experience += 100;
-                Save(); SetPause(true, "extracted"); hud.ShowMenu("COMBAT LAB COMPLETE / +100 XP");
-            }
             if (Time.unscaledTime >= saveAt)
             {
                 if (!player.GetComponent<Health>().Dead) Save();
@@ -79,6 +75,7 @@ namespace EnglishStrike
         }
         public void Defeated(string id, Vector3 position)
         {
+            if (listening) return; // Combat deaths never award English correctness or kill XP.
             if (Data.defeated.Contains(id)) return;
             Data.defeated.Add(id); Data.experience += 25;
             // Prototype resupply keeps the six-enemy test from becoming unwinnable.
@@ -120,56 +117,12 @@ namespace EnglishStrike
             if (Won) { NewRun(); return; }
             if (player.GetComponent<Health>().Dead) { Respawn(); return; }
             SetPause(false); hud.HideMenu();
-            MaybeStartHelloIntro();
-            if (helloDone) MaybeStartNameIntro();
+            listening.Resume();
         }
-        void MaybeStartHelloIntro()
+        public void FinishListening()
         {
-            if (helloDone || director.HasObjective) return;
-            if (dialogue == null || !dialogue.Loaded) return;
-            // Time-based greeting from the textbook: Good morning / Good afternoon.
-            string phraseId = System.DateTime.Now.Hour < 12 ? "morning" : "afternoon";
-            var phrase = dialogue.GetPhrase(phraseId) ?? dialogue.GetPhrase("hello");
-            if (phrase == null) return;
-            // Skip if already recorded in a previous session.
-            foreach (var w in Data.english)
-                if (w != null && w.id == phrase.id && w.correct > 0) { helloDone = true; return; }
-            currentPhraseId = phrase.id;
-            director.SetObjective("Respond to Toby's greeting / 回应托比的问候");
-            voice.PlayPhrase(phrase.id);
-            hud.ShowRadio("TOBY", phrase.english, phrase.chinese,
-                onRespond: () => director.CompleteObjective(),
-                onReplay: () => { voice.PlayPhrase(phrase.id); });
-        }
-        void MaybeStartNameIntro()
-        {
-            // Second intro: Toby asks "What's your name?" (Unit 1).
-            if (nameDone || director.HasObjective) return;
-            if (dialogue == null || !dialogue.Loaded) return;
-            var phrase = dialogue.GetPhrase("name_question");
-            if (phrase == null) return;
-            foreach (var w in Data.english)
-                if (w != null && w.id == "name_question" && w.correct > 0) { nameDone = true; return; }
-            currentPhraseId = phrase.id;
-            director.SetObjective("Tell Toby your name / 告诉托比你的名字");
-            voice.PlayPhrase(phrase.id);
-            hud.ShowRadio("TOBY", phrase.english, phrase.chinese,
-                onRespond: () => director.CompleteObjective(),
-                onReplay: () => { voice.PlayPhrase(phrase.id); });
-        }
-        void OnObjectiveCompleted(string objective)
-        {
-            hud.HideRadio();
-            // Record English progress (WordProgress already exists in SaveData).
-            var progress = new WordProgress { id = currentPhraseId, correct = 1 };
-            Data.english.RemoveAll(w => w != null && w.id == currentPhraseId);
-            Data.english.Add(progress);
-            Save();
-            Debug.Log("[GameSession] English objective completed: " + currentPhraseId);
-            if (currentPhraseId == "name_question") nameDone = true;
-            else helloDone = true;
-            // Chain to the next intro.
-            if (helloDone && !nameDone) MaybeStartNameIntro();
+            if (!Won) return;
+            hud.HideRadio(); SetPause(true, "listening-complete"); hud.ShowMenu("LISTENING TRAINING COMPLETE");
         }
         public void TogglePause(string reason = "pause-button")
         {
@@ -182,13 +135,16 @@ namespace EnglishStrike
                 Debug.Log("ES_PAUSE: paused=" + value + " reason=" + reason + " frame=" + Time.frameCount);
             Paused = value; Time.timeScale = value ? 0 : 1;
             input.Block(value);
+            if (voice) voice.SetPaused(value);
             foreach (var control in FindObjectsByType<TouchControl>(FindObjectsSortMode.None)) control.ResetControl();
             if (!Application.isMobilePlatform)
             { Cursor.lockState = value ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = value; }
         }
         public void NewRun()
         {
-            var fresh = new SaveData { settings = Data.settings };
+            // Explicit new training attempt resets this run, retaining learning history.
+            var fresh = new SaveData { settings = Data.settings, english = Data.english, experience = Data.experience };
+            fresh.listening.bestStreak = Data.listening.bestStreak;
             if (!repository.Write(fresh)) { SaveError = repository.LastError; return; }
             changingScene = true;
             Time.timeScale = 1;
@@ -198,6 +154,7 @@ namespace EnglishStrike
         {
             Data.Validate();
             var settings = Data.settings;
+            if (voice) voice.SetVolume(settings.voiceVolume);
             Application.targetFrameRate = settings.targetFps;
             QualitySettings.vSyncCount = 0;
             if (runtimePipeline)
@@ -227,7 +184,6 @@ namespace EnglishStrike
         void OnDestroy()
         {
             if (player) player.GetComponent<Health>().Died -= OnPlayerDied;
-            if (director) director.ObjectiveCompleted -= OnObjectiveCompleted;
             if (Current == this) Current = null;
             Time.timeScale = 1;
             GraphicsSettings.defaultRenderPipeline = originalPipeline;

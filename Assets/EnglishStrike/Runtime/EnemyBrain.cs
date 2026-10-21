@@ -23,6 +23,20 @@ namespace EnglishStrike
         float shotAt, recoverAt, dodgeAt, thinkAt, lastSeen;
         Vector3 lastPosition, visualBase;
         bool canSee;
+        bool listeningMode;
+        public bool ConfigureListeningPatrol(Vector3 centre)
+        {
+            listeningMode = true;
+            agent = GetComponent<NavMeshAgent>(); health = GetComponent<Health>();
+            health.Restore(health.maximum);
+            if (!NavMesh.SamplePosition(centre, out var spawn, 1.5f, NavMesh.AllAreas) || !agent.Warp(spawn.position)) return false;
+            if (!NavMesh.SamplePosition(spawn.position + new Vector3(-1, 0, .5f), out var left, .6f, NavMesh.AllAreas) ||
+                !NavMesh.SamplePosition(spawn.position + new Vector3(1, 0, -.5f), out var right, .6f, NavMesh.AllAreas)) return false;
+            patrol = new[] { left.position, right.position };
+            agent.speed = 2.2f; agent.stoppingDistance = .2f; agent.isStopped = false;
+            agent.SetDestination(patrol[0]);
+            return true;
+        }
         void Awake()
         {
             agent = GetComponent<NavMeshAgent>(); health = GetComponent<Health>();
@@ -34,7 +48,7 @@ namespace EnglishStrike
             var session = GameSession.Current;
             if (!session) { Debug.LogError("Missing session"); enabled = false; return; }
             player = session.player.transform; playerHealth = session.player.GetComponent<Health>();
-            if (session.Data.defeated.Contains(stableId)) { gameObject.SetActive(false); return; }
+            if (!listeningMode && session.Data.defeated.Contains(stableId)) { gameObject.SetActive(false); return; }
             shotAt = Time.time + Random.Range(.7f, 1.7f);
             dodgeAt = Time.time + Random.Range(2, 4);
             CurrentState = State.Patrol;
@@ -44,6 +58,13 @@ namespace EnglishStrike
         {
             if (Time.timeScale == 0 || !player || health.Dead || playerHealth.Dead || !agent.isOnNavMesh) return;
             if (visual && kind == Kind.Drone) visual.localPosition = visualBase + Vector3.up * Mathf.Sin(Time.time * 3 + transform.position.x) * .12f;
+            if (listeningMode)
+            {
+                CurrentState = State.Patrol; agent.isStopped = false;
+                if (!agent.pathPending && agent.remainingDistance < .3f) patrolIndex = (patrolIndex + 1) % patrol.Length;
+                agent.SetDestination(patrol[patrolIndex]);
+                return;
+            }
             if (Time.time < recoverAt) { CurrentState = State.Hit; agent.isStopped = true; return; }
             if (Time.time < thinkAt) return;
             thinkAt = Time.time + .12f;
@@ -108,6 +129,7 @@ namespace EnglishStrike
         }
         void OnDied()
         {
+            if (listeningMode) { health.Restore(health.maximum); return; }
             CurrentState = State.Dead;
             if (agent.isOnNavMesh) agent.isStopped = true;
             foreach (var collider in GetComponentsInChildren<Collider>()) collider.enabled = false;
