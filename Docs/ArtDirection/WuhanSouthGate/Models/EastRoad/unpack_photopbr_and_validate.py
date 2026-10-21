@@ -15,7 +15,7 @@ for i,(size,gh) in enumerate(zip(SIZES,GIT_SHA1),1):
     p=ROOT/(STEM+f".part{i:02d}")
     raw=p.read_bytes()
     assert len(raw)==size,(str(p),len(raw),size)
-    gitblob=hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\\0"+raw).hexdigest()
+    gitblob=hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+bytes([0])+raw).hexdigest()
     assert gitblob==gh,(i,gitblob,gh)
     parts.append(raw)
 xz=b"".join(parts)
