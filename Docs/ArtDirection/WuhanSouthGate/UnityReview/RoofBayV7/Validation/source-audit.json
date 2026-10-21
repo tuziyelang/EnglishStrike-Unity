@@ -1,0 +1,166 @@
+{
+  "sourceCommit": "4fc1e61abd5437f5ae06fce2565cedc6dd65518d",
+  "assets": [
+    {
+      "path": "Models/RoofBayV7/Huanghelou_RoofBayV7_LOD0_PhotoDerived_Optimized.glb",
+      "sha256": "dbc2b4589b15ca25062e392cfffedc1fb7e72fc5637eeb11b3ff98c2ce618a52",
+      "bytes": 2126844,
+      "triangles": 31720,
+      "meshes": 6,
+      "materials": 6,
+      "images": 18,
+      "degenerateTriangles": 0,
+      "normalWindingMismatches": 0,
+      "boundsMinRawGltf": [
+        -7.637267112731934,
+        -0.09000000357627869,
+        -6.372034549713135
+      ],
+      "boundsMaxRawGltf": [
+        7.637267112731934,
+        8.115974426269531,
+        0.3100000023841858
+      ],
+      "unityTested": false,
+      "visualAcceptance": "pending / prior rejection remains effective"
+    },
+    {
+      "path": "Models/RoofBayV7/Huanghelou_RoofBayV7_LOD1_PhotoDerived_Optimized.glb",
+      "sha256": "1393cd19e643724b50bd516618fdc0197a6f35ea1b58e7ddf43131c5b85ffbef",
+      "bytes": 1467496,
+      "triangles": 11476,
+      "meshes": 6,
+      "materials": 6,
+      "images": 18,
+      "degenerateTriangles": 0,
+      "normalWindingMismatches": 0,
+      "boundsMinRawGltf": [
+        -7.637267112731934,
+        -0.09000000357627869,
+        -6.372034549713135
+      ],
+      "boundsMaxRawGltf": [
+        7.637267112731934,
+        8.115974426269531,
+        0.3100000023841858
+      ],
+      "unityTested": false,
+      "visualAcceptance": "pending / prior rejection remains effective"
+    },
+    {
+      "path": "Models/RoofBayV7/Huanghelou_RoofBayV7_LOD2_PhotoDerived_Optimized.glb",
+      "sha256": "9803ad2dee8d796a500323650d1314e2dd0ade9eaf163dfc1dba9ddd5967fa7e",
+      "bytes": 1349464,
+      "triangles": 6372,
+      "meshes": 6,
+      "materials": 6,
+      "images": 18,
+      "degenerateTriangles": 0,
+      "normalWindingMismatches": 0,
+      "boundsMinRawGltf": [
+        -7.637267112731934,
+        -0.09000000357627869,
+        -6.372034549713135
+      ],
+      "boundsMaxRawGltf": [
+        7.637267112731934,
+        8.115974426269531,
+        0.3100000023841858
+      ],
+      "unityTested": false,
+      "visualAcceptance": "pending / prior rejection remains effective"
+    },
+    {
+      "path": "Terrain/Meshes/Wuhan_SnakeHill_TerrainOnly_LOD0.glb",
+      "sha256": "ba9d9cd2e5a77b3b506fcc42d3a59dfd9e33dc2a88ec8bb8388c7dc1b24000f3",
+      "bytes": 189796,
+      "triangles": 9216,
+      "meshes": 1,
+      "materials": 1,
+      "images": 0,
+      "degenerateTriangles": 0,
+      "normalWindingMismatches": 0,
+      "boundsMinRawGltf": [
+        -259.739990234375,
+        -10.619999885559082,
+        -298.4580078125
+      ],
+      "boundsMaxRawGltf": [
+        259.739990234375,
+        33.630001068115234,
+        298.4580078125
+      ],
+      "unityTested": false,
+      "visualAcceptance": "pending / prior rejection remains effective"
+    },
+    {
+      "path": "Terrain/Meshes/Wuhan_SnakeHill_TerrainOnly_LOD1.glb",
+      "sha256": "c80a74862e367a0371eafe99f901040f7f0e54a9411ef9376ef6bf6e43664689",
+      "bytes": 49620,
+      "triangles": 2304,
+      "meshes": 1,
+      "materials": 1,
+      "images": 0,
+      "degenerateTriangles": 0,
+      "normalWindingMismatches": 0,
+      "boundsMinRawGltf": [
+        -259.739990234375,
+        -9.65999984741211,
+        -298.4580078125
+      ],
+      "boundsMaxRawGltf": [
+        259.739990234375,
+        33.36000061035156,
+        298.4580078125
+      ],
+      "unityTested": false,
+      "visualAcceptance": "pending / prior rejection remains effective"
+    },
+    {
+      "path": "Terrain/Meshes/Wuhan_SnakeHill_TerrainOnly_LOD2.glb",
+      "sha256": "b7b32efefcf30fb9260578ee4f9a1b55c511b16174b4e05e1b562a672efb2bb9",
+      "bytes": 14112,
+      "triangles": 576,
+      "meshes": 1,
+      "materials": 1,
+      "images": 0,
+      "degenerateTriangles": 0,
+      "normalWindingMismatches": 0,
+      "boundsMinRawGltf": [
+        -259.739990234375,
+        -9.470000267028809,
+        -298.4580078125
+      ],
+      "boundsMaxRawGltf": [
+        259.739990234375,
+        33.36000061035156,
+        298.4580078125
+      ],
+      "unityTested": false,
+      "visualAcceptance": "pending / prior rejection remains effective"
+    },
+    {
+      "path": "Models/EastRoad/Wuhan_EastRoad_PhotoPBR_SurfaceModule_v1.glb",
+      "sha256": "7234f416dbe0164828f6325a3d43c67757f55ca2389ab7e5c107a4e58379a67f",
+      "bytes": 2190852,
+      "triangles": 6448,
+      "meshes": 12,
+      "materials": 4,
+      "images": 6,
+      "degenerateTriangles": 0,
+      "normalWindingMismatches": 2,
+      "boundsMinRawGltf": [
+        129.808837890625,
+        -0.5655713081359863,
+        -188.17880249023438
+      ],
+      "boundsMaxRawGltf": [
+        220.85691833496094,
+        8.301876068115234,
+        -140.6351318359375
+      ],
+      "unityTested": false,
+      "visualAcceptance": "pending / prior rejection remains effective"
+    }
+  ]
+}

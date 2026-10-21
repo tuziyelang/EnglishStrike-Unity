@@ -1,0 +1,27 @@
+{
+  "date": "2026-10-21",
+  "pythonTestsExecuted": 9,
+  "pythonTestsPassed": 9,
+  "csharpSyntax": [
+    {
+      "path": "Assets/EnglishStrike/WuhanArtReview/Editor/RoofBayV7ReviewBuilder.cs",
+      "treeSitterSyntaxPass": true
+    },
+    {
+      "path": "Assets/EnglishStrike/WuhanArtReview/Tests/Editor/RoofBayV7ReviewTests.cs",
+      "treeSitterSyntaxPass": true
+    }
+  ],
+  "csharpCompilation": "NOT RUN - no C# compiler",
+  "unityEditModeTests": "NOT RUN - 5 cases prepared; no Unity Editor",
+  "unityRender": "NOT RUN",
+  "android": "NOT RUN",
+  "cloudBuildTriggered": false,
+  "newBuildingGeometry": false,
+  "reviewKitBytes": 6278016,
+  "metaGuids": {
+    "existingReadFromPinnedBranch": 34,
+    "new": 8,
+    "uniqueAcrossBoth": true
+  }
+}

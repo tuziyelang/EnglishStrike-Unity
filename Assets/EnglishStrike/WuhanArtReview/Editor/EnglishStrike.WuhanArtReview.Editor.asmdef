@@ -1,0 +1,7 @@
+{
+  "name": "EnglishStrike.WuhanArtReview.Editor",
+  "rootNamespace": "EnglishStrike.WuhanArtReview",
+  "includePlatforms": ["Editor"],
+  "references": [],
+  "autoReferenced": false
+}

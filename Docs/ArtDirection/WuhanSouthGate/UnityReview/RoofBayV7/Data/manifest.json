@@ -1,0 +1,203 @@
+{
+  "schema": 1,
+  "sourceCommit": "4fc1e61abd5437f5ae06fce2565cedc6dd65518d",
+  "asset": "Huanghelou RoofBay V7 study — NOT full tower",
+  "units": "metres",
+  "conversion": "position/normal Z reflected; winding reversed; UV unchanged; image rows flipped",
+  "lodScreenHeights": [
+    0.6,
+    0.25,
+    0.06
+  ],
+  "materials": [
+    {
+      "name": "glaze",
+      "normalScale": 0.26,
+      "doubleSided": true
+    },
+    {
+      "name": "ridge",
+      "normalScale": 0.26,
+      "doubleSided": true
+    },
+    {
+      "name": "timber",
+      "normalScale": 0.26,
+      "doubleSided": true
+    },
+    {
+      "name": "lacquer",
+      "normalScale": 0.26,
+      "doubleSided": true
+    },
+    {
+      "name": "bracket",
+      "normalScale": 0.26,
+      "doubleSided": true
+    },
+    {
+      "name": "shade",
+      "normalScale": 0.26,
+      "doubleSided": true
+    }
+  ],
+  "lods": [
+    {
+      "file": "LOD0.mesh.json.gz",
+      "triangles": 31720,
+      "meshCount": 6,
+      "sourceSha256": "dbc2b4589b15ca25062e392cfffedc1fb7e72fc5637eeb11b3ff98c2ce618a52",
+      "boundsMin": [
+        -7.637267112731934,
+        -0.09000000357627869,
+        -0.3100000023841858
+      ],
+      "boundsMax": [
+        7.637267112731934,
+        8.115974426269531,
+        6.372034549713135
+      ]
+    },
+    {
+      "file": "LOD1.mesh.json.gz",
+      "triangles": 11476,
+      "meshCount": 6,
+      "sourceSha256": "1393cd19e643724b50bd516618fdc0197a6f35ea1b58e7ddf43131c5b85ffbef",
+      "boundsMin": [
+        -7.637267112731934,
+        -0.09000000357627869,
+        -0.3100000023841858
+      ],
+      "boundsMax": [
+        7.637267112731934,
+        8.115974426269531,
+        6.372034549713135
+      ]
+    },
+    {
+      "file": "LOD2.mesh.json.gz",
+      "triangles": 6372,
+      "meshCount": 6,
+      "sourceSha256": "9803ad2dee8d796a500323650d1314e2dd0ade9eaf163dfc1dba9ddd5967fa7e",
+      "boundsMin": [
+        -7.637267112731934,
+        -0.09000000357627869,
+        -0.3100000023841858
+      ],
+      "boundsMax": [
+        7.637267112731934,
+        8.115974426269531,
+        6.372034549713135
+      ]
+    }
+  ],
+  "files": [
+    {
+      "path": "glaze_BaseColor.png",
+      "sha256": "a2926137b6e5395716cf18680cd0860efe82e4bee0dae81da63696fa9652b8ac",
+      "bytes": 291824
+    },
+    {
+      "path": "glaze_Normal.png",
+      "sha256": "702477a0669eab394c42840edc2a1f398cb9dee877c4286f3e7746ced5963ad7",
+      "bytes": 587445
+    },
+    {
+      "path": "glaze_MetallicSmoothness.png",
+      "sha256": "a7423f534a239ee7130de3701a3c75d03c72a01e1acf0d512c8d9de6b013fafd",
+      "bytes": 201559
+    },
+    {
+      "path": "ridge_BaseColor.png",
+      "sha256": "8918a7bccc2eb6212641aeaddda5a5b8c47b346a7021706ddab0fcad36525bbb",
+      "bytes": 222660
+    },
+    {
+      "path": "ridge_Normal.png",
+      "sha256": "702477a0669eab394c42840edc2a1f398cb9dee877c4286f3e7746ced5963ad7",
+      "bytes": 587445
+    },
+    {
+      "path": "ridge_MetallicSmoothness.png",
+      "sha256": "e92a90467ac874cd9ccf4372e04b9f20cbbfdef74abfef41b35c5b362201454c",
+      "bytes": 202017
+    },
+    {
+      "path": "timber_BaseColor.png",
+      "sha256": "5403fed3d4c6ffc948019d3ac4c64b961847aa64742a17124193555ebc28a4d0",
+      "bytes": 96018
+    },
+    {
+      "path": "timber_Normal.png",
+      "sha256": "330ebb33b6df87a5007ddd0c551250dedd5759e2e522d816ca735914d655c60b",
+      "bytes": 399213
+    },
+    {
+      "path": "timber_MetallicSmoothness.png",
+      "sha256": "cda65e7c75a296027fe15b4414d1109c85755a472de4d03c85614cd100bbdec7",
+      "bytes": 129351
+    },
+    {
+      "path": "lacquer_BaseColor.png",
+      "sha256": "4bfaea549533813c53b293a06586fb270137988d590093d3654ca8a5e78086bf",
+      "bytes": 120994
+    },
+    {
+      "path": "lacquer_Normal.png",
+      "sha256": "330ebb33b6df87a5007ddd0c551250dedd5759e2e522d816ca735914d655c60b",
+      "bytes": 399213
+    },
+    {
+      "path": "lacquer_MetallicSmoothness.png",
+      "sha256": "bd09a8fb2584614b1b027aaba4bdcab3bf170db9b244d249ea5522e9874ddfb1",
+      "bytes": 130673
+    },
+    {
+      "path": "bracket_BaseColor.png",
+      "sha256": "f8c770711c54d04fc0fc494feba03aba4ef166a48315bc2501e69c872241917d",
+      "bytes": 136183
+    },
+    {
+      "path": "bracket_Normal.png",
+      "sha256": "330ebb33b6df87a5007ddd0c551250dedd5759e2e522d816ca735914d655c60b",
+      "bytes": 399213
+    },
+    {
+      "path": "bracket_MetallicSmoothness.png",
+      "sha256": "5830b17d4f903d64a494f2f185b3b5da1818c96b70581506450e5ca58e4d9491",
+      "bytes": 131518
+    },
+    {
+      "path": "shade_BaseColor.png",
+      "sha256": "035044ca1a0c7c7f5195cd4af95209ce1f8a8f92efb17fee47430d2fc70170ff",
+      "bytes": 58662
+    },
+    {
+      "path": "shade_Normal.png",
+      "sha256": "702477a0669eab394c42840edc2a1f398cb9dee877c4286f3e7746ced5963ad7",
+      "bytes": 587445
+    },
+    {
+      "path": "shade_MetallicSmoothness.png",
+      "sha256": "e614828839a63101d1e6d2173ea6e4a1ecea4386980cfb4ecf5185f2d7712de5",
+      "bytes": 199904
+    },
+    {
+      "path": "LOD0.mesh.json.gz",
+      "sha256": "d33477149ad066dd5c5c3879eaa4398e3ab27ad3a81ced92f1bf8b1643bdb631",
+      "bytes": 1002657
+    },
+    {
+      "path": "LOD1.mesh.json.gz",
+      "sha256": "818dec48836c5f777cf43abbd1e729d9532c4f5fa9c820a40a8476d8fd1156b6",
+      "bytes": 255787
+    },
+    {
+      "path": "LOD2.mesh.json.gz",
+      "sha256": "6e6ab6a0bd9e72c301df3e752913555d9d4e648220d8a8728bf1c974452ff1b5",
+      "bytes": 132722
+    }
+  ],
+  "unityTested": false,
+  "androidTested": false
+}
