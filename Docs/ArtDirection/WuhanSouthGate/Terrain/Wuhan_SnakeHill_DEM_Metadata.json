@@ -1,0 +1,37 @@
+{
+  "format": "16-bit grayscale PNG, little-endian unsigned pixel elevation in centimetres, positive absolute elevation",
+  "source": "Mapzen Terrain Tiles skadi N30E114.hgt.gz using SRTM and related input datasets",
+  "reference": "https://registry.opendata.aws/terrain-tiles/",
+  "original_sha256": "6771bf0c7235b55d2d25278a80022a47e8398d8c1fb0e573b273e84cda02ba81",
+  "license_and_attribution": "See https://github.com/tilezen/joerd/blob/master/docs/attribution.md ; SRTM data courtesy of the U.S. Geological Survey; Mapzen Terrain Tiles",
+  "map_origin": "EPSG:4326 WGS84",
+  "bbox_lonlat": [
+    114.2949,
+    30.5443,
+    114.3003,
+    30.5497
+  ],
+  "columns_lon_west_east": 65,
+  "rows_lat_north_south": 73,
+  "max_dem_source_spacing_m_approximately": 30,
+  "resampling": "Bilinear; synthetic 65x73 resampling DOES NOT create 8m survey resolution",
+  "vertical_datum": "EGM96 approximate, unverified interpolation and radar surface artifacts possible",
+  "heights_cm_range": [
+    2938,
+    7363
+  ],
+  "heightmap_png_sha256": "e3af7ace63e53329c3875d5bc58908ca88ad782e651c8d853a9602e6df25c6a9",
+  "linear_geoconversion": "For road or tower in Unity X=(lon-114.2976)*96200m, Z=-(lat-30.5470)*110540m; Y=(height_m - chosen local_zero_height_m) per independently recorded datum",
+  "validation_points_m": {
+    "YellowCraneTower_OSM_center": 61.71,
+    "SouthGate_OSM_center": 44.4,
+    "HuanghelouEastRoadEasternEnd": 43.84,
+    "HuanghelouEastRoadWestEnd": 44.67
+  },
+  "limitations": [
+    "This is not a site survey; DEM radar/elevation co-registration inaccuracies are plausible.",
+    "No centimeter precision, no accurate curb or wall heights, no true shop facades.",
+    "Ground terrain may include vegetation and built structure artifacts.",
+    "No direct Unity terrain or gameplay has been built from this file yet."
+  ]
+}

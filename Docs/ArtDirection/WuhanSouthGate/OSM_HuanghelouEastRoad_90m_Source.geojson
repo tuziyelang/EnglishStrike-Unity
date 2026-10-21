@@ -1,0 +1,59 @@
+{
+  "type": "FeatureCollection",
+  "name": "EnglishStrike_YellowCraneTower_EastRoad_VisualPrototype_90m",
+  "license": "ODbL 1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "copyright_url": "https://www.openstreetmap.org/copyright",
+  "source_git_blob_sha": "46021fbda4a80a8ea48ac07613fe0e5391b1bbc5",
+  "editor_note": "An exact subsequence of OSM way 105570787 near Yellow Crane Tower south gate. 90m camera/visual sample only; not a verified playable route or full road intersection topology.",
+  "world_origin_lonlat": [
+    114.299446,
+    30.545515
+  ],
+  "unity_transform_document": "X=(lon-114.299446)*96200; Z=-(lat-30.545515)*110540; Y needs verified elevation/DEM. Axis +X east, +Z south.",
+  "segment_length_approx_m": 86.88,
+  "features": [
+    {
+      "type": "Feature",
+      "id": "way/105570787-segment-18-21",
+      "properties": {
+        "name": "黄鹤楼东路",
+        "osm_id": "105570787",
+        "highway": "secondary",
+        "start_way_index": 18,
+        "end_way_index": 21,
+        "grade": "not surveyed",
+        "road_width_m": null,
+        "traffic_lane_count": null,
+        "real_world_facades_available": false,
+        "source_vertex_ids": [
+          "5980719394",
+          "317183699",
+          "1421242595",
+          "317183712"
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            114.2998925,
+            30.5454695
+          ],
+          [
+            114.2995223,
+            30.5454749
+          ],
+          [
+            114.2991095,
+            30.5455364
+          ],
+          [
+            114.2989991,
+            30.5455614
+          ]
+        ]
+      }
+    }
+  ]
+}

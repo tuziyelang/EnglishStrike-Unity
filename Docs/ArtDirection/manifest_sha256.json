@@ -1,0 +1,117 @@
+{
+  "title": "EnglishStrike Visual References V2",
+  "created": "2026-10-19",
+  "confirmed_game_concept_count": 5,
+  "wuhan_mood_count": 2,
+  "before_screenshots": 2,
+  "github_contains_binary_images": true,
+  "files": [
+    {
+      "path": "01_Approved_Game_Art/00_Approved_Overall_FPS_Concept.png",
+      "size": 2898905,
+      "sha256": "b82480edea87f9d3b3a8be71261163b1a62a762d6d734b73926223dfb568ef91",
+      "uploaded_to_github": true,
+      "git_blob_sha1": "9d30893f4359ccb629007fd48578f19d8066982d",
+      "github_path": "Docs/ArtDirection/Originals/01_Approved_Game_Art/00_Approved_Overall_FPS_Concept.png"
+    },
+    {
+      "path": "01_Approved_Game_Art/01_A3_SciFi_Military_Base.png",
+      "size": 3010546,
+      "sha256": "39b663ebfb104a9b36238b2330f2ad34c7c3013ac05d69f316e3644416576555",
+      "uploaded_to_github": true,
+      "git_blob_sha1": "bd2a0db9ebf37d727316d687915d87218c4f3095",
+      "github_path": "Docs/ArtDirection/Originals/01_Approved_Game_Art/01_A3_SciFi_Military_Base.png"
+    },
+    {
+      "path": "01_Approved_Game_Art/02_G03_Ground_Combat_Robot.png",
+      "size": 2726919,
+      "sha256": "398f5232a5cd83550c583c1eda337ec748495f0d97d9367d06bad3aa7fb334a4",
+      "uploaded_to_github": true,
+      "git_blob_sha1": "bfcb53caf7b7bb551ff39c0c8a4a1fae8769cc1c",
+      "github_path": "Docs/ArtDirection/Originals/01_Approved_Game_Art/02_G03_Ground_Combat_Robot.png"
+    },
+    {
+      "path": "01_Approved_Game_Art/03_ES_AR01_SciFi_Assault_Rifle.png",
+      "size": 2520657,
+      "sha256": "9d580dc8a7c049f1c402943115fb33c43417fc7f3fb2c9b4482d252ab4b16b49",
+      "uploaded_to_github": true,
+      "git_blob_sha1": "3290fe4447779293680b5cc28a17e2b1d870768a",
+      "github_path": "Docs/ArtDirection/Originals/01_Approved_Game_Art/03_ES_AR01_SciFi_Assault_Rifle.png"
+    },
+    {
+      "path": "01_Approved_Game_Art/04_Android_FPS_HUD_English_Learning.png",
+      "size": 2524481,
+      "sha256": "eddf3e7abc86962efbcba9ee6a319524fbc70b8ccc0333ce67c2a353e483fa23",
+      "uploaded_to_github": true,
+      "git_blob_sha1": "c526820a50f6f8dc3058e65d65a71709e8f816e1",
+      "github_path": "Docs/ArtDirection/Originals/01_Approved_Game_Art/04_Android_FPS_HUD_English_Learning.png"
+    },
+    {
+      "path": "WuhanPhotoMood/暮色江城与霞光古塔.png",
+      "size": 2193501,
+      "sha256": "58fa2fd533762270189cc889ffd7958d05e36c1826b7427ac0ce056422a1c444",
+      "uploaded_to_github": true,
+      "git_blob_sha1": "b295b80a111be06b7c4a0ee950bacec713fa3cb9",
+      "github_path": "Docs/ArtDirection/Originals/WuhanPhotoMood/暮色江城与霞光古塔.png"
+    },
+    {
+      "path": "WuhanPhotoMood/暴雨暮光下的跨江都市大桥.png",
+      "size": 2989082,
+      "sha256": "476f032ac3c198c044d669f6c2daaceeab815b884984a54300354df3ead44be9",
+      "uploaded_to_github": true,
+      "git_blob_sha1": "7530bed5b4a3bba1c86e59b4a27745abc29e725a",
+      "github_path": "Docs/ArtDirection/Originals/WuhanPhotoMood/暴雨暮光下的跨江都市大桥.png"
+    },
+    {
+      "path": "03_Current_Game_Before_Screenshots/3043.jpg",
+      "size": 111290,
+      "sha256": "1543f72ebcfa7d6a568171718c371807cd2f0921e3c2b8766c9be2f5bf925add",
+      "uploaded_to_github": true,
+      "git_blob_sha1": "447ccec0a604f0f60a5a45a250261b255200c53a",
+      "github_path": "Docs/ArtDirection/Originals/03_Current_Game_Before_Screenshots/3043.jpg"
+    },
+    {
+      "path": "03_Current_Game_Before_Screenshots/3044.jpg",
+      "size": 110704,
+      "sha256": "6edd0f2568a2be7415294d47b85ca428bf459532539fd498f26621cd9be5c15d",
+      "uploaded_to_github": true,
+      "git_blob_sha1": "a0eca459aec0395725d4fa64bfa24622f5e57fc7",
+      "github_path": "Docs/ArtDirection/Originals/03_Current_Game_Before_Screenshots/3044.jpg"
+    }
+  ],
+  "last_verified": "2026-10-20",
+  "modeling_references": [
+    {
+      "path": "04_3D_Modeling_Refs/ES_AR01_rifle_3quarter_reference.png",
+      "size": 801221,
+      "sha256": "c15f0f545117b31dfb0ae521e79e76f319911e770f08fae56b55da9d5a91cf98",
+      "git_blob_sha1": "107ffb91b587860b86018f155600752cf33b40a9",
+      "uploaded_to_github": true,
+      "github_path": "Docs/ArtDirection/Originals/04_3D_Modeling_Refs/ES_AR01_rifle_3quarter_reference.png"
+    },
+    {
+      "path": "04_3D_Modeling_Refs/G03_robot_back_reference.png",
+      "size": 795118,
+      "sha256": "3694c703bd004d63d96110e6b6e114137cebecc36d1b186cc44dd13ddb97e26a",
+      "git_blob_sha1": "96e1d08a4b6f68f38698695e6a715221aec50cc1",
+      "uploaded_to_github": true,
+      "github_path": "Docs/ArtDirection/Originals/04_3D_Modeling_Refs/G03_robot_back_reference.png"
+    },
+    {
+      "path": "04_3D_Modeling_Refs/ES_AR01_rifle_side_reference.png",
+      "size": 603431,
+      "sha256": "48b9a9c03c77f24b8af8c20b74ceedc3c9f22199d76b66b089076b0eb1f68e35",
+      "git_blob_sha1": "fa0ded3fb96df06b8c0405378d9a870208233008",
+      "uploaded_to_github": true,
+      "github_path": "Docs/ArtDirection/Originals/04_3D_Modeling_Refs/ES_AR01_rifle_side_reference.png"
+    },
+    {
+      "path": "04_3D_Modeling_Refs/G03_robot_front_reference.png",
+      "size": 869896,
+      "sha256": "026f11827517fdd8351d5dc5846f899099e87c5d3e22d8fc35175f00e4e91713",
+      "git_blob_sha1": "9cf1aae869ee9efd49f1dc8c994ad3ee27bb0274",
+      "uploaded_to_github": true,
+      "github_path": "Docs/ArtDirection/Originals/04_3D_Modeling_Refs/G03_robot_front_reference.png"
+    }
+  ]
+}

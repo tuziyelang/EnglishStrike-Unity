@@ -1,0 +1,16 @@
+{
+  "fps": 30,
+  "source_model": "G03_v5_RiggedIdle.glb.xz",
+  "output": "G03_v8_4MotionsPacked.glb.xz",
+  "glb_sha256": "9226aca25336d49429141df63aa1b4aef031f50dedaee05a4b18e5b7558e5350",
+  "glb_bytes": 3213284,
+  "xz_sha256": "15988364bc482f1c4ddb716b996fb46296684e4a3e368e3cf61e455d632a8e7e",
+  "xz_bytes": 243956,
+  "animations": {
+    "IdleScan": {"start_frame": 1, "end_frame": 65, "start_seconds": 0, "end_seconds": 2.1333333333, "loop": true},
+    "WalkPatrol": {"start_frame": 71, "end_frame": 103, "start_seconds": 2.3333333333, "end_seconds": 3.4, "loop": true},
+    "FireRecoil": {"start_frame": 111, "end_frame": 134, "start_seconds": 3.6666666667, "end_seconds": 4.4333333333, "loop": false},
+    "HitReact": {"start_frame": 141, "end_frame": 164, "start_seconds": 4.6666666667, "end_seconds": 5.4333333333, "loop": false}
+  },
+  "note": "GLB contains one packed animation, not four independently selectable clips. Ranges require correct extraction on Unity importer; no Unity test."
+}
