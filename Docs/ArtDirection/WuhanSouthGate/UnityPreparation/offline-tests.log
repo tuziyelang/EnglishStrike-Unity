@@ -1,0 +1,12 @@
+test_all_material_pixels_and_masks (__main__.PreparationTests.test_all_material_pixels_and_masks) ... ok
+test_corrupt_segment_rejected_before_extraction (__main__.PreparationTests.test_corrupt_segment_rejected_before_extraction) ... ok
+test_deterministic_rebuild (__main__.PreparationTests.test_deterministic_rebuild) ... ok
+test_three_lods_preserve_all_geometry_and_transform (__main__.PreparationTests.test_three_lods_preserve_all_geometry_and_transform) ... ok
+test_unpack_hashes_and_refuse_edited_files (__main__.PreparationTests.test_unpack_hashes_and_refuse_edited_files) ... ok
+test_unsupported_accessor_fails_explicitly (__main__.PreparationTests.test_unsupported_accessor_fails_explicitly) ... ok
+test_winding_normal_and_tangent_basis_under_mirror (__main__.PreparationTests.test_winding_normal_and_tangent_basis_under_mirror) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 8.329s
+
+OK
