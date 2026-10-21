@@ -1,0 +1,297 @@
+{
+  "archive": "RoofBayV7_UnityCandidate.zip",
+  "bytes": 5573230,
+  "sha256": "faab8a0aadd5295cdd593af9ae41fa59f1a064f57f54d533458ec7046591abfb",
+  "parts": [
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part01",
+      "bytes": 120000,
+      "sha256": "b33482180e02eaa9e7058b8095aebf1a7be7ba64513014344e44c93942bb3b4d"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part02",
+      "bytes": 120000,
+      "sha256": "b40d91a2bc4a6dc890f4d05eb22b8b528736890c61fcd9ed43999e9041decd64"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part03",
+      "bytes": 120000,
+      "sha256": "a47144b526cd78f9daad451241d1293bcd42a6868998262e547b7a2797bdd813"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part04",
+      "bytes": 120000,
+      "sha256": "f786213e02943346911b21db8336b7e4897a1cbb7cb7c0b0f9214c32bcddfc47"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part05",
+      "bytes": 120000,
+      "sha256": "d61bd8a1e38cdaf801b40a8286912cc11d9837167a46ebf6b350fec7943e4193"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part06",
+      "bytes": 120000,
+      "sha256": "c2bdce1df5a9ba3aabe22762856280f695a02272ced500996df9277c19773045"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part07",
+      "bytes": 120000,
+      "sha256": "713cb6bd8c4e8b3d85bfedb15ec2123ed1b4474760565731d9927df95d455a00"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part08",
+      "bytes": 120000,
+      "sha256": "202f38de1f476b0eb4311de82e0ccb0ecff838873fc38c4f38ae7bf334298a98"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part09",
+      "bytes": 120000,
+      "sha256": "7919ba55d2eb925086f73a2ee8b49d8a47358446df7eb540252f52af009e23ee"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part10",
+      "bytes": 120000,
+      "sha256": "db6b477cf560048a64222b5d2858adf2ee6e5cf1011e1047dc8d697d9fa6b13c"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part11",
+      "bytes": 120000,
+      "sha256": "b9a7b32f8ede793fd0d13ab20b2531bbec0c40cb487a6f7ef737c5f6a1efc00f"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part12",
+      "bytes": 120000,
+      "sha256": "7155b930659cc085438a73ec21c08132cfe1776c03ccb5f18c24d2014938ddd0"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part13",
+      "bytes": 120000,
+      "sha256": "03c2989abe404625173ffa71430d359c64b6028b301097b30e05597f978869e0"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part14",
+      "bytes": 120000,
+      "sha256": "11aa5004f38ac11c0a0a200d8365abd21fbe005074cb7a248e2cd66040011217"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part15",
+      "bytes": 120000,
+      "sha256": "a733de382c1def982cab05f1e46119978d99b50b70387ad648b118e99074ccdb"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part16",
+      "bytes": 120000,
+      "sha256": "8cd5424fb330f553c4c2196d5c68b1a45ca5353db7593da01a8eef065323c09b"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part17",
+      "bytes": 120000,
+      "sha256": "86c3d72ecb5eb2ba436c6bd2ca7048eb3614dd088dccfddf4224ac3254936c35"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part18",
+      "bytes": 120000,
+      "sha256": "9996503f4221cff470a32ed2d7d5652183d411269779bbb197d615ac54d3e644"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part19",
+      "bytes": 120000,
+      "sha256": "398178774f3c2152b01165555f7b3d00ff3d24717e37d620c0a052762d00270b"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part20",
+      "bytes": 120000,
+      "sha256": "e66b62334b6dc639396c53ef6365b32f6f1c82fb77375878c0838fc7864708fe"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part21",
+      "bytes": 120000,
+      "sha256": "bd7ed9db9e5e68b91a1fd66cd3ea6a14967d0e1c69e9baf79de188d462369586"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part22",
+      "bytes": 120000,
+      "sha256": "541b89288a8f6a0b4aad820eca6aabbc65b8389297e5e5d124c1dd5fec4bae49"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part23",
+      "bytes": 120000,
+      "sha256": "2ea24bad1e10fd64a83b597778c16153b9b2bae8252f07cb1003f7ffa44baa38"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part24",
+      "bytes": 120000,
+      "sha256": "4a2c3acf2596ca3ca0cf8ab9ac01a3c96b2893f605662d407b9e3aad0461ffbb"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part25",
+      "bytes": 120000,
+      "sha256": "d60448ca43673938df74cda597715aeb16d16d434903e513efd288b18e17130d"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part26",
+      "bytes": 120000,
+      "sha256": "98403cc30be2a09d7c18bb6759944b56d783a3a6134e47fb26f8ce27b2888e15"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part27",
+      "bytes": 120000,
+      "sha256": "2d248ec95745a6b8d1760e8388b0bcdc92a95367077bd0be67a2efa43d08b91d"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part28",
+      "bytes": 120000,
+      "sha256": "55a695b9aecd8f1901be8ae07095b0e858a6c9ce319a693ccaccec9ec74ab1de"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part29",
+      "bytes": 120000,
+      "sha256": "a9653c8373e78e2a7a435ed617a2986bbe91d05b0cc665ed5eef3e5bb73628ff"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part30",
+      "bytes": 120000,
+      "sha256": "04200308babeec50c9b7a36edaf66b1b2389af7b2d9c273c3819afe93ad8335e"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part31",
+      "bytes": 120000,
+      "sha256": "2b83de59cb0b952b0ca7186649ccf62475da3e55f3098d17b2be27cb2be394e9"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part32",
+      "bytes": 120000,
+      "sha256": "d906da2706a253297e018d223739a8e5817184d415892914b89c91a754d1c772"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part33",
+      "bytes": 120000,
+      "sha256": "a53a4b7a7341be6704631b517c701c81daca98db2a3201b1b33e212c73cba314"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part34",
+      "bytes": 120000,
+      "sha256": "ca4c2fc8d7b7d3e328571937a10b78f115db73e5248ec3ed8889b29ab599a319"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part35",
+      "bytes": 120000,
+      "sha256": "86e1efa4471783f01948fa9858324090726eb32a0a1c6533b2810f82b609aecc"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part36",
+      "bytes": 120000,
+      "sha256": "4e143f1289b309fc643cd091a5f5a98467903728d45151c1e772523e80453c97"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part37",
+      "bytes": 120000,
+      "sha256": "63db740895f5c4378fcec1703d733a42e4fd71c9bd07472771868afbdf9c2cf2"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part38",
+      "bytes": 120000,
+      "sha256": "e1bac5c27b2d21b4c54647e801ce9b65f268ceff185be846dacfda694af061e5"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part39",
+      "bytes": 120000,
+      "sha256": "df0f2985d57eeb7668f3b76b8d89c4c5072ba691eeeac275af1755f1c74b3478"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part40",
+      "bytes": 120000,
+      "sha256": "9949ec7d5261cb90717e1191fa04df0d10a8686b3c19b8cbcac0b9394c32cb75"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part41",
+      "bytes": 120000,
+      "sha256": "ceb6e8155cd48d63867d01f002d89ae36f58ad2daea5a35eb7c6445646c3b46c"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part42",
+      "bytes": 120000,
+      "sha256": "03b124aa86d73277eb2b1e9cdbecb3755ef3cdd73c71194bd6417767461e481e"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part43",
+      "bytes": 120000,
+      "sha256": "2132d40eaa4c796595e0b63dd2cff2196c81a7f7a7970e02639d2cf1727d90ad"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part44",
+      "bytes": 120000,
+      "sha256": "0e7534591ffdd80fd44e6bbfc01e2f474e4673eb19a08544ff9e7180dadcdef4"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part45",
+      "bytes": 120000,
+      "sha256": "da04db471dac07a09aa7e5463e818ec03cd482ba0014bb1199919a7ca802aa63"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part46",
+      "bytes": 120000,
+      "sha256": "7ed568750053528ef51ed3d6592c45a0753a49f809e382dcc28514e688056974"
+    },
+    {
+      "path": "RoofBayV7_UnityCandidate.zip.part47",
+      "bytes": 53230,
+      "sha256": "4a1f88120983efdb2775a32095d0223a993a6f835be6b0e85d8074bc1455eb39"
+    }
+  ],
+  "lods": [
+    {
+      "lod": 0,
+      "file": "RoofBayV7_LOD0.bytes",
+      "sourceSha256": "dbc2b4589b15ca25062e392cfffedc1fb7e72fc5637eeb11b3ff98c2ce618a52",
+      "vertices": 23007,
+      "triangles": 31720,
+      "min": [
+        -7.637267112731934,
+        -0.09000000357627869,
+        -0.3100000023841858
+      ],
+      "max": [
+        7.637267112731934,
+        8.115974426269531,
+        6.372034549713135
+      ]
+    },
+    {
+      "lod": 1,
+      "file": "RoofBayV7_LOD1.bytes",
+      "sourceSha256": "1393cd19e643724b50bd516618fdc0197a6f35ea1b58e7ddf43131c5b85ffbef",
+      "vertices": 6200,
+      "triangles": 11476,
+      "min": [
+        -7.637267112731934,
+        -0.09000000357627869,
+        -0.3100000023841858
+      ],
+      "max": [
+        7.637267112731934,
+        8.115974426269531,
+        6.372034549713135
+      ]
+    },
+    {
+      "lod": 2,
+      "file": "RoofBayV7_LOD2.bytes",
+      "sourceSha256": "9803ad2dee8d796a500323650d1314e2dd0ade9eaf163dfc1dba9ddd5967fa7e",
+      "vertices": 3469,
+      "triangles": 6372,
+      "min": [
+        -7.637267112731934,
+        -0.09000000357627869,
+        -0.3100000023841858
+      ],
+      "max": [
+        7.637267112731934,
+        8.115974426269531,
+        6.372034549713135
+      ]
+    }
+  ],
+  "textureCount": 18,
+  "unityTested": false
+}
