@@ -1,0 +1,15 @@
+test_01_all_transfer_hashes (__main__.ReviewKitTests.test_01_all_transfer_hashes) ... ok
+test_02_geometry_roundtrip_exact (__main__.ReviewKitTests.test_02_geometry_roundtrip_exact) ... ok
+test_03_every_triangle_and_normal (__main__.ReviewKitTests.test_03_every_triangle_and_normal) ... ok
+test_04_18_maps_orientation_and_all_mask_pixels (__main__.ReviewKitTests.test_04_18_maps_orientation_and_all_mask_pixels) ... ok
+test_05_mask_extremes_and_factors (__main__.ReviewKitTests.test_05_mask_extremes_and_factors) ... ok
+test_06_shared_origin_bounds (__main__.ReviewKitTests.test_06_shared_origin_bounds) ... ok
+test_07_corrupt_source_rejected (__main__.ReviewKitTests.test_07_corrupt_source_rejected) ... ok
+test_08_deterministic_rebuild (__main__.ReviewKitTests.test_08_deterministic_rebuild) ... ok
+test_09_flat_uv_image_flip_preserves_sampling (__main__.ReviewKitTests.test_09_flat_uv_image_flip_preserves_sampling) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 2.220s
+
+OK
+{"output": "/tmp/tmpgvr3xhji", "files": 21, "triangles": [31720, 11476, 6372], "unityTested": false}
