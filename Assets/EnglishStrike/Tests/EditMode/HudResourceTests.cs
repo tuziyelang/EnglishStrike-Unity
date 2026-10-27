@@ -24,6 +24,28 @@ namespace EnglishStrike.Tests
             Assert.That(script.GetClass().Assembly.GetName().Name, Is.EqualTo("EnglishStrike.Runtime"));
         }
 
+        [Test] public void TacticalPaletteKeepsUiTextVisibleAboveOpaquePanels()
+        {
+            Assert.That(UI.TacticalPalette.Cyan.a, Is.EqualTo(1).Within(.001f));
+            Assert.That(UI.TacticalPalette.Text.grayscale - UI.TacticalPalette.Night.grayscale,
+                Is.GreaterThan(.5f), "HUD text must contrast with its panel");
+        }
+
+        [Test] public void TacticalButtonStylesKeepExistingClickComponent()
+        {
+            var owner = new GameObject("TacticalButtonStyleTest", typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.Button));
+            try
+            {
+                var button = owner.GetComponent<UnityEngine.UI.Button>();
+                var original = button;
+                UI.TacticalPalette.StyleButton(button, Color.white);
+                Assert.That(button, Is.SameAs(original));
+                Assert.That(button.transition, Is.EqualTo(UnityEngine.UI.Selectable.Transition.ColorTint));
+                Assert.That(button.colors.pressedColor, Is.Not.EqualTo(button.colors.normalColor));
+            }
+            finally { Object.DestroyImmediate(owner); }
+        }
+
         [Test] public void CloudPreExportRejectsMissingOrUnimportedListeningAssets()
         {
             // The same asset gate that UBA calls; no cloud build or player export.
