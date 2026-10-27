@@ -27,6 +27,11 @@ namespace EnglishStrike
         RenderPipelineAsset originalPipeline;
         float saveAt;
         bool changingScene;
+        // A user-requested new run reloads the same scene. Skip the title exactly
+        // once so tapping START NEW RUN reaches gameplay on mobile.
+        static bool skipCoverOnNextScene;
+        public static bool ShouldShowCoverOnBoot(bool mobile, bool complete, bool bypass)
+            => mobile && !complete && !bypass;
         void Awake()
         {
             Current = this;
@@ -60,7 +65,14 @@ namespace EnglishStrike
             ApplySettings();
             listening.Initialize(this);
             Debug.Log("ES_START: completedSave=" + Won + " frame=" + Time.frameCount);
+            bool bypass = skipCoverOnNextScene;
+            skipCoverOnNextScene = false;
             if (Won) { SetPause(true, "completed-save"); hud.ShowMenu("LISTENING TRAINING COMPLETE"); }
+            else if (ShouldShowCoverOnBoot(Application.isMobilePlatform, Won, bypass))
+            {
+                SetPause(true, "mobile-title");
+                hud.ShowCover();
+            }
             else Continue();
             saveAt = Time.unscaledTime + 15;
         }
@@ -146,6 +158,7 @@ namespace EnglishStrike
             var fresh = new SaveData { settings = Data.settings, english = Data.english, experience = Data.experience };
             fresh.listening.bestStreak = Data.listening.bestStreak;
             if (!repository.Write(fresh)) { SaveError = repository.LastError; return; }
+            skipCoverOnNextScene = true;
             changingScene = true;
             Time.timeScale = 1;
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
