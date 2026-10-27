@@ -171,6 +171,11 @@ namespace EnglishStrike.Editor
             var session = new GameObject("GameSession").AddComponent<GameSession>();
             var hud = new GameObject("HUD", typeof(RectTransform)).AddComponent<GameHud>(); hud.session = session;
             session.player = motor; session.weapon = weapon; session.input = input; session.hud = hud; session.extraction = extract;
+            // Real Wuhan-inspired 3D landmark/street look-dev is generated for the
+            // normal scene and cloud export; Test Runner's additive scene remains
+            // the stable original combat fixture until we validate visual performance.
+            if (mode == NewSceneMode.Single)
+                WuhanStreetVisualPass.BuildVisuals(camera);
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
