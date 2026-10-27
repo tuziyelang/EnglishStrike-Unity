@@ -281,9 +281,5 @@ namespace EnglishStrike.UI
             CurrentScreen = string.Empty;
         }
 
-        void OnDestroy()
-        {
-            if (session == null) return;
-        }
     }
 }
