@@ -93,8 +93,8 @@ namespace EnglishStrike.Editor
                 material = new Material(shader) { name = name };
                 AssetDatabase.CreateAsset(material, path);
             }
-            material.color = colour;
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", colour);
+            else if (material.HasProperty("_Color")) material.SetColor("_Color", colour);
             if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
             if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", smoothness);
             if (!string.IsNullOrEmpty(texture))
@@ -391,9 +391,9 @@ namespace EnglishStrike.Editor
         {
             const int rings = 3;
             int count = 4 * RoofSegmentsPerSide;
-            var vertices = new Vector3[(rings + 1) * count];
+            int frontCount = (rings + 1) * count;
+            var vertices = new Vector3[frontCount * 2];
             var uvs = new Vector2[vertices.Length];
-            var indices = new int[rings * count * 12];
             float[] distances = { inner * .42f, inner, outer, outer };
             float[] heights = { bottomY + 2.5f, bottomY + 1.0f, bottomY, bottomY + .4f };
             for (int ring = 0; ring <= rings; ring++)
@@ -413,10 +413,13 @@ namespace EnglishStrike.Editor
                 float corner = Mathf.Pow(Mathf.Abs(t - .5f) * 2f, 6);
                 at.y = heights[ring] + (ring == rings ? 1.6f * corner : 0);
                 int ix = ring * count + k;
-                vertices[ix] = at;
-                uvs[ix] = new Vector2(k / (float)count * 6, ring * 1.1f);
+                vertices[ix] = vertices[ix + frontCount] = at;
+                uvs[ix] = uvs[ix + frontCount] = new Vector2(k / (float)count * 6, ring * 1.1f);
             }
-            // Double-sided: viewed from a low street camera, underside must not disappear.
+            // Dedicated backface vertices avoid zero/undefined normals caused by
+            // sharing vertices between opposite-facing triangles.
+            var top = new int[rings * count * 6];
+            var bottom = new int[top.Length];
             int offset = 0;
             for (int ring = 0; ring < rings; ring++)
             for (int k = 0; k < count; k++)
@@ -424,25 +427,34 @@ namespace EnglishStrike.Editor
                 int next = (k + 1) % count;
                 int a = ring * count + k, b = ring * count + next;
                 int c = (ring + 1) * count + k, d = (ring + 1) * count + next;
-                indices[offset++] = a; indices[offset++] = c; indices[offset++] = b;
-                indices[offset++] = b; indices[offset++] = c; indices[offset++] = d;
-                indices[offset++] = b; indices[offset++] = c; indices[offset++] = a;
-                indices[offset++] = d; indices[offset++] = c; indices[offset++] = b;
+                top[offset] = a; top[offset + 1] = c; top[offset + 2] = b;
+                top[offset + 3] = b; top[offset + 4] = c; top[offset + 5] = d;
+                bottom[offset] = b + frontCount; bottom[offset + 1] = c + frontCount; bottom[offset + 2] = a + frontCount;
+                bottom[offset + 3] = d + frontCount; bottom[offset + 4] = c + frontCount; bottom[offset + 5] = b + frontCount;
+                offset += 6;
             }
             var mesh = new Mesh { name = name };
             mesh.vertices = vertices;
             mesh.uv = uvs;
-            mesh.triangles = indices;
+            mesh.subMeshCount = 2;
+            mesh.SetTriangles(top, 0);
+            mesh.SetTriangles(bottom, 1);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             var meshPath = MaterialDirectory + "/" + name + "_" + (outer * 100).ToString("F0") + ".asset";
             var old = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
-            if (old) AssetDatabase.DeleteAsset(meshPath);
-            AssetDatabase.CreateAsset(mesh, meshPath);
+            if (old)
+            {
+                EditorUtility.CopySerialized(mesh, old);
+                UnityEngine.Object.DestroyImmediate(mesh);
+                mesh = old;
+                EditorUtility.SetDirty(mesh);
+            }
+            else AssetDatabase.CreateAsset(mesh, meshPath);
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(parent, false);
             go.GetComponent<MeshFilter>().sharedMesh = mesh;
-            go.GetComponent<MeshRenderer>().sharedMaterials = new[] { roofMat };
+            go.GetComponent<MeshRenderer>().sharedMaterials = new[] { roofMat, underside };
         }
     }
 }
