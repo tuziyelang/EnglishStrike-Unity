@@ -37,6 +37,8 @@ namespace EnglishStrike
         Texture2D circleTex;
         Sprite circleSprite;
         ButtonLayoutEditor layoutEditor;
+        FrontEndScreens frontEnd;
+        public FrontEndScreens FrontEnd => frontEnd;
 
         void Awake()
         {
@@ -87,6 +89,8 @@ namespace EnglishStrike
             Label("PauseIcon", pauseBtn, Vector2.zero, Vector2.one, 26, TextAnchor.MiddleCenter).text = "II";
 
             BuildPauseMenu();
+            frontEnd = gameObject.AddComponent<FrontEndScreens>();
+            frontEnd.Initialize(safe, this, session, font);
             layoutEditor = gameObject.AddComponent<ButtonLayoutEditor>();
             layoutEditor.Initialize(safe, menu, session, font);
             RefreshSafeArea();
@@ -143,6 +147,7 @@ namespace EnglishStrike
                 "Listen to Toby, move, aim and shoot the robot with the matching English answer.\nWrong answer? Listen to the correction and try the same question again.";
             Button("CONTINUE / RETRY", menu, .09f, .56f, .39f, .66f, () => session.Continue());
             Button("NEW TRAINING RUN", menu, .43f, .56f, .76f, .66f, () => session.NewRun());
+            Button("HOME", menu, .79f, .56f, .95f, .66f, ShowCover);
             Slider("LOOK SENSITIVITY", .04f, .35f, .13f, .46f, value => session.Data.settings.sensitivity = value);
             Slider("EFFECTS VOLUME", 0, 1, .75f, .38f, value => session.Data.settings.effectsVolume = value);
             Slider("VOICE VOLUME", 0, 1, .85f, .30f, value => session.Data.settings.voiceVolume = value);
@@ -339,8 +344,36 @@ namespace EnglishStrike
             listeningCard.ShowQuestion(english, chinese, model?.RoundIndex ?? 0, model?.RoundCount ?? 0, hints, onReplay, onHints);
         }
         public void HideRadio() { if (listeningCard) listeningCard.Hide(); }
-        public void ShowMenu(string title) { if (layoutEditor) layoutEditor.CancelEditing(); if (menuTitle) menuTitle.text = title; if (menu) menu.gameObject.SetActive(true); }
-        public void HideMenu() { if (layoutEditor) layoutEditor.CancelEditing(); menu.gameObject.SetActive(false); session.Save(); }
+        public void ShowCover()
+        {
+            if (layoutEditor) layoutEditor.CancelEditing();
+            if (menu) menu.gameObject.SetActive(false);
+            if (frontEnd) frontEnd.ShowCover();
+        }
+        public void ShowMenu(string title)
+        {
+            if (layoutEditor) layoutEditor.CancelEditing();
+            if (frontEnd) frontEnd.Hide();
+            if (menuTitle) menuTitle.text = title;
+            if (title == "LISTENING TRAINING COMPLETE" && frontEnd)
+            {
+                if (menu) menu.gameObject.SetActive(false);
+                frontEnd.ShowResults();
+            }
+            else if (title == "SUIT OFFLINE / RETRY CHECKPOINT" && frontEnd)
+            {
+                if (menu) menu.gameObject.SetActive(false);
+                frontEnd.ShowDefeat();
+            }
+            else if (menu) menu.gameObject.SetActive(true);
+        }
+        public void HideMenu()
+        {
+            if (layoutEditor) layoutEditor.CancelEditing();
+            if (menu) menu.gameObject.SetActive(false);
+            if (frontEnd) frontEnd.Hide();
+            session.Save();
+        }
         void OnDestroy()
         {
             if (playerHealth) playerHealth.Damaged -= OnPlayerDamaged;
