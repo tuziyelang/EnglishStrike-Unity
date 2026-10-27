@@ -354,6 +354,81 @@ namespace EnglishStrike.Tests
                 Assert.That(hud.transform.Find("SafeArea/" + path).GetComponent<Image>().raycastTarget, Is.False, path);
         }
 
+        [UnityTest] public IEnumerator AnswerFeedbackIsDecorativeAndDoesNotAlterLearningState()
+        {
+            var session = GameSession.Current;
+            var hud = session.hud;
+            var view = hud.transform.Find("SafeArea/AnswerFeedback");
+            Assert.That(view, Is.Not.Null);
+            var group = view.GetComponent<CanvasGroup>();
+            Assert.That(group, Is.Not.Null);
+            Assert.That(group.blocksRaycasts, Is.False);
+            Assert.That(group.interactable, Is.False);
+            Assert.That(view.GetComponent<Image>().raycastTarget, Is.False);
+            int xpBefore = session.Data.experience;
+            int completedBefore = session.Data.listening.completedQuestions.Count;
+
+            hud.ShowAnswerFeedback(true, "Good morning!");
+            Assert.That(group.alpha, Is.EqualTo(1));
+            Assert.That(view.Find("FeedbackTitle").GetComponent<Text>().text, Does.Contain("CORRECT"));
+            hud.ShowAnswerFeedback(false, "Listen again");
+            Assert.That(view.Find("FeedbackTitle").GetComponent<Text>().text, Is.EqualTo("TRY AGAIN"));
+            Assert.That(session.Data.experience, Is.EqualTo(xpBefore));
+            Assert.That(session.Data.listening.completedQuestions.Count, Is.EqualTo(completedBefore));
+            yield return new WaitForSecondsRealtime(2.15f);
+            Assert.That(group.alpha, Is.LessThan(.03f), "Feedback must disappear on unscaled time, even while paused.");
+        }
+
+        [UnityTest] public IEnumerator FrontEndShowsCoverHomeAndMissionWithoutMutatingRun()
+        {
+            var session = GameSession.Current;
+            int xp = session.Data.experience;
+            int completed = session.Data.listening.completedQuestions.Count;
+            session.TogglePause();
+            Assert.That(session.Paused, Is.True);
+            session.hud.ShowCover();
+            var flow = session.hud.FrontEnd;
+            var panel = session.hud.transform.Find("SafeArea/FrontEndScreens");
+            Assert.That(flow.Visible, Is.True);
+            Assert.That(flow.CurrentScreen, Is.EqualTo("Cover"));
+            Assert.That(panel.GetComponent<Image>().raycastTarget, Is.True);
+            Assert.That(session.hud.transform.Find("SafeArea/PauseMenu").gameObject.activeSelf, Is.False);
+            panel.Find("Cover/Enter").GetComponent<Button>().onClick.Invoke();
+            Assert.That(flow.CurrentScreen, Is.EqualTo("Home"));
+            Assert.That(panel.Find("Home/PlayerStats/PlayerProgress").GetComponent<Text>().text,
+                Does.Contain("TOTAL XP"));
+            panel.Find("Home/Brief").GetComponent<Button>().onClick.Invoke();
+            Assert.That(flow.CurrentScreen, Is.EqualTo("MissionBrief"));
+            Assert.That(panel.Find("MissionBrief/MissionCard/BriefInfo").GetComponent<Text>().text,
+                Does.Contain("CORRECT SHOT"));
+            Assert.That(session.Data.experience, Is.EqualTo(xp));
+            Assert.That(session.Data.listening.completedQuestions.Count, Is.EqualTo(completed));
+            panel.Find("MissionBrief/Resume").GetComponent<Button>().onClick.Invoke();
+            Assert.That(session.Paused, Is.False);
+            Assert.That(flow.Visible, Is.False);
+            yield return null;
+        }
+
+        [UnityTest] public IEnumerator FrontEndResultsDefeatAndSettingsUseExistingMenuState()
+        {
+            var session = GameSession.Current;
+            session.TogglePause();
+            var panel = session.hud.transform.Find("SafeArea/FrontEndScreens");
+            session.hud.ShowMenu("LISTENING TRAINING COMPLETE");
+            Assert.That(session.hud.FrontEnd.CurrentScreen, Is.EqualTo("TrainingResults"));
+            Assert.That(panel.Find("TrainingResults/ResultCard/ResultStats").GetComponent<Text>().text,
+                Does.Contain("CORRECT ANSWERS"));
+            session.hud.ShowMenu("SUIT OFFLINE / RETRY CHECKPOINT");
+            Assert.That(session.hud.FrontEnd.CurrentScreen, Is.EqualTo("Defeat"));
+            session.hud.FrontEnd.ShowHome();
+            panel.Find("Home/Settings").GetComponent<Button>().onClick.Invoke();
+            Assert.That(session.hud.FrontEnd.Visible, Is.False);
+            Assert.That(session.hud.transform.Find("SafeArea/PauseMenu").gameObject.activeSelf, Is.True);
+            Assert.That(session.Paused, Is.True);
+            session.Continue();
+            yield return null;
+        }
+
         [UnityTest] public IEnumerator FourPointersMoveLookFireAimWithoutStealingEachOther()
         {
             var hud = GameSession.Current.hud; var input = GameSession.Current.input;

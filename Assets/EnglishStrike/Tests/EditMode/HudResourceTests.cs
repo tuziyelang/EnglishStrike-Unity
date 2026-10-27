@@ -24,6 +24,48 @@ namespace EnglishStrike.Tests
             Assert.That(script.GetClass().Assembly.GetName().Name, Is.EqualTo("EnglishStrike.Runtime"));
         }
 
+        [Test] public void TacticalPaletteKeepsUiTextVisibleAboveOpaquePanels()
+        {
+            Assert.That(UI.TacticalPalette.Cyan.a, Is.EqualTo(1).Within(.001f));
+            Assert.That(UI.TacticalPalette.Text.grayscale - UI.TacticalPalette.Night.grayscale,
+                Is.GreaterThan(.5f), "HUD text must contrast with its panel");
+        }
+
+        [Test] public void TacticalButtonStylesKeepExistingClickComponent()
+        {
+            var owner = new GameObject("TacticalButtonStyleTest", typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.Button));
+            try
+            {
+                var button = owner.GetComponent<UnityEngine.UI.Button>();
+                var original = button;
+                UI.TacticalPalette.StyleButton(button, Color.white);
+                Assert.That(button, Is.SameAs(original));
+                Assert.That(button.transition, Is.EqualTo(UnityEngine.UI.Selectable.Transition.ColorTint));
+                Assert.That(button.colors.pressedColor, Is.Not.EqualTo(button.colors.normalColor));
+            }
+            finally { Object.DestroyImmediate(owner); }
+        }
+
+        [TestCase(true, false, false, true)]
+        [TestCase(true, true, false, false)]
+        [TestCase(true, false, true, false)]
+        [TestCase(false, false, false, false)]
+        public void TitleBootGateOnlyOpensOnFreshAndroidLaunch(bool mobile, bool completed,
+            bool freshRunAlreadySelected, bool expected)
+        {
+            Assert.That(GameSession.ShouldShowCoverOnBoot(mobile, completed, freshRunAlreadySelected),
+                Is.EqualTo(expected));
+        }
+
+        [Test] public void FrontEndRuntimeAssetHasStableMetaGuid()
+        {
+            const string path = "Assets/EnglishStrike/Runtime/UI/FrontEndScreens.cs";
+            Assert.That(AssetDatabase.AssetPathToGUID(path), Is.EqualTo("7e901bc71bdf4a36982046f9f022e35a"));
+            var script = AssetDatabase.LoadAssetAtPath<MonoScript>(path);
+            Assert.That(script, Is.Not.Null);
+            Assert.That(script.GetClass(), Is.EqualTo(typeof(UI.FrontEndScreens)));
+        }
+
         [Test] public void CloudPreExportRejectsMissingOrUnimportedListeningAssets()
         {
             // The same asset gate that UBA calls; no cloud build or player export.
