@@ -46,6 +46,26 @@ namespace EnglishStrike.Tests
             finally { Object.DestroyImmediate(owner); }
         }
 
+        [TestCase(true, false, false, true)]
+        [TestCase(true, true, false, false)]
+        [TestCase(true, false, true, false)]
+        [TestCase(false, false, false, false)]
+        public void TitleBootGateOnlyOpensOnFreshAndroidLaunch(bool mobile, bool completed,
+            bool freshRunAlreadySelected, bool expected)
+        {
+            Assert.That(GameSession.ShouldShowCoverOnBoot(mobile, completed, freshRunAlreadySelected),
+                Is.EqualTo(expected));
+        }
+
+        [Test] public void FrontEndRuntimeAssetHasStableMetaGuid()
+        {
+            const string path = "Assets/EnglishStrike/Runtime/UI/FrontEndScreens.cs";
+            Assert.That(AssetDatabase.AssetPathToGUID(path), Is.EqualTo("7e901bc71bdf4a36982046f9f022e35a"));
+            var script = AssetDatabase.LoadAssetAtPath<MonoScript>(path);
+            Assert.That(script, Is.Not.Null);
+            Assert.That(script.GetClass(), Is.EqualTo(typeof(UI.FrontEndScreens)));
+        }
+
         [Test] public void CloudPreExportRejectsMissingOrUnimportedListeningAssets()
         {
             // The same asset gate that UBA calls; no cloud build or player export.
