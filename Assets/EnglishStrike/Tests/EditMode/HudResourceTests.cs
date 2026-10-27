@@ -24,6 +24,12 @@ namespace EnglishStrike.Tests
             Assert.That(script.GetClass().Assembly.GetName().Name, Is.EqualTo("EnglishStrike.Runtime"));
         }
 
+        [Test] public void CloudPreExportRejectsMissingOrUnimportedListeningAssets()
+        {
+            // The same asset gate that UBA calls; no cloud build or player export.
+            Assert.DoesNotThrow(EnglishStrike.Editor.CloudBuildPrepare.ValidateListeningAssets);
+        }
+
         [Test] public void ListeningDeckStillResolvesEveryRealVoiceClip()
         {
             var deck = JsonUtility.FromJson<ListeningDeck>(Resources.Load<TextAsset>("listening-rounds").text);
