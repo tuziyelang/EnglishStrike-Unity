@@ -127,6 +127,8 @@ namespace EnglishStrike
             session.Save();
             if (result == ListeningCombatModel.HitResult.Wrong)
             {
+                // Presentation only: this never advances the question or awards XP.
+                session.hud.ShowAnswerFeedback(false, "Listen again and shoot the matching robot.");
                 feedback = "Try again: " + session.dialogue.GetPhrase(Model.CurrentRound.voicePhraseId).english;
                 Replay();
             }
@@ -134,6 +136,7 @@ namespace EnglishStrike
             {
                 target.SetSolved(true);
                 session.weapon.Ammo.AddReserve(24);
+                session.hud.ShowAnswerFeedback(true, session.dialogue.GetPhrase(target.AnswerId).english);
                 feedback = "Correct! " + session.dialogue.GetPhrase(target.AnswerId).english + "  +25 XP";
                 sequence = StartCoroutine(CorrectFeedback(target.AnswerId));
             }
