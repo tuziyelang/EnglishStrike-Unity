@@ -21,22 +21,31 @@ namespace EnglishStrike.Editor
         [MenuItem("English Strike/1. Generate Milestone A Scene")]
         public static void Generate() => GenerateScene(NewSceneMode.Single);
 
-        // Preserve the Test Runner bootstrap scene and its controller.
+        // Preserve Test Runner's existing bootstrap scene, even if scene generation throws
+        // before SaveScene assigns a path to the newly opened additive scene.
         public static void GenerateForTests()
         {
-            var previous = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
-            UnityEngine.SceneManagement.Scene generated = default;
+            var manager = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            var originalScenes = new System.Collections.Generic.HashSet<UnityEngine.SceneManagement.Scene>();
+            for (int i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++)
+                originalScenes.Add(UnityEngine.SceneManagement.SceneManager.GetSceneAt(i));
             try
             {
                 GenerateScene(NewSceneMode.Additive);
-                generated = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
             }
             finally
             {
-                if (previous.IsValid() && previous.isLoaded)
-                    UnityEngine.SceneManagement.SceneManager.SetActiveScene(previous);
-                if (generated.IsValid() && generated.isLoaded && generated.path == ScenePath)
-                    EditorSceneManager.CloseScene(generated, true);
+                if (manager.IsValid() && manager.isLoaded)
+                    UnityEngine.SceneManagement.SceneManager.SetActiveScene(manager);
+
+                // A failed GenerateScene can leave an *unsaved* additive scene with no
+                // ScenePath; closing by path would miss it and lose the runner controller.
+                for (int i = UnityEngine.SceneManagement.SceneManager.sceneCount - 1; i >= 0; i--)
+                {
+                    var scene = UnityEngine.SceneManagement.SceneManager.GetSceneAt(i);
+                    if (!originalScenes.Contains(scene) && scene.IsValid() && scene.isLoaded)
+                        EditorSceneManager.CloseScene(scene, true);
+                }
             }
         }
 
