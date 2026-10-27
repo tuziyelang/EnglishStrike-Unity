@@ -168,6 +168,7 @@ namespace EnglishStrike.Editor
             var collider = go.GetComponent<Collider>();
             if (collider) UnityEngine.Object.DestroyImmediate(collider);
             go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            go.isStatic = true; // Eligible for static material batching in a player build.
             return go;
         }
 
@@ -181,6 +182,7 @@ namespace EnglishStrike.Editor
             var collider = go.GetComponent<Collider>();
             if (collider) UnityEngine.Object.DestroyImmediate(collider);
             go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            go.isStatic = true; // Eligible for static material batching in a player build.
             return go;
         }
 
@@ -427,10 +429,10 @@ namespace EnglishStrike.Editor
                 int next = (k + 1) % count;
                 int a = ring * count + k, b = ring * count + next;
                 int c = (ring + 1) * count + k, d = (ring + 1) * count + next;
-                top[offset] = a; top[offset + 1] = c; top[offset + 2] = b;
-                top[offset + 3] = b; top[offset + 4] = c; top[offset + 5] = d;
+                top[offset] = a; top[offset + 1] = b; top[offset + 2] = c;
+                top[offset + 3] = b; top[offset + 4] = d; top[offset + 5] = c;
                 bottom[offset] = b + frontCount; bottom[offset + 1] = c + frontCount; bottom[offset + 2] = a + frontCount;
-                bottom[offset + 3] = d + frontCount; bottom[offset + 4] = c + frontCount; bottom[offset + 5] = b + frontCount;
+                bottom[offset + 3] = c + frontCount; bottom[offset + 4] = d + frontCount; bottom[offset + 5] = b + frontCount;
                 offset += 6;
             }
             var mesh = new Mesh { name = name };
@@ -455,6 +457,7 @@ namespace EnglishStrike.Editor
             go.transform.SetParent(parent, false);
             go.GetComponent<MeshFilter>().sharedMesh = mesh;
             go.GetComponent<MeshRenderer>().sharedMaterials = new[] { roofMat, underside };
+            go.isStatic = true;
         }
     }
 }
