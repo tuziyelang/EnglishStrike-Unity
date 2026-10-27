@@ -26,17 +26,17 @@
 
 | 序号 | 画面 | 具体可见元素及状态 | 现有代码入口 / 设计实施落点 | 阶段 |
 | --- | --- | --- | --- | --- |
-| UI-01 | 封面 | English Strike 中英标题、武汉任务背景、开始/继续 | 新入口视图，避免更改场景构建器主战斗逻辑 | 独立HTML视觉稿 |
-| UI-02 | 主菜单 | 训练继续/新任务、真实累计 XP、本次题目进度与存档异常提示 | `GameSession`、`SaveData` 只读数据绑定；需明确新用户无存档态 | 独立HTML视觉稿 |
-| UI-03 | 任务简报 | Unit 1、五题规则、错答重播说明、任务启动 | `ListeningCombatModel` 数据；不得擅自重置已有进度 | 独立HTML视觉稿 |
+| UI-01 | 封面 | English Strike 标题、城市轮廓占位背景、进入/继续 | `FrontEndScreens.ShowCover()`；安卓新启动时由 `GameSession.Start` 展示 | 已提交Unity运行时页面，背景仍为非武汉实景占位；待Unity验证 |
+| UI-02 | 主菜单 | 继续任务、进入任务简报、设置、XP、完成题数、最高连击及存档警告 | `FrontEndScreens.ShowHome()` 从真实 `SaveData` 只读刷新；点击按钮连接原会话流程 | 已提交Unity运行时页面；待Unity验证 |
+| UI-03 | 任务简报 | Unit 1、实际题数、射击规则、每题奖励、继续/重新训练 | `FrontEndScreens.ShowBriefing()` 读取当前题库，`GameSession.Continue/NewRun` | 已提交Unity运行时页面；待Unity验证 |
 | UI-04 | 战斗HUD | 生命、XP、连击、弹药、准星、任务进度、多点触控按键 | `GameHud` + `CombatHud` + `TouchControls`；保留原节点路径及触控事件 | 已提交Unity运行时代码视觉换皮，尚未执行Unity测试 |
 | UI-05 | 听音通讯卡 | Toby、提示音状态、题号、重播、提示，遮挡最小化 | `GameHud.BuildRadioPanel` + `ListeningCardUI`；仍只有重播、提示两个按钮 | 已提交Unity运行时代码视觉换皮，尚未执行Unity测试 |
 | UI-06 | 暂停设置 | 灵敏度、效果/语音音量、画质/帧率、继续、重新训练 | `GameHud.BuildPauseMenu`、`GameSession.SetPause` | 独立HTML视觉稿 + 既有Unity逻辑 |
 | UI-07 | 按键布局 | 选中高亮、移动/缩放/透明度、重置/保存 | `ButtonLayoutEditor`、`ButtonLayout`；需要尺寸与安全区预览 | 独立HTML视觉稿 + 既有Unity逻辑 |
 | UI-08 | 正确反馈 | CORRECT、+25 XP、短暂淡出 | `ListeningCombatDirector.HandleTargetHit` 的物理正确命中回调驱动 `GameHud.ShowAnswerFeedback`，无新XP逻辑 | 已提交Unity运行时代码，尚未执行Unity测试 |
 | UI-09 | 错误反馈 | TRY AGAIN、同题重播、不额外扣血 | `ListeningCombatDirector.HandleTargetHit` 的物理错误命中回调驱动 `GameHud.ShowAnswerFeedback`，无推进逻辑 | 已提交Unity运行时代码，尚未执行Unity测试 |
-| UI-10 | 失败画面 | 中断提示、重试、返回主页、保留学习记录 | `GameSession.Respawn` 与暂停路径，需检查保存和重生语义 | 独立HTML视觉稿 |
-| UI-11 | 训练结算 | 5/5完成、XP、连击、本次成绩与下一轮 | `GameSession.FinishListening`、`listening.Complete`；奖励只能由原状态机计发 | 独立HTML视觉稿 |
+| UI-10 | 失败画面 | Suit Offline、重试与主菜单；保留答题记录说明 | `GameHud.ShowMenu` 将 `SUIT OFFLINE` 路由到 `FrontEndScreens.ShowDefeat`，按钮调用 `GameSession.Respawn` | 已提交Unity运行时页面；待Unity验证 |
+| UI-11 | 训练结算 | 实际完成题数、总XP、最高连击与再次训练 | `GameSession.FinishListening` 路由到 `FrontEndScreens.ShowResults`，仅展示真实存档值 | 已提交Unity运行时页面；待Unity验证 |
 | UI-12 | 加载切换 | 加载进度与学习提示、失败/重试态 | 未来独立场景/资源加载 UI，不得用虚拟进度伪装真实打包完成 | 独立HTML视觉稿 |
 
 状态中的「独立HTML视觉稿」仅说明当前对话有可切换UI设计示意，**不是已写入Unity的完整页面**。
@@ -91,3 +91,15 @@
 本轮仅为**已提交实现、待Unity实测**。旧有 HUD PlayMode 测试依赖 `SafeArea/HudBar/Health`、`SafeArea/HudBar/HealthTrack/HealthFill`、`SafeArea/AmmoPanel/Ammo` 等层级，因此保留这些路径。贴图/字体在真实安卓中的表现、最终文字自适应与色彩对比尚未现场验收。
 
 下一批UI实际接入目标：主菜单/任务简报/加载与结算四屏，均需先解决现有单场景启动/旧存档兼容问题；此批不擅自改变训练开始行为。
+
+## 八、2026-10-27 次批UI界面源代码接入
+
+本轮又新增 **5 个 Unity UGUI 页面**，与第一批累计9个界面已具备 Unity运行时代码；但不等于实机视觉通过：
+
+- `Assets/EnglishStrike/Runtime/UI/FrontEndScreens.cs` + `.meta`：封面（Cover）、主页（Home）、任务简报（MissionBrief）、训练结果（TrainingResults）、失败（Defeat）五屏，采用复用 `TacticalPalette` 的深蓝/青色战术按钮及轻量程序化城市剪影 **占位背景**。这是设计结构，不是截图里那种写真场景。
+- `Assets/EnglishStrike/Runtime/GameHud.cs`：暂停页加入 HOME 按钮；全部新页面挂载同一个安全区 Canvas；训练完成与玩家死亡时，将旧通用菜单正确路由到独立成功/失败界面。每个新页使用完整遮罩防止射击控件被误触。
+- `Assets/EnglishStrike/Runtime/GameSession.cs`：在 **Android新启动且未完成任务** 时展示封面，暂停输入；用户明确继续后运行原流程。`NewRun` 重载场景时单次跳过封面，避免点击新训练后再返回标题。Unity Editor 为保持旧 PlayMode 用例，仍直接开局。
+- `Assets/EnglishStrike/Tests/EditMode/HudResourceTests.cs`：新增 Android 标题启动判断和 MonoScript GUID 的测试。
+- `Assets/EnglishStrike/Tests/PlayMode/CombatIntegrationTests.cs`：新增封面→主页→任务简报→回游戏，以及成功/失败→设置的页面切换、触控阻断、学习数据不被页面按钮改变的验证定义。
+
+**明确未完成：** UI-12 真实异步资源加载页面、中文字体确认、真实武汉场景背景与黄鹤楼模型导入、3D人物与机器人替换、Android性能与界面实际测试。由于当前统一测试工作尚未开始，上述所有新页面均为「源码已提交，待Unity测试」，不得改写为实机已完成。
