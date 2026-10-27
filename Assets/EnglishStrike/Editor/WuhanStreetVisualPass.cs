@@ -54,6 +54,7 @@ namespace EnglishStrike.Editor
             BuildBackdropCity(root.transform);
             BuildHillAndTrees(root.transform);
             BuildTower(root.transform);
+            BuildCombatModelAccents();
 
             if (playerCamera && playerCamera.farClipPlane < 190f)
                 playerCamera.farClipPlane = 190f;
@@ -327,6 +328,105 @@ namespace EnglishStrike.Editor
                     Cube("LampHead", tree, new Vector3(-side * 2f, 5.83f, .8f),
                         new Vector3(.34f, .13f, .28f), light);
                 }
+            }
+        }
+
+        static GameObject MovingDetail(string name, Transform root, Vector3 pos,
+            Vector3 size, Material material, int layer)
+        {
+            var go = Cube(name, root, pos, size, material);
+            go.isStatic = false;
+            go.layer = layer;
+            return go;
+        }
+
+        static void BuildCombatModelAccents()
+        {
+            // Non-collidable visual children only. These do not move the old
+            // functional models or their hit-boxes, muzzle, answer tags or sockets.
+            var robotSignal = Mat("Robot_Visor_Red", new Color(.77f, .12f, .09f), .16f, .55f, null);
+            if (robotSignal.HasProperty("_EmissionColor"))
+            {
+                robotSignal.EnableKeyword("_EMISSION");
+                robotSignal.SetColor("_EmissionColor", new Color(.72f, .02f, .008f));
+            }
+            var robots = UnityEngine.Object.FindObjectsByType<EnglishStrike.EnemyBrain>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var robot in robots)
+            {
+                if (!robot || !robot.visual) continue;
+                var previous = robot.visual.Find("Wuhan_Robot_Armor_Detail");
+                if (previous) UnityEngine.Object.DestroyImmediate(previous.gameObject);
+                var detail = Group("Wuhan_Robot_Armor_Detail", robot.visual, Vector3.zero);
+                detail.gameObject.layer = 10;
+                if (robot.kind == EnglishStrike.EnemyBrain.Kind.Sentry)
+                {
+                    MovingDetail("Chest_Ceramic_Plate", detail, new Vector3(0, 1.52f, .26f),
+                        new Vector3(.53f, .33f, .13f), darkMetal, 10);
+                    MovingDetail("Chest_Signal", detail, new Vector3(0, 1.54f, .335f),
+                        new Vector3(.17f, .07f, .024f), robotSignal, 10);
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        MovingDetail("Shoulder_Guard_" + side, detail,
+                            new Vector3(side * .43f, 1.71f, .065f),
+                            new Vector3(.3f, .23f, .4f), stoneDark, 10);
+                        MovingDetail("Forearm_Shell_" + side, detail,
+                            new Vector3(side * .43f, 1.37f, .12f),
+                            new Vector3(.18f, .43f, .14f), darkMetal, 10);
+                        MovingDetail("Shin_Guard_" + side, detail,
+                            new Vector3(side * .18f, .4f, .12f),
+                            new Vector3(.19f, .38f, .095f), darkMetal, 10);
+                        MovingDetail("Knee_Glow_" + side, detail,
+                            new Vector3(side * .18f, .7f, .135f),
+                            new Vector3(.13f, .055f, .025f), robotSignal, 10);
+                    }
+                    MovingDetail("Face_Visor", detail, new Vector3(0, 2.015f, .19f),
+                        new Vector3(.29f, .08f, .06f), robotSignal, 10);
+                }
+                else
+                {
+                    MovingDetail("Drone_Armor_Back", detail,
+                        new Vector3(0, 2.055f, -.10f),
+                        new Vector3(.45f, .1f, .52f), darkMetal, 10);
+                    MovingDetail("Drone_Sensor_Eye", detail,
+                        new Vector3(0, 1.93f, .41f),
+                        new Vector3(.25f, .105f, .055f), robotSignal, 10);
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        MovingDetail("Drone_Winglet_" + side, detail,
+                            new Vector3(side * .42f, 1.93f, 0),
+                            new Vector3(.33f, .085f, .53f), stoneDark, 10);
+                    }
+                }
+            }
+
+            var weapons = UnityEngine.Object.FindObjectsByType<EnglishStrike.Weapon>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var weapon in weapons)
+            {
+                if (!weapon || !weapon.model) continue;
+                var previous = weapon.model.Find("Wuhan_XR24_Visual_Detail");
+                if (previous) UnityEngine.Object.DestroyImmediate(previous.gameObject);
+                var detail = Group("Wuhan_XR24_Visual_Detail", weapon.model, Vector3.zero);
+                detail.gameObject.layer = 9;
+                MovingDetail("Receiver_SidePlate_R", detail,
+                    new Vector3(.066f, .005f, .00f), new Vector3(.022f, .13f, .36f), darkMetal, 9);
+                MovingDetail("Receiver_SidePlate_L", detail,
+                    new Vector3(-.066f, .005f, .00f), new Vector3(.022f, .13f, .36f), darkMetal, 9);
+                MovingDetail("TopRail", detail,
+                    new Vector3(0, .105f, .08f), new Vector3(.084f, .025f, .32f), stoneDark, 9);
+                MovingDetail("HoloSight_Base", detail,
+                    new Vector3(0, .144f, -.04f), new Vector3(.08f, .07f, .09f), darkMetal, 9);
+                MovingDetail("HoloSight_Frame_Left", detail,
+                    new Vector3(-.047f, .195f, -.03f), new Vector3(.015f, .09f, .018f), darkMetal, 9);
+                MovingDetail("HoloSight_Frame_Right", detail,
+                    new Vector3(.047f, .195f, -.03f), new Vector3(.015f, .09f, .018f), darkMetal, 9);
+                MovingDetail("HoloSight_Reticle", detail,
+                    new Vector3(0, .200f, -.028f), new Vector3(.012f, .012f, .006f), gold, 9);
+                MovingDetail("Magazine_Accent", detail,
+                    new Vector3(0, -.13f, .106f), new Vector3(.055f, .108f, .018f), darkMetal, 9);
+                MovingDetail("VentSlots", detail,
+                    new Vector3(.063f, -.014f, .27f), new Vector3(.025f, .054f, .13f), trim, 9);
             }
         }
 
