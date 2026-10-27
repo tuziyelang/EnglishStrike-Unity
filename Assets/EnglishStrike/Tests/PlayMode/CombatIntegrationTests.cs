@@ -354,6 +354,31 @@ namespace EnglishStrike.Tests
                 Assert.That(hud.transform.Find("SafeArea/" + path).GetComponent<Image>().raycastTarget, Is.False, path);
         }
 
+        [UnityTest] public IEnumerator AnswerFeedbackIsDecorativeAndDoesNotAlterLearningState()
+        {
+            var session = GameSession.Current;
+            var hud = session.hud;
+            var view = hud.transform.Find("SafeArea/AnswerFeedback");
+            Assert.That(view, Is.Not.Null);
+            var group = view.GetComponent<CanvasGroup>();
+            Assert.That(group, Is.Not.Null);
+            Assert.That(group.blocksRaycasts, Is.False);
+            Assert.That(group.interactable, Is.False);
+            Assert.That(view.GetComponent<Image>().raycastTarget, Is.False);
+            int xpBefore = session.Data.experience;
+            int completedBefore = session.Data.listening.completedQuestions.Count;
+
+            hud.ShowAnswerFeedback(true, "Good morning!");
+            Assert.That(group.alpha, Is.EqualTo(1));
+            Assert.That(view.Find("FeedbackTitle").GetComponent<Text>().text, Does.Contain("CORRECT"));
+            hud.ShowAnswerFeedback(false, "Listen again");
+            Assert.That(view.Find("FeedbackTitle").GetComponent<Text>().text, Is.EqualTo("TRY AGAIN"));
+            Assert.That(session.Data.experience, Is.EqualTo(xpBefore));
+            Assert.That(session.Data.listening.completedQuestions.Count, Is.EqualTo(completedBefore));
+            yield return new WaitForSecondsRealtime(2.15f);
+            Assert.That(group.alpha, Is.LessThan(.03f), "Feedback must disappear on unscaled time, even while paused.");
+        }
+
         [UnityTest] public IEnumerator FourPointersMoveLookFireAimWithoutStealingEachOther()
         {
             var hud = GameSession.Current.hud; var input = GameSession.Current.input;
