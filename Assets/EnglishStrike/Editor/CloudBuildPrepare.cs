@@ -47,8 +47,9 @@ namespace EnglishStrike.Editor
             var labels = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var phrase in phrases.phrases)
             {
-                if (phrase == null || string.IsNullOrEmpty(phrase.id) || !byId.TryAdd(phrase.id, phrase))
+                if (phrase == null || string.IsNullOrEmpty(phrase.id) || byId.ContainsKey(phrase.id))
                     throw new BuildFailedException("Duplicate or missing phrase ID in learning content.");
+                byId.Add(phrase.id, phrase);
                 labels.Add(phrase.id, phrase.english);
             }
             try { deck.Validate(labels); }
