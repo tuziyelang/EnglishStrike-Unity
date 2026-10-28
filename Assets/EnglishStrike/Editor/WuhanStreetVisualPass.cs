@@ -50,7 +50,12 @@ namespace EnglishStrike.Editor
             RestoreLegacyRendering();
             SetLegacyLightsVisible(true);
             var old = GameObject.Find(RootName);
-            if (old) UnityEngine.Object.DestroyImmediate(old);
+            if (old)
+            {
+                var previousEnvironment = old.GetComponent<EnglishStrike.WuhanVisualEnvironmentState>();
+                if (previousEnvironment) previousEnvironment.Restore();
+                UnityEngine.Object.DestroyImmediate(old);
+            }
 
             var root = new GameObject(RootName);
             BuildRoad(root.transform);
@@ -66,12 +71,12 @@ namespace EnglishStrike.Editor
             // Prefer the Git-tracked 51.4m A2 OBJ. On missing/incomplete import
             // keep the original five-tier generated landmark and its roof details.
             WuhanHuanghelouModelPass.Apply(root.transform);
-            CreateOutdoorSun(root.transform);
+            var sun = CreateOutdoorSun(root.transform);
+            var sky = CreateOutdoorSkyMaterial();
+            var outdoorState = root.AddComponent<EnglishStrike.WuhanVisualEnvironmentState>();
+            outdoorState.Apply(playerCamera, sky, sun);
             SuppressLegacyRendering();
             SetLegacyLightsVisible(false);
-
-            if (playerCamera && playerCamera.farClipPlane < 190f)
-                playerCamera.farClipPlane = 190f;
             Debug.Log("ES_WUHAN_VISUAL: collision-free street, hillside and landmark; legacy graybox mesh renderers hidden.");
         }
 
@@ -94,7 +99,12 @@ namespace EnglishStrike.Editor
             RestoreLegacyRendering();
             SetLegacyLightsVisible(true);
             var root = GameObject.Find(RootName);
-            if (root) UnityEngine.Object.DestroyImmediate(root);
+            if (root)
+            {
+                var environment = root.GetComponent<EnglishStrike.WuhanVisualEnvironmentState>();
+                if (environment) environment.Restore();
+                UnityEngine.Object.DestroyImmediate(root);
+            }
             foreach (var robot in UnityEngine.Object.FindObjectsByType<EnglishStrike.EnemyBrain>(
                 FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (robot && robot.visual)
@@ -151,7 +161,7 @@ namespace EnglishStrike.Editor
             return changed;
         }
 
-        static void CreateOutdoorSun(Transform root)
+        static Light CreateOutdoorSun(Transform root)
         {
             var sun = new GameObject("Wuhan_Outdoor_Afternoon_Sun", typeof(Light));
             sun.transform.SetParent(root, false);
@@ -161,6 +171,33 @@ namespace EnglishStrike.Editor
             light.intensity = 1.28f;
             light.color = new Color(1f, .88f, .73f);
             light.shadows = LightShadows.Soft;
+            return light;
+        }
+
+        static Material CreateOutdoorSkyMaterial()
+        {
+            string path = MaterialDirectory + "/Sky_WuhanAfternoon.mat";
+            var sky = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (sky) return sky;
+            var shader = Shader.Find("Skybox/Procedural");
+            if (!shader)
+            {
+                Debug.LogWarning("ES_WUHAN_SKY: procedural skybox shader unavailable; using outdoor camera clear color.");
+                return null;
+            }
+            sky = new Material(shader) { name = "Sky_WuhanAfternoon" };
+            if (sky.HasProperty("_SkyTint"))
+                sky.SetColor("_SkyTint", new Color(.49f, .66f, .79f));
+            if (sky.HasProperty("_GroundColor"))
+                sky.SetColor("_GroundColor", new Color(.38f, .47f, .52f));
+            if (sky.HasProperty("_AtmosphereThickness"))
+                sky.SetFloat("_AtmosphereThickness", 1.08f);
+            if (sky.HasProperty("_SunSize"))
+                sky.SetFloat("_SunSize", .023f);
+            if (sky.HasProperty("_Exposure"))
+                sky.SetFloat("_Exposure", 1.18f);
+            AssetDatabase.CreateAsset(sky, path);
+            return sky;
         }
 
         static void SuppressLegacyRendering() => SetLegacyVisualsVisible(false);
