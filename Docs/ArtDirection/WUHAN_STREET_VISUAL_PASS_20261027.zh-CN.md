@@ -179,3 +179,32 @@
 - 新增 `DroneAndXR24ModelImportTests.cs` + `.meta`；将未来Unity运行后的真实Mesh有效性、GUID以及无额外Collider列为明确验收项。
 - 枪械可见网格在 `Weapon.model` 下向后8厘米，**只影响模型显示**，枪口 `Weapon.muzzle`、枪口火焰挂点和弹道逻辑保持原状。
 - **不能替代Unity渲染**：这里的面朝向是OBJ原始面坐标的静态计算，未运行 Unity ModelImporter，也没有实机性能、实际材质、动画或射击演示结果。
+
+## 2026-10-28 第七轮：完整五层黄鹤楼A2 OBJ源文件入库
+
+本轮由“Unity Editor运行后才生成楼体”进一步推进到GitHub存储的可独立导入 `Wavefront OBJ + MTL` 完整五层建筑几何：
+
+### 原始文件与出处
+
+- `Assets/EnglishStrike/ArtSource/WuhanArchitecture/ES_Huanghelou_A2.obj`（Git Blob `ad4fc1f19a68bf1a612b6966dfdfd810ca184fbc`，2,299,116字节）+ `.obj.meta`。
+- `ES_Huanghelou_A2.mtl` + `.mtl.meta`：8组原型材质，分别用于石台基、红漆柱、深色木构、金色琉璃瓦、镀金饰件、玻璃、匾额基板和红灯笼。
+- **按公开官方数据约束**：武汉市政府黄鹤楼介绍：总高约51.4米、底层边宽30米、顶层边宽18米；湖北省外办资料：外观5层、72根承重柱、60处向上起翘的屋角。来源：`https://english.wuhan.gov.cn/travel/tourist4attractions4an4incomplete4list/202110/t20211026_1819226.shtml` 和 `https://webadmin.fohb.gov.cn/info/2024-06/20240615211000_5261.html`。
+- 原创非测绘性外观研究模型：五层逐级缩小的楼体、每层12处檐尖抬升、弯曲金瓦屋面、水平瓦脊、回廊栏杆、红色立柱、木造梁枋、窗格、石台基、入口台阶、屋顶宝顶、匾额基板及灯笼，建模单位为米，Y向上，正前方为Z负方向。**匾额尚没有已核实字形纹理**，不是完整旅游景点可漫游模型。
+- 源模型提交前的程序几何检查：`35,048`顶点、`17,524`三角面、`69`组模型对象，未生成NaN/无效数值或零面积三角形；世界边界约 X[-18.5,18.5]、Z[-19.15,18.5]、Y[0,51.4]。远端Git树再次确认OBJ Blob存在且大小一致。此处的几何检查发生在脚本生成与提交时，**未运行Unity ModelImporter**。
+- 外观尺寸借鉴官方文本，细节和每个屋角的形状仍由程序设计近似，**不声称是黄鹤楼测绘级/摄影测量级精模**；摄影衍生的9张PBR纹理仍来自原V7源资源，并非黄鹤楼现场真实瓦片纹理。
+
+### 接入、后备与性能
+
+- 新增 `Assets/EnglishStrike/Editor/WuhanHuanghelouModelPass.cs` + `.meta`，`WuhanStreetVisualPass.BuildVisuals` 在原有五层生成器及屋脊细节生成完毕后优先载入A2 OBJ，按源MTL名/对象名绑定现有 `WuhanLookDev` URP材质（瓦/木/红漆可继续使用此前摄影衍生PBR）。导入材质映射发生于场景生成时，未提前声称已显示成功。
+- 成功导入且合计超过10,000个实际三角面时，关闭旧黄鹤楼旧版 `MeshRenderer`，防止两套建筑重影/重复绘制；旧版模型保留在Hierarchy以备回退。
+- 缺文件、Unity导入无渲染器或三角面不足时会删除不完整导入实例并显示旧版塔楼；清除新几何的任何额外Collider，不改变场景NavMesh、射击目标、触控、游戏存档、黄鹤楼所处位置。
+- 导入建筑按静态场景对象标记，便于安卓后续批处理；但**没有测量实际DrawCall、内存、帧率**。OBJ自身约2.3MB，不是Android最终压缩包大小或显存占用。
+- 原视觉根节点 `WUHAN_STREET_ALPHA_VISUAL_PASS` 的一键移除仍可以删除整个新地标，并恢复旧灰盒；独立 `WuhanHuanghelouModelPass.Restore(tower)` 可以恢复旧塔楼的MeshRenderer。
+- 新增 `Assets/EnglishStrike/Tests/EditMode/HuanghelouA2ModelImportTests.cs` + `.meta`，待Unity运行时检查模型真实导入、至少16k三角面、51.4m高度、无Collider及回退功能；这些都是**待执行测试**。
+
+### 当前真实阻碍
+
+- GitHub内容API对本2.3MB源文件的正文检索没有返回文本，但Git Blob SHA和字节大小已通过远端树确认。程序生成时的结构检测与真实Unity导入需要区分，不将远端大小确认误当Unity编译通过。
+- 完整塔楼不等于已完成“武汉写真级”画质：离用户认可效果图仍缺真实摄影纹理、精雕窗花/瓦作、地形真实DEM和周边建筑的高度还原。当前以可以独立导入替换的**真实源网格**为阶段成果。
+- 没有使用Unity Editor、没有播放动画、没有触发Unity Cloud/付费构建；下一步仍需在用户允许后统一通过Unity和Android验证。
+
