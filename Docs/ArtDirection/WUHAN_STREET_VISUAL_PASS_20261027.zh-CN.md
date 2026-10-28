@@ -27,7 +27,7 @@
 
 - 若尚无 `Assets/EnglishStrike/Generated/CombatLab.unity`，在 Unity 6000.3.22f1 内通过菜单 `English Strike → 1. Generate Milestone A Scene`；正常场景生成会自动叠加武汉视觉层。
 - 若已有该场景，菜单 `English Strike → Art → Apply Wuhan Street + Huanghelou Visual Pass` 会将视觉层更新到当前源工程内的 CombatLab 场景，并保存（注意事先保存手头编辑内容）。
-- 视觉层根节点：`WUHAN_STREET_ALPHA_VISUAL_PASS`。完整可逆：只移除此节点，即可退回原训练灰盒；不会移除旧碰撞/机器人。
+- 视觉层根节点：`WUHAN_STREET_ALPHA_VISUAL_PASS`。**恢复旧画面必须用** `English Strike → Art → Remove Wuhan Visual Pass (Restore Graybox)`；它先恢复被隐藏的旧灰盒 MeshRenderer、旧灯光，再删除新增视觉根节点和机器人/武器的可见外观装饰。**只手动删根节点不能恢复原 Renderer 状态。** 完全保留旧碰撞/机器人/导航数据。
 - Cloud Build 的首次缺失场景生成路径可能会调用普通场景生成器并包含该视觉层；**本轮没有触发任何云构建或实际场景生成**。
 
 ## 当前技术界限与可验证项
@@ -53,3 +53,25 @@
 1. 基于已添加的机器人/枪械细节层，继续替换更高质量的实际3D模型和动画，保留碰撞与枪口绑定。
 2. 提升临街门头、交通元素、窗户材质与真实武汉色调，降低程序化重复感。
 3. 所有主要画面完成后，经用户同意再批量跑 Unity、EditMode/PlayMode 和安卓APK；禁止默默用掉付费额度。
+
+## 2026-10-28 第二次美术迭代（已提交代码，未实际生成场景）
+
+本次具体解决了上一版“灰盒训练馆仍露在武汉街区里”的问题，同时提高地形和地标的几何表现：
+
+- **旧灰盒遮挡修正**：`WuhanStreetVisualPass.SetLegacyVisualsVisible(false)` 只把原 `GRAYBOX_A_NotFinalArt` 下的地面、墙面、横梁等 `MeshRenderer.enabled` 关闭；训练用的掩体、箱体、桶继续显示；**Collider / NavMeshAgent / Health / EnglishTarget 无修改**。新增的 `RemoveVisuals()` / 编辑器恢复菜单可以把原渲染开关恢复。
+- **室外灯光**：旧 `KeyLight` / `CeilingLight` 临时 `enabled=false`；新街景根节点下增加一个暖色方向光 `Wuhan_Outdoor_Afternoon_Sun`。卸载视觉层时恢复老灯，不修改灯光资源，也不引入多个实时阴影太阳。
+- **蛇山远景**：新增 `WuhanStreetPolish.BuildHillMesh` 的连续曲面网格，替代9块远景山体盒子的可见 Renderer；网格用持久化 Mesh .asset，配合固定种子的圆形远景植被。
+- **树木**：将原方块树冠的 Renderer 隐藏，改为多团球形树冠，以减少盒子绿化感。树干与街灯保留。
+- **街道**：新增斑马线、路侧反光桩、花坛及绿化，全部是非碰撞外观层；不得视作可行走/过马路路线的物理完善。
+- **黄鹤楼檐下细节**：每一层增加合并网格的斗拱装饰和金色屋脊细节。斗拱 `BoxMeshBatch` 每层生成单个 Mesh，而非数十个独立 GameObject Renderer，便于后续安卓绘制调用优化。
+- **新增代码**：`Assets/EnglishStrike/Editor/WuhanStreetPolish.cs` + `.meta`；`Assets/EnglishStrike/Tests/EditMode/WuhanStreetPolishTests.cs` + `.meta`。
+- **新增待运行测试**：蛇山曲面顶点和索引有效性、斗拱面法线与三角绕序一致性、禁用灰盒渲染仍保留 Collider、脚本 GUID 有效性。
+
+**仍然不等于完成写实3D**：城市招牌为几何概念占位，楼体与黄鹤楼几何缺少实测尺度/PBR实拍贴图；场景 Render Pipeline、Android 的实际显示、批处理是否有效、帧率和渲染问题全部待真实 Unity 运行验证；不把任何新生成效果图伪装为引擎截图。
+
+### 操作顺序（手动Unity；尚未执行）
+
+1. 项目需要先由正常 BuildScene 生成 `CombatLab.unity`，或在已存在场景用 `English Strike → Art → Apply Wuhan Street + Huanghelou Visual Pass` 重新生成视觉层。
+2. **要回滚**，用 `English Strike → Art → Remove Wuhan Visual Pass (Restore Graybox)`，而不是直接删除 `WUHAN_STREET_ALPHA_VISUAL_PASS` 根节点。
+3. 检查同一机器人仍有 `EnglishTarget`，枪口挂点没变化，NavMesh 原始数据存在。场景 Renderer 层与场景烘焙 Collider 必须分别核对。
+
