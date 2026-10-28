@@ -210,6 +210,9 @@ namespace EnglishStrike.Editor
                 FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 if (!robot || !robot.visual) continue;
+                // Restore the optional licensed PBR candidate before the G03
+                // and A1 layers; normal scene generation never installs it.
+                restored += MaulPbrVisualPreview.Restore(robot.visual);
                 // Experimental G03 must come off FIRST so the original A1
                 // importer can restore its source meshes without orphaning
                 // a hidden G03 preview or leaving double robot visuals.
