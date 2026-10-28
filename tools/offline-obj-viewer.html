@@ -14,7 +14,7 @@ canvas{width:100%;height:100%;touch-action:none;display:block}#info{padding:9px 
 </style></head><body><main>
 <header><div><h1>English Strike · 原始3D模型</h1><small>手机离线预览 · 不占Unity额度</small></div>
 <label class="file">选择OBJ/MTL<input id="files" type="file" multiple accept=".obj,.mtl"></label></header>
-<nav><label for="select">当前模型</label><select id="select" disabled><option>已预装真实模型</option></select><button id="reset">重置视角</button></nav>
+<nav><label for="select">当前模型</label><select id="select" disabled><option>已预装真实模型</option></select><button id="reset">重置视角</button><button id="savePNG">保存预览PNG</button></nav>
 <div id="view"><canvas id="canvas" aria-label="三维模型，拖动旋转、双指放大"></canvas><span id="help">选择仓库 ArtSource 中的OBJ（可同时选MTL）。单指旋转、双指缩放。</span></div>
 <div id="info" aria-live="polite">尚未加载本地模型。文件不上传服务器。</div>
 <footer>这里显示GitHub工程中的实际OBJ几何与MTL基础颜色，不是Unity截图、街景或最终PBR画面。</footer>
@@ -23,7 +23,7 @@ canvas{width:100%;height:100%;touch-action:none;display:block}#info{padding:9px 
 "use strict";
 (function(){
 const canvas=document.getElementById("canvas"),holder=document.getElementById("view"),info=document.getElementById("info"),selector=document.getElementById("select");
-const gl=canvas.getContext("webgl2",{alpha:true,depth:true,antialias:true});
+const gl=canvas.getContext("webgl2",{alpha:true,depth:true,antialias:true,preserveDrawingBuffer:true});
 if(!gl){info.textContent="浏览器不支持WebGL2，请使用新版Chrome";return;}
 function compile(type,code){let s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 const p=gl.createProgram();
@@ -60,6 +60,19 @@ if(!first)throw Error("请选择至少一个OBJ文件（建议一起选择MTL）
 selector.replaceChildren();for(let name of data.keys()){let option=document.createElement("option");option.textContent=name;option.value=name;selector.append(option);}selector.disabled=false;document.getElementById("help").textContent="正在查看真实源网格。单指旋转、双指缩放。";select(first);
 }catch(err){info.textContent="载入失败："+err.message;}});
 selector.addEventListener("change",()=>select(selector.value));document.getElementById("reset").addEventListener("click",()=>{if(current)select(selector.value);});
+document.getElementById("savePNG").addEventListener("click",()=>{
+ if(!current){info.textContent="先选择一个模型才能保存截图";return;}
+ draw();
+ canvas.toBlob(blob=>{
+  if(!blob){info.textContent="截图保存失败，请使用手机系统截图";return;}
+  const filename="EnglishStrike_OBJ_not_Unity_"+selector.value.replace(/[^A-Za-z0-9_-]/g,"_")+".png";
+  const u=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),1200);
+  info.textContent="已请求保存： "+filename+"（原始OBJ简化渲染，不是Unity实机截图）";
+ },"image/png");
+});
 const pointers=new Map();let lastGap=0;canvas.addEventListener("pointerdown",e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);lastGap=0;});
 canvas.addEventListener("pointermove",e=>{if(!pointers.has(e.pointerId))return;let was=pointers.get(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===1){yaw+=(e.clientX-was[0])*.008;pitch=Math.max(-1.3,Math.min(1.3,pitch+(e.clientY-was[1])*.008));}else if(pointers.size===2){let [a,b]=[...pointers.values()],gap=Math.hypot(a[0]-b[0],a[1]-b[1]);if(lastGap)zoom=Math.max(1.5,Math.min(20,zoom*lastGap/gap));lastGap=gap;}draw();});
 for(let n of ["pointerup","pointercancel"])canvas.addEventListener(n,e=>{pointers.delete(e.pointerId);lastGap=0;});
