@@ -144,7 +144,11 @@ namespace EnglishStrike.Editor
             var model = PrefabUtility.InstantiatePrefab(prefab, visual) as GameObject;
             if (!model) return false;
             model.name = importedName;
-            model.transform.localPosition = Vector3.zero;
+            // The authored XR24 mesh extends ~8 cm past the original prototype
+            // muzzle attachment. Move only the VISUAL geometry back by that
+            // amount; keep Weapon.muzzle, recoil, traces and hit logic unchanged.
+            model.transform.localPosition = path == ImportedXR24Asset
+                ? new Vector3(0, 0, -.08f) : Vector3.zero;
             model.transform.localRotation = Quaternion.identity;
             model.transform.localScale = Vector3.one;
             var renderers = model.GetComponentsInChildren<MeshRenderer>(true);
