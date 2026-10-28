@@ -84,6 +84,7 @@ namespace EnglishStrike.Editor
                 }
                 renderer.sharedMaterials = output;
                 renderer.gameObject.layer = 0;
+                renderer.gameObject.isStatic = true; // Geometry and lighting never animate.
             }
 
             // Keep old tower as a reversible fallback, but never draw two
