@@ -208,3 +208,31 @@
 - 完整塔楼不等于已完成“武汉写真级”画质：离用户认可效果图仍缺真实摄影纹理、精雕窗花/瓦作、地形真实DEM和周边建筑的高度还原。当前以可以独立导入替换的**真实源网格**为阶段成果。
 - 没有使用Unity Editor、没有播放动画、没有触发Unity Cloud/付费构建；下一步仍需在用户允许后统一通过Unity和Android验证。
 
+
+## 2026-10-28 第八轮：Unity 场景可视化可靠性与武汉户外光影
+
+本轮没有宣称场景真实运行或新3D截图；重点是修复整套“武汉场景 + A2 黄鹤楼”导入后的可见性、比例和环境光状态风险。
+
+### 1. A2 黄鹤楼的事务式导入
+
+- `WuhanHuanghelouModelPass.ValidateSource` 新增场景比例与完整性校验：真实三角面不少于10,000，建筑高度必须处在49–53米内；使用变换后的 Mesh.Bounds 而非遍历源OBJ文本，以便在Unity真实ModelImporter结果上发现“厘米误当米”等比例错误。
+- `Apply` 将替换用的全部 `MeshRenderer.sharedMaterials` **先规划并校验成功**，再关闭旧塔楼；实例化或材质挂接异常时删除部分导入实例，恢复旧塔楼的可见渲染器。新建筑仍不添加碰撞体或改变场景AI/英语射击。
+- `ClassifyMaterial` 根据OBJ的Mtl名及模型部件名进行兜底：金瓦/翘脊/宝顶、木檐、红漆柱/窗框/灯笼、玻璃回廊、匾额基板、石质地台分别映射到已有Unity URP材质。只用分类并不等同导入器真实保留物件/材质命名，因此仍需Unity检查。
+- `HuanghelouA2ModelImportTests` 增加错误模型自动拒绝、无材质资源依赖的部件材质归类测试；尚未执行。
+
+### 2. 可恢复的户外武汉天空/远景层次
+
+- 新增运行时序列化组件 `Assets/EnglishStrike/Runtime/WuhanVisualEnvironmentState.cs` + .meta，**在Editor场景生成时**保存旧相机ClearFlags、背景色、远裁剪距离，旧天空材质、太阳、环境色和雾效参数；移除或重新生成武汉视觉层时准确恢复之前的值。
+- `WuhanStreetVisualPass` 新增 `Sky_WuhanAfternoon.mat` 的场景生成逻辑：优先Unity原生Procedural Skybox；若未找到Skybox Shader，仅使用浅蓝户外相机ClearColor作为后备。已存在时不会重复创建材质资产。
+- 暖色方向光与更明亮的 Trilight 环境光协调，添加低密度 ExponentialSquared 距离雾（0.0033），以减轻场景仅有简陋平面城市剪影的强烈分层感。**这些设置尚未在Unity/Android实测，不能声称实际光影达到照片级。**
+- `WuhanStreetVisualPass.RemoveVisuals` 在删除视觉根节点前调用 `WuhanVisualEnvironmentState.Restore`；对重复点击生成或移除、恢复旧灯光有明确链路。
+- 新增 `WuhanVisualEnvironmentTests.cs` + .meta，包括重复Apply不会覆盖原状态、原相机与 RenderSettings 环境恢复、无Camera时不污染场景；同样是**待运行的EditMode测试定义**。
+
+### 后续真实验收点
+
+1. Unity 6000.3.22f1：C#全工程编译、相关EditMode测试真实运行、A2OBJ ModelImporter的层级/材质、安卓URP Shader和天空渲染。
+2. 从玩家起点 z=-16 朝 +Z 拍摄真实Unity截图，核查黄鹤楼位于z≈84是否能在画面中清楚看到、街道遮挡、远裁剪距离190、雾效效果和夕阳色调。
+3. 确认A2建筑实际渲染高度51.4米以及默认材质名缺失时的后备映射，防止整栋变成白/灰。
+4. 确认“Remove Wuhan Visual Pass”将相机/天空/雾效/太阳/旧灰盒与枪械机器人原状态一起恢复；确保不触发付费Unity云构建。
+
+本轮全为GitHub实际源码、编辑器生成能力和测试代码更新。**没有Unity运行、没有新安卓APK、没有引擎渲染截图，也没有消耗云构建额度**。
