@@ -14,6 +14,16 @@ namespace EnglishStrike.Editor
         public const string ImportedNodeName = "ES_G03_Experimental_Detailed_Sentry";
         const string LookDev = "Assets/EnglishStrike/Generated/WuhanLookDev/";
         const float ExperimentalModelScale = .65f; // G03 source 3.24m to approx 2.1m tall
+        // BatchByMaterial uses StringComparer.Ordinal, so material slot order
+        // stays deterministic if Unity combines OBJ parts into one renderer.
+        static readonly string[] OrderedMaterialNames = {
+            "01_G03_SoftIvoryPaint", "02_G03_HighlightPorcelain",
+            "03_G03_SideWornCeramic", "04_G03_CarbonJoint",
+            "05_G03_MachinedSteel", "06_G03_Gunmetal",
+            "07_G03_ServiceOrange", "08_G03_ActuatorBrass",
+            "09_G03_CoreEmission", "10_G03_EyeEmission",
+            "12_G03_DarkPanelWells"
+        };
 
         [MenuItem("English Strike/Art/Experimental/Preview G03 on Selected Sentry (No APK)")]
         public static void OnMenu()
@@ -59,10 +69,18 @@ namespace EnglishStrike.Editor
                 instance.transform.localRotation = Quaternion.identity;
                 instance.transform.localScale = Vector3.one * ExperimentalModelScale;
                 var meshRenderers = instance.GetComponentsInChildren<MeshRenderer>(true);
-                if (meshRenderers.Length < 8 || meshRenderers.Length > 32)
+                int triangles = 0;
+                foreach (var filter in instance.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (!filter.sharedMesh) continue;
+                    for (int sub = 0; sub < filter.sharedMesh.subMeshCount; sub++)
+                        triangles += (int)(filter.sharedMesh.GetIndexCount(sub) / 3);
+                }
+                if (meshRenderers.Length == 0 ||
+                    triangles < 49000 || triangles > 52000)
                     throw new InvalidOperationException(
-                        "Expected batched G03 import (8–32 mesh renderers), got " +
-                        meshRenderers.Length);
+                        "Expected valid G03 mesh, got renderers=" +
+                        meshRenderers.Length + " faces=" + triangles);
 
                 // No extra hitboxes or gameplay trigger volumes.
                 foreach (var collider in instance.GetComponentsInChildren<Collider>(true))
@@ -70,13 +88,19 @@ namespace EnglishStrike.Editor
                 foreach (var renderer in meshRenderers)
                 {
                     string name = renderer.gameObject.name;
-                    var material = MaterialFor(name);
                     var slots = renderer.sharedMaterials;
                     var mapped = new Material[Mathf.Max(1, slots.Length)];
                     for (int i = 0; i < mapped.Length; i++)
                     {
                         string matName = i < slots.Length && slots[i] ?
                             slots[i].name : name;
+                        // If all MTL slots are generic, recover the material
+                        // meaning from source group order; no single gray blob.
+                        bool generic = string.IsNullOrEmpty(matName) ||
+                            matName.IndexOf("default", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            matName.IndexOf("material", StringComparison.OrdinalIgnoreCase) >= 0;
+                        if (generic && slots.Length == OrderedMaterialNames.Length)
+                            matName = OrderedMaterialNames[i];
                         mapped[i] = MaterialFor(matName + " " + name);
                     }
                     renderer.sharedMaterials = mapped;
