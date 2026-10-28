@@ -11,12 +11,26 @@ namespace EnglishStrike
         TextMesh label;
         Renderer[] body;
         Collider[] hitboxes;
+        bool[] originalRendererVisibility;
+        bool[] originalColliderVisibility;
 
         public void Bind(ListeningCombatDirector owner, string token, string answerId, string text)
         {
             director = owner; RoundToken = token; AnswerId = answerId;
-            if (body == null) body = GetComponent<EnemyBrain>().visual.GetComponentsInChildren<Renderer>(true);
-            if (hitboxes == null) hitboxes = GetComponentsInChildren<Collider>(true);
+            if (body == null)
+            {
+                body = GetComponent<EnemyBrain>().visual.GetComponentsInChildren<Renderer>(true);
+                originalRendererVisibility = new bool[body.Length];
+                for (int i = 0; i < body.Length; i++)
+                    originalRendererVisibility[i] = body[i] && body[i].enabled;
+            }
+            if (hitboxes == null)
+            {
+                hitboxes = GetComponentsInChildren<Collider>(true);
+                originalColliderVisibility = new bool[hitboxes.Length];
+                for (int i = 0; i < hitboxes.Length; i++)
+                    originalColliderVisibility[i] = hitboxes[i] && hitboxes[i].enabled;
+            }
             if (!label)
             {
                 var go = new GameObject("EnglishAnswerLabel"); go.transform.SetParent(transform, false);
@@ -38,8 +52,15 @@ namespace EnglishStrike
         }
         public void SetSolved(bool solved)
         {
-            if (body != null) foreach (var renderer in body) if (renderer) renderer.enabled = !solved;
-            if (hitboxes != null) foreach (var collider in hitboxes) if (collider) collider.enabled = !solved;
+            // Preserve intentionally hidden art-only legacy meshes across rounds.
+            // A new imported Sentry mesh is visible, but the original low-poly
+            // renderers must NOT be resurrected when SetSolved(false) runs.
+            if (body != null)
+                for (int i = 0; i < body.Length; i++)
+                    if (body[i]) body[i].enabled = !solved && originalRendererVisibility[i];
+            if (hitboxes != null)
+                for (int i = 0; i < hitboxes.Length; i++)
+                    if (hitboxes[i]) hitboxes[i].enabled = !solved && originalColliderVisibility[i];
             if (label) label.gameObject.SetActive(!solved);
         }
         void LateUpdate()
