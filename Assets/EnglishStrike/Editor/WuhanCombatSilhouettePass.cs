@@ -147,8 +147,8 @@ namespace EnglishStrike.Editor
             for (int i = 1; i <= 6; i++)
             {
                 // Index 0 fan: top faces +Y; bottom faces -Y.
-                triangles[t++] = 40; triangles[t++] = 40 + i; triangles[t++] = 40 + i + 1;
-                triangles[t++] = 32; triangles[t++] = 32 + i + 1; triangles[t++] = 32 + i;
+                triangles[t++] = 40; triangles[t++] = 40 + i + 1; triangles[t++] = 40 + i;
+                triangles[t++] = 32; triangles[t++] = 32 + i; triangles[t++] = 32 + i + 1;
             }
             var mesh = new Mesh { name = "Wuhan_BeveledPanel" };
             mesh.vertices = verts; mesh.normals = normals;
