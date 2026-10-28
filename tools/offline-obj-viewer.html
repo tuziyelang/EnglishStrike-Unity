@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>English Strike｜OBJ 离线模型预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b29;color:#e9f3ff;font:14px system-ui,Arial}
+main{display:flex;flex-direction:column;height:100dvh}header,nav,footer{padding:10px 14px;background:#111e2e}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:16px;margin:0}small,footer{font-size:12px;color:#a9bfd2}
+button,label.file,select{background:#1d3752;color:#fff;border:1px solid #57718d;border-radius:9px;padding:9px;font:inherit}
+label.file{cursor:pointer}input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#view{flex:1;min-height:150px;background:linear-gradient(#708ca5,#8d9ca5 65%,#303c4c);position:relative}
+canvas{width:100%;height:100%;touch-action:none;display:block}#info{padding:9px 12px;background:#14283c;min-height:35px}
+#help{position:absolute;left:12px;top:12px;right:12px;font-size:12px;text-shadow:0 1px 4px #111;pointer-events:none}
+</style></head><body><main>
+<header><div><h1>English Strike · 原始3D模型</h1><small>手机离线预览 · 不占Unity额度</small></div>
+<label class="file">选择OBJ/MTL<input id="files" type="file" multiple accept=".obj,.mtl"></label></header>
+<nav><label for="select">当前模型</label><select id="select" disabled><option>请先选择本机OBJ</option></select><button id="reset">重置视角</button></nav>
+<div id="view"><canvas id="canvas" aria-label="三维模型，拖动旋转、双指放大"></canvas><span id="help">选择仓库 ArtSource 中的OBJ（可同时选MTL）。单指旋转、双指缩放。</span></div>
+<div id="info" aria-live="polite">尚未加载本地模型。文件不上传服务器。</div>
+<footer>这里显示GitHub工程中的实际OBJ几何与MTL基础颜色，不是Unity截图、街景或最终PBR画面。</footer>
+</main>
+<script>
+"use strict";
+(function(){
+const canvas=document.getElementById("canvas"),holder=document.getElementById("view"),info=document.getElementById("info"),selector=document.getElementById("select");
+const gl=canvas.getContext("webgl2",{alpha:true,depth:true,antialias:true});
+if(!gl){info.textContent="浏览器不支持WebGL2，请使用新版Chrome";return;}
+function compile(type,code){let s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+const p=gl.createProgram();
+gl.attachShader(p,compile(gl.VERTEX_SHADER,"#version 300 es\nin vec3 pos;in vec3 normal;in vec3 color;uniform mat4 mvp;out vec3 col;out vec3 nor;void main(){gl_Position=mvp*vec4(pos,1.);col=color;nor=normal;}"));
+gl.attachShader(p,compile(gl.FRAGMENT_SHADER,"#version 300 es\nprecision highp float;in vec3 col;in vec3 nor;out vec4 frag;void main(){float d=max(dot(normalize(nor),normalize(vec3(-.4,.85,.5))),0.);frag=vec4(col*(.43+.57*d),1.);}"));
+gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));gl.useProgram(p);
+const loc=gl.getUniformLocation(p,"mvp"),names=["pos","normal","color"].map(n=>gl.getAttribLocation(p,n));
+const data=new Map();let current=null,yaw=.5,pitch=.25,zoom=3.8;
+function multiply(a,b){let o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o;}
+function perspective(aspect){let f=1/Math.tan(.85/2),o=new Float32Array(16);o[0]=f/aspect;o[5]=f;o[10]=-1.001;o[11]=-1;o[14]=-.10005;return o;}
+function look(eye){let length=Math.hypot(...eye),z=eye.map(v=>v/length),x=[z[2],0,-z[0]],xl=Math.hypot(...x);x=x.map(v=>v/xl);let y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]),-(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]),-length,1]);}
+function materialMap(text,map){let name="";for(let l of text.split(/\r?\n/)){let a=l.trim().split(/\s+/);if(a[0]==="newmtl")name=a.slice(1).join(" ");else if(a[0]==="Kd"&&name)map.set(name,a.slice(1,4).map(Number));}}
+function fallback(s){s=s.toLowerCase();if(/gold|glaze|roof/.test(s))return [.75,.53,.22];if(/red|lacquer|pillar/.test(s))return [.65,.18,.12];if(/cyan|glass|optic/.test(s))return [.06,.65,.72];if(/ceramic|terrace|stone/.test(s))return [.55,.59,.63];if(/wood|timber|dark|joint/.test(s))return [.19,.23,.27];return [.48,.54,.59];}
+function parse(text,mtl){
+const v=[],tri=[],low=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity];let mat="",part="",faces=0,invalid=0;
+function add(a,b,c){if(!a||!b||!c){invalid++;return}let x=b.map((t,i)=>t-a[i]),y=c.map((t,i)=>t-a[i]),n=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]],mag=Math.hypot(...n);if(mag<1e-9){invalid++;return}let col=mtl.get(mat)||fallback(mat+" "+part);for(let point of [a,b,c])tri.push(...point,...n.map(t=>t/mag),...col);faces++;}
+for(let line of text.split(/\r?\n/)){if(!line||line[0]==="#")continue;let a=line.trim().split(/\s+/);switch(a[0]){
+case "v":{let point=a.slice(1,4).map(Number);if(point.length===3&&point.every(Number.isFinite)){v.push(point);for(let i=0;i<3;i++){low[i]=Math.min(low[i],point[i]);high[i]=Math.max(high[i],point[i]);}}break;}
+case "o":case "g":part=a.slice(1).join(" ");break;
+case "usemtl":mat=a.slice(1).join(" ");break;
+case "f":{let pts=a.slice(1).map(x=>{let index=Number(x.split("/")[0]);return v[index<0?v.length+index:index-1]});for(let i=1;i<pts.length-1;i++)add(pts[0],pts[i],pts[i+1]);break;}
+}}
+if(!faces)throw Error("OBJ内没有有效三角面");
+const center=low.map((x,i)=>(x+high[i])/2),size=low.map((x,i)=>high[i]-x),scale=2.6/Math.max(...size,.0001);
+const arr=new Float32Array(tri);for(let i=0;i<arr.length;i+=9)for(let k=0;k<3;k++)arr[i+k]=(arr[i+k]-center[k])*scale;
+return {arr,faces,invalid,size};}
+function upload(obj){const buf=gl.createBuffer(),vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,obj.arr,gl.STATIC_DRAW);for(let i=0;i<3;i++){gl.enableVertexAttribArray(names[i]);gl.vertexAttribPointer(names[i],3,gl.FLOAT,false,36,i*12);}gl.bindVertexArray(null);return {buf,vao,faces:obj.faces,invalid:obj.invalid,size:obj.size};}
+function draw(){if(!current)return;const dpr=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.floor(holder.clientWidth*dpr)),h=Math.max(1,Math.floor(holder.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);const eye=[Math.sin(yaw)*Math.cos(pitch)*zoom,Math.sin(pitch)*zoom,Math.cos(yaw)*Math.cos(pitch)*zoom];gl.uniformMatrix4fv(loc,false,multiply(perspective(w/h),look(eye)));gl.bindVertexArray(current.vao);gl.drawArrays(gl.TRIANGLES,0,current.faces*3);}
+function select(name){current=data.get(name);selector.value=name;yaw=.5;pitch=.25;zoom=3.8;info.textContent=name+"： "+current.faces.toLocaleString()+"个三角面，原始范围 "+current.size.map(x=>x.toFixed(2)).join(" × ")+"，忽略异常面 "+current.invalid+" 个";draw();}
+document.getElementById("files").addEventListener("change",async function(e){try{
+let input=await Promise.all([...e.target.files].map(async f=>({name:f.name,text:await f.text()})));let mtl=new Map();for(let file of input)if(/\.mtl$/i.test(file.name))materialMap(file.text,mtl);
+let first=null;for(let file of input)if(/\.obj$/i.test(file.name)){let parsed=parse(file.text,mtl);if(data.has(file.name)){let old=data.get(file.name);gl.deleteBuffer(old.buf);gl.deleteVertexArray(old.vao);}data.set(file.name,upload(parsed));if(!first)first=file.name;}
+if(!first)throw Error("请选择至少一个OBJ文件（建议一起选择MTL）");
+selector.replaceChildren();for(let name of data.keys()){let option=document.createElement("option");option.textContent=name;option.value=name;selector.append(option);}selector.disabled=false;document.getElementById("help").textContent="正在查看真实源网格。单指旋转、双指缩放。";select(first);
+}catch(err){info.textContent="载入失败："+err.message;}});
+selector.addEventListener("change",()=>select(selector.value));document.getElementById("reset").addEventListener("click",()=>{if(current)select(selector.value);});
+const pointers=new Map();let lastGap=0;canvas.addEventListener("pointerdown",e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);lastGap=0;});
+canvas.addEventListener("pointermove",e=>{if(!pointers.has(e.pointerId))return;let was=pointers.get(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===1){yaw+=(e.clientX-was[0])*.008;pitch=Math.max(-1.3,Math.min(1.3,pitch+(e.clientY-was[1])*.008));}else if(pointers.size===2){let [a,b]=[...pointers.values()],gap=Math.hypot(a[0]-b[0],a[1]-b[1]);if(lastGap)zoom=Math.max(1.5,Math.min(20,zoom*lastGap/gap));lastGap=gap;}draw();});
+for(let n of ["pointerup","pointercancel"])canvas.addEventListener(n,e=>{pointers.delete(e.pointerId);lastGap=0;});
+canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=Math.max(1.5,Math.min(20,zoom*Math.exp(e.deltaY*.001)));draw();},{passive:false});window.addEventListener("resize",draw);
+})();
+</script></body></html>
