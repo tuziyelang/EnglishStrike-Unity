@@ -127,10 +127,12 @@ namespace EnglishStrike.Editor
             foreach (var renderer in renderers)
             {
                 var previous = renderer.sharedMaterials;
-                var replacements = new Material[previous.Length];
-                for (int i = 0; i < previous.Length; i++)
+                // Some OBJ import settings omit .mtl assignments entirely;
+                // preserve at least one URP material so geometry stays visible.
+                var replacements = new Material[Mathf.Max(1, previous.Length)];
+                for (int i = 0; i < replacements.Length; i++)
                 {
-                    string src = previous[i] ? previous[i].name : "";
+                    string src = i < previous.Length && previous[i] ? previous[i].name : "";
                     replacements[i] = MapSentryMaterial(src, renderer.gameObject.name,
                         ceramic, dark, joints, cyan, orange);
                 }
