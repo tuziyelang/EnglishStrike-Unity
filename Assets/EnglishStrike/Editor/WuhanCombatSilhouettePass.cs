@@ -154,6 +154,11 @@ namespace EnglishStrike.Editor
                 Debug.LogWarning("ES_WUHAN_IMPORT: " + path + " imported with no renderable mesh.");
                 return false;
             }
+            // Never let mesh import options accidentally create a replacement
+            // enemy hit-box or weapon obstruction. Physics stays on existing
+            // EnemyBrain and Weapon components.
+            foreach (var collider in model.GetComponentsInChildren<Collider>(true))
+                UnityEngine.Object.DestroyImmediate(collider);
             var cyan = EnsureSignalMaterial();
             var ceramic = Mat("Stone_Pavement");
             var dark = Mat("Metal_Dark");
@@ -191,16 +196,22 @@ namespace EnglishStrike.Editor
             {
                 // OBJ importers may not preserve source .mtl names; stable group
                 // names offer a visual-only fallback.
-                semantic = groupName.IndexOf("Signal", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                semantic = groupName.IndexOf("Cyan", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    groupName.IndexOf("Energy", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    groupName.IndexOf("Optic", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    groupName.IndexOf("LightTube", StringComparison.OrdinalIgnoreCase) >= 0 ||
                     groupName.IndexOf("Visor", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    groupName.IndexOf("LightTube", StringComparison.OrdinalIgnoreCase) >= 0
+                    groupName.IndexOf("Signal", StringComparison.OrdinalIgnoreCase) >= 0
                     ? "signal_cyan"
-                    : groupName.IndexOf("Amber", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    : groupName.IndexOf("Orange", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    groupName.IndexOf("Amber", StringComparison.OrdinalIgnoreCase) >= 0 ||
                     groupName.IndexOf("Status", StringComparison.OrdinalIgnoreCase) >= 0 ||
                     groupName.IndexOf("Knee_Signal", StringComparison.OrdinalIgnoreCase) >= 0
                     ? "signal_orange"
                     : groupName.IndexOf("Ceramic", StringComparison.OrdinalIgnoreCase) >= 0 ||
                     groupName.IndexOf("Plate", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    groupName.IndexOf("Canopy", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    groupName.IndexOf("Winglet", StringComparison.OrdinalIgnoreCase) >= 0 ||
                     groupName.IndexOf("Cap", StringComparison.OrdinalIgnoreCase) >= 0
                     ? "ceramic_light" : "alloy_dark";
             }
