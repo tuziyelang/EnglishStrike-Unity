@@ -95,3 +95,37 @@
 - **没有混入原 #11 的几何模型**，因为它只是独立屋檐且坐标系/LOD/位置尚需审查。仅复用已经明确来源和转换通道的纹理。
 - 贴图和新窗框可以改善单调感，但**当前仍是程序化几何原型**，距离用户认可的真实武汉摄影级场景仍有显著距离；需要多视角真实参照建立更精确的黄鹤楼建筑形态、独立机器人/枪械高质量模型与可交互的真实场景。
 - 当前这批材质和新增装饰**没有 Unity Editor 实际导入、场景生成、画面截图、运行测试、APK与手机验证**。不能把新增EditMode测试的存在当作已通过；尚未运行付费云作业。
+
+## 2026-10-28 第四轮：屋面轮廓和战斗模型（源码已提交；Unity未运行）
+
+### 黄鹤楼五层屋面
+
+新增 `Assets/EnglishStrike/Editor/WuhanRoofSilhouettePass.cs` + `.meta`，由 `WuhanStreetVisualPass.BuildVisuals` 自动调用，在原有五层塔楼每一层的 `Wuhan_Roof_Silhouette_Detail` 子节点下添加：
+
+- 根据 `CreateCurvedEaves` 原有尺寸计算的弯曲瓦脊：每面17条，共68条/层，每条18段横截网格；**一层合并为一个 MeshRenderer**。
+- 四条贴合屋角的隆起脊线：每层在同一个网格里生成4条曲面管状屋脊，另用一个 MeshRenderer；相机能否看到细节仍须在Unity实际检查。
+- 每层两个保存至 `Assets/EnglishStrike/Generated/WuhanLookDev/` 的共享、持久化 `.asset` 网格。自动重新生成时采用 `EditorUtility.CopySerialized` 更新已有网格，避免反复创建资产/变化GUID。
+- 不改变塔楼坐标、不添加Collider、不替换/覆盖来源V7独立局部屋檐；目前屋脊属于**造型研究**，并非照片级写实建筑或黄鹤楼现状测绘。
+
+### 机器人、无人机与XR24第一人称枪
+
+新增 `Assets/EnglishStrike/Editor/WuhanCombatSilhouettePass.cs` + `.meta`，为现有 `EnemyBrain.visual` 和 `Weapon.model` 添加 `Wuhan_Bevelled_Combat_Shell`：
+
+- 用 `BeveledBlock` 八角截面体块取代简单锐角方盒造型的部分表面，机械胸甲、头盔、肩甲、膝盖、腿甲、无人机机背与翼片、XR24机匣和前护木等；复用现有战术金属、灰石、红色眼灯材质。
+- 仅增加已有模型骨架下的 **MeshRenderer/MeshFilter**；枪口、开火角度、武器弹药、敌人移动/听力目标判定、NavMesh和碰撞体没有新增或挪动。
+- 同一种部件尺寸和切角宽度用确定性路径缓存单个Mesh资源，供多个机器人共享，避免每个敌人都复制同样几何资产。
+- `WuhanStreetVisualPass.RemoveVisuals` 更新为能同时删除原旧装饰和切角外壳；原有实体碰撞与输入系统保留。
+- 这些仍是**程序生成硬表面原型**，不是精修雕刻模型、骨骼动画或高质量枪械原画模型。
+
+### 新增待执行测试
+
+- `WuhanRoofSilhouetteTests.cs`：瓦脊/角脊网格顶点数、索引、尺寸、屋角起翘、脚本GUID。
+- `WuhanCombatSilhouetteTests.cs`：倒角装甲网格的三角面朝向、顶底盖、有效尺寸、脚本GUID。
+- 以上仅**提交了NUnit测试代码**；没有实际Unity EditMode、PlayMode、Android编译、渲染或游戏截图。不能将静态代码检查写为引擎测试通过。
+
+### 当前待解决的视觉验收问题
+
+1. 在真实Unity摄像机下检查五层屋顶局部是否发生穿插、贴图拉伸、背面消失、法线反向、黄鹤楼是否被城市前景遮挡。
+2. 在真实手机横屏视角检查HUD与新武器模型是否遮挡准星；确认机器人装甲随 `EnemyBrain.visual` 更新且没有破坏射击碰撞。
+3. 进行真实武汉建筑的多视角细化与材质归一化，再将既有V7屋檐研究件择优应用为精模资产，不能直接堆叠模块冒充整栋建筑。
+4. 如需使用 Unity Cloud Build 进行后续真实APK验证，仍须用户单独批准；本轮没有触发付费作业。
