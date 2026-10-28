@@ -147,3 +147,25 @@
 - **已实证**：GitHub实际存在可导入的OBJ/MTL源文本与 `.meta`；对远端OBJ进行独立三维顶点、三角形、几何零面积检查通过，确认不只是截图、提示词或者缺少源文件的生成器。
 - **尚未实证**：Unity 6000.3.22f1 的 ModelImporter 能否按预期绑定 `.mtl` 子材质、Prefabs实例化和VR视角显示、机器人关节摆动/碰撞一致性、安卓性能、真实阴影和光照。尤其当前源模型**无骨骼动画**，不应宣称已达到用户同意的照片级机器人效果。
 - **后续**：若导入成功，再将无人机与XR24的高质量原生网格源文件按同一流程逐个替换，避免只靠程序化方盒；最后才能共同执行Unity/安卓画面验收。
+
+## 2026-10-28 第六轮：独立无人机与第一人称XR24模型入库
+
+用户已确认继续视觉优先路线。本轮完成**两份Git追踪的实际三维 OBJ 资源**，不再只留Editor运行后才产生的资产：
+
+- `Assets/EnglishStrike/ArtSource/Combat/ES_Drone_A1.obj` + `ES_Drone_A1.mtl` +各自 `.meta`：原创四旋翼科幻无人机（39个OBJ物件、1248个顶点、2356有效三角形），含中央机身、光学传感器、四个电机、旋翼保护环、桨叶和起落架。模型坐标单位米，根与现有 `Drone EnemyBrain.visual` 对齐（机身中心约1.9米）。**无旋翼动画和真实螺旋桨物理**。
+- `Assets/EnglishStrike/ArtSource/Combat/ES_XR24_A1.obj` + `ES_XR24_A1.mtl` +各自 `.meta`：原创第一人称XR24科幻枪械外观（32个OBJ物件、552顶点、976有效三角形），含枪身、枪管、战术导轨、瞄具、弹匣、能量线和散热片。仅为静态网格，原 `Weapon` 控制射击/换弹/动画。
+- 远端Git逐个解析两份OBJ并检查：顶点全部有限，面索引合法，零面积三角形0；对应包围尺寸分别约1.45m×0.58m×1.37m（无人机含旋翼）以及0.24m×0.55m×0.96m（枪）。这是OBJ文本检查，**不是Unity导入验证**。
+
+### 实际Unity接入
+
+- 更新 `Assets/EnglishStrike/Editor/WuhanCombatSilhouettePass.cs`：在现有 `EnemyBrain.visual`（无人机）和 `Weapon.model`（XR24）下面实例化对应的Git源OBJ，不建立新输入/AI/武器对象；仅禁用旧低精度 MeshRenderer 及占位装甲的显示。原 `Collider`、AI、`Weapon.muzzle`、枪口火焰粒子对象、HUD和英语判题不动。
+- 只有 `AssetDatabase.LoadAssetAtPath<GameObject>` 实际返回模型、实例化有至少一个 `MeshRenderer` 时才使用新模型，否则保留现有切角装甲生成器作为后备。
+- 清除任何由模型导入意外带来的 `Collider`，避免新增不可见碰撞导致听音目标射击失败；正确命中仍来自ProjectBuilder原来的碰撞体。
+- XR24 OBJ 视觉子模型向本地Z后移0.08m，使素材枪管最前端接近既有功能性 `Weapon.muzzle`，但**不移动枪口坐标或射击方向**。此偏移尚未经过FPS视角确认。
+- 回滚入口现在调用 `WuhanCombatSilhouettePass.RestoreImportedVisuals`，恢复地面机器人、无人机与枪械被隐藏的源 MeshRenderer，并删除新OBJ节点，然后沿原流程清理装饰。旧 `main`、原本的碰撞逻辑和场景保持可恢复。
+- 新增 `Assets/EnglishStrike/Tests/EditMode/DroneAndXR24ModelImportTests.cs` + `.meta`，在未来Unity Test Runner中检查模型真实导入、几何合法性、无替换Collider、资源GUID与生成器路由。**测试目前只是存在，还没执行。**
+
+### 实际质量边界
+
+这两份OBJ是原创低/中面数硬表面**静态美术原型**，仅有MTL颜色分组和几何，暂无UV贴图、动画蒙皮或高分辨率PBR纹理。导入Unity后的材质正确性、阴影、第一人称枪口位置、四旋翼表现和Android帧率都未知。**不能用OBJ文本合法性代替引擎运行和视觉验收**，也不能声称已经达到用户认可的真实武汉游戏效果图。
+
