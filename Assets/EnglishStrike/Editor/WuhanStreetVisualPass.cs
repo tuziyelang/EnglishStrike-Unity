@@ -59,6 +59,7 @@ namespace EnglishStrike.Editor
             BuildHillAndTrees(root.transform);
             BuildTower(root.transform);
             BuildCombatModelAccents();
+            WuhanCombatSilhouettePass.Build();
             WuhanStreetPolish.Build(root.transform);
             WuhanFacadeDetailPass.Build(root.transform);
             WuhanRoofSilhouettePass.Build(root.transform);
@@ -94,6 +95,8 @@ namespace EnglishStrike.Editor
                 {
                     var detail = robot.visual.Find("Wuhan_Robot_Armor_Detail");
                     if (detail) UnityEngine.Object.DestroyImmediate(detail.gameObject);
+                    var shell = robot.visual.Find("Wuhan_Bevelled_Combat_Shell");
+                    if (shell) UnityEngine.Object.DestroyImmediate(shell.gameObject);
                 }
             foreach (var weapon in UnityEngine.Object.FindObjectsByType<EnglishStrike.Weapon>(
                 FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -101,6 +104,8 @@ namespace EnglishStrike.Editor
                 {
                     var detail = weapon.model.Find("Wuhan_XR24_Visual_Detail");
                     if (detail) UnityEngine.Object.DestroyImmediate(detail.gameObject);
+                    var shell = weapon.model.Find("Wuhan_Bevelled_Combat_Shell");
+                    if (shell) UnityEngine.Object.DestroyImmediate(shell.gameObject);
                 }
         }
 
