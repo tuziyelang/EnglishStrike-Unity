@@ -10,3 +10,6 @@
 
 # Generated only after verified editor-side G03 source assembly
 /Assets/EnglishStrike/Generated/HighDetailG03/
+
+# Reproducible generated third-party PBR import, fetched only on developer request
+/Assets/EnglishStrike/Generated/HighFidelityMaul/
