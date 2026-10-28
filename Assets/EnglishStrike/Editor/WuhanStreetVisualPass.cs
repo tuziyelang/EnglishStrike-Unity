@@ -48,6 +48,7 @@ namespace EnglishStrike.Editor
             // Restore only the *original arena renderers* before replacing this pass.
             // Physics colliders and baked NavMesh are never toggled or reauthored.
             RestoreLegacyRendering();
+            SetLegacyLightsVisible(true);
             var old = GameObject.Find(RootName);
             if (old) UnityEngine.Object.DestroyImmediate(old);
 
@@ -59,7 +60,9 @@ namespace EnglishStrike.Editor
             BuildTower(root.transform);
             BuildCombatModelAccents();
             WuhanStreetPolish.Build(root.transform);
+            CreateOutdoorSun(root.transform);
             SuppressLegacyRendering();
+            SetLegacyLightsVisible(false);
 
             if (playerCamera && playerCamera.farClipPlane < 190f)
                 playerCamera.farClipPlane = 190f;
@@ -80,6 +83,7 @@ namespace EnglishStrike.Editor
         public static void RemoveVisuals()
         {
             RestoreLegacyRendering();
+            SetLegacyLightsVisible(true);
             var root = GameObject.Find(RootName);
             if (root) UnityEngine.Object.DestroyImmediate(root);
             foreach (var robot in UnityEngine.Object.FindObjectsByType<EnglishStrike.EnemyBrain>(
@@ -116,6 +120,34 @@ namespace EnglishStrike.Editor
                 affected++;
             }
             return affected;
+        }
+
+        // The original arena uses indoor blue ceiling lights. Replacing their
+        // enabled state (not deleting or moving them) prevents an artificial
+        // indoor cast while preserving a single directional sun on low-end phones.
+        public static int SetLegacyLightsVisible(bool visible)
+        {
+            int changed = 0;
+            foreach (var light in UnityEngine.Object.FindObjectsByType<Light>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (light.name != "KeyLight" && light.name != "CeilingLight") continue;
+                light.enabled = visible;
+                changed++;
+            }
+            return changed;
+        }
+
+        static void CreateOutdoorSun(Transform root)
+        {
+            var sun = new GameObject("Wuhan_Outdoor_Afternoon_Sun", typeof(Light));
+            sun.transform.SetParent(root, false);
+            sun.transform.rotation = Quaternion.Euler(45, -30, 0);
+            var light = sun.GetComponent<Light>();
+            light.type = LightType.Directional;
+            light.intensity = 1.28f;
+            light.color = new Color(1f, .88f, .73f);
+            light.shadows = LightShadows.Soft;
         }
 
         static void SuppressLegacyRendering() => SetLegacyVisualsVisible(false);
