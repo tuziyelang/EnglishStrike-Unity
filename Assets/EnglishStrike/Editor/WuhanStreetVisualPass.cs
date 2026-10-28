@@ -61,6 +61,7 @@ namespace EnglishStrike.Editor
             BuildCombatModelAccents();
             WuhanStreetPolish.Build(root.transform);
             WuhanFacadeDetailPass.Build(root.transform);
+            WuhanRoofSilhouettePass.Build(root.transform);
             CreateOutdoorSun(root.transform);
             SuppressLegacyRendering();
             SetLegacyLightsVisible(false);
