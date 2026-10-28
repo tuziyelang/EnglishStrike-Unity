@@ -17,6 +17,10 @@ namespace EnglishStrike.Editor
         const string DetailName = "Wuhan_Bevelled_Combat_Shell";
         public const string ImportedSentryName = "Wuhan_Sentry_A1_ImportedMesh";
         public const string ImportedSentryAsset = "Assets/EnglishStrike/ArtSource/Combat/ES_Sentry_A1.obj";
+        public const string ImportedDroneName = "Wuhan_Drone_A1_ImportedMesh";
+        public const string ImportedDroneAsset = "Assets/EnglishStrike/ArtSource/Combat/ES_Drone_A1.obj";
+        public const string ImportedXR24Name = "Wuhan_XR24_A1_ImportedMesh";
+        public const string ImportedXR24Asset = "Assets/EnglishStrike/ArtSource/Combat/ES_XR24_A1.obj";
         // Per-build cache avoids generating a new mesh for every repeated robot.
         static readonly Dictionary<string, Mesh> SharedMeshes =
             new Dictionary<string, Mesh>(StringComparer.Ordinal);
@@ -32,7 +36,7 @@ namespace EnglishStrike.Editor
         {
             // Repeated editor generation must restore hidden legacy renderers
             // before replacing the previous imported model.
-            RestoreImportedSentries();
+            RestoreImportedVisuals();
             SharedMeshes.Clear();
             var armor = Mat("Metal_Dark");
             var panel = Mat("Stone_Edge");
@@ -46,7 +50,10 @@ namespace EnglishStrike.Editor
                 Transform shell = Fresh(robot.visual);
                 shell.gameObject.layer = 10;
                 if (robot.kind == EnglishStrike.EnemyBrain.Kind.Drone)
+                {
                     Drone(shell, armor, panel, accent);
+                    TryReplaceSourceVisual(robot.visual, ImportedDroneAsset, ImportedDroneName, 10);
+                }
                 else
                 {
                     Sentry(shell, armor, panel, accent);
@@ -61,6 +68,8 @@ namespace EnglishStrike.Editor
                 Transform shell = Fresh(weapon.model);
                 shell.gameObject.layer = 9;
                 Rifle(shell, armor, panel, gold);
+                // The Weapon component and its Muzzle transform remain intact.
+                TryReplaceSourceVisual(weapon.model, ImportedXR24Asset, ImportedXR24Name, 9);
                 weaponCount++;
             }
             Debug.Log("ES_WUHAN_COMBAT_SHELL: " + robotCount +
@@ -119,6 +128,61 @@ namespace EnglishStrike.Editor
             return true;
         }
 
+        /// <summary>
+        /// Replaces only the visible mesh geometry. Muzzle, hitboxes, AI and
+        /// firing/recoil/ADS scripts stay in the pre-existing model hierarchy.
+        /// A missing importer or an empty OBJ leaves the bevelled fallback visible.
+        /// </summary>
+        static bool TryReplaceSourceVisual(Transform visual, string path, string importedName, int layer)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (!prefab)
+            {
+                Debug.LogWarning("ES_WUHAN_IMPORT: " + path + " missing, using bevelled fallback.");
+                return false;
+            }
+            var model = PrefabUtility.InstantiatePrefab(prefab, visual) as GameObject;
+            if (!model) return false;
+            model.name = importedName;
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+            model.transform.localScale = Vector3.one;
+            var renderers = model.GetComponentsInChildren<MeshRenderer>(true);
+            if (renderers.Length == 0)
+            {
+                UnityEngine.Object.DestroyImmediate(model);
+                Debug.LogWarning("ES_WUHAN_IMPORT: " + path + " imported with no renderable mesh.");
+                return false;
+            }
+            var cyan = EnsureSignalMaterial();
+            var ceramic = Mat("Stone_Pavement");
+            var dark = Mat("Metal_Dark");
+            var joints = Mat("Stone_Edge");
+            var orange = Mat("Warm_Light");
+
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
+                t.gameObject.layer = layer;
+            foreach (var renderer in renderers)
+            {
+                var previous = renderer.sharedMaterials;
+                var replacements = new Material[previous.Length];
+                for (int i = 0; i < previous.Length; i++)
+                {
+                    string src = previous[i] ? previous[i].name : "";
+                    replacements[i] = MapSentryMaterial(src, renderer.gameObject.name,
+                        ceramic, dark, joints, cyan, orange);
+                }
+                renderer.sharedMaterials = replacements;
+            }
+            // Prevent old graybox cubes and placeholder armor from clipping
+            // through the imported mesh. These are only MeshRenderers: the
+            // gameplay Collider and the ParticleSystem muzzle flash remain.
+            foreach (var renderer in visual.GetComponentsInChildren<MeshRenderer>(true))
+                if (renderer && !renderer.transform.IsChildOf(model.transform))
+                    renderer.enabled = false;
+            return true;
+        }
+
         static Material MapSentryMaterial(string material, string groupName,
             Material ceramic, Material dark, Material joints, Material cyan, Material orange)
         {
@@ -169,21 +233,32 @@ namespace EnglishStrike.Editor
             return material;
         }
 
-        public static int RestoreImportedSentries()
+        public static int RestoreImportedVisuals()
         {
             int restored = 0;
             foreach (var robot in UnityEngine.Object.FindObjectsByType<EnglishStrike.EnemyBrain>(
                 FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                if (!robot || !robot.visual || robot.kind != EnglishStrike.EnemyBrain.Kind.Sentry) continue;
-                var imported = robot.visual.Find(ImportedSentryName);
-                if (!imported) continue;
-                foreach (var renderer in robot.visual.GetComponentsInChildren<MeshRenderer>(true))
-                    if (renderer && !renderer.transform.IsChildOf(imported)) renderer.enabled = true;
-                UnityEngine.Object.DestroyImmediate(imported.gameObject);
-                restored++;
+                if (!robot || !robot.visual) continue;
+                restored += RestoreRoot(robot.visual, ImportedSentryName);
+                restored += RestoreRoot(robot.visual, ImportedDroneName);
             }
+            foreach (var weapon in UnityEngine.Object.FindObjectsByType<EnglishStrike.Weapon>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (weapon && weapon.model)
+                    restored += RestoreRoot(weapon.model, ImportedXR24Name);
             return restored;
+        }
+
+        static int RestoreRoot(Transform root, string importedName)
+        {
+            var imported = root.Find(importedName);
+            if (!imported) return 0;
+            foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+                if (renderer && !renderer.transform.IsChildOf(imported))
+                    renderer.enabled = true;
+            UnityEngine.Object.DestroyImmediate(imported.gameObject);
+            return 1;
         }
 
         static Transform Fresh(Transform parent)
