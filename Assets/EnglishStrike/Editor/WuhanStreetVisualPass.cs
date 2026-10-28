@@ -45,6 +45,9 @@ namespace EnglishStrike.Editor
         public static void BuildVisuals(Camera playerCamera)
         {
             SetupMaterials();
+            // Restore only the *original arena renderers* before replacing this pass.
+            // Physics colliders and baked NavMesh are never toggled or reauthored.
+            RestoreLegacyRendering();
             var old = GameObject.Find(RootName);
             if (old) UnityEngine.Object.DestroyImmediate(old);
 
@@ -55,11 +58,68 @@ namespace EnglishStrike.Editor
             BuildHillAndTrees(root.transform);
             BuildTower(root.transform);
             BuildCombatModelAccents();
+            WuhanStreetPolish.Build(root.transform);
+            SuppressLegacyRendering();
 
             if (playerCamera && playerCamera.farClipPlane < 190f)
                 playerCamera.farClipPlane = 190f;
-            Debug.Log("ES_WUHAN_VISUAL: collision-free Wuhan road, urban facades, hillside and 5-tier tower authored.");
+            Debug.Log("ES_WUHAN_VISUAL: collision-free street, hillside and landmark; legacy graybox mesh renderers hidden.");
         }
+
+        [MenuItem("English Strike/Art/Remove Wuhan Visual Pass (Restore Graybox)")]
+        public static void RemoveFromCombatLab()
+        {
+            if (!File.Exists(ProjectBuilder.ScenePath)) return;
+            var scene = EditorSceneManager.OpenScene(ProjectBuilder.ScenePath, OpenSceneMode.Single);
+            RemoveVisuals();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene, ProjectBuilder.ScenePath);
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void RemoveVisuals()
+        {
+            RestoreLegacyRendering();
+            var root = GameObject.Find(RootName);
+            if (root) UnityEngine.Object.DestroyImmediate(root);
+            foreach (var robot in UnityEngine.Object.FindObjectsByType<EnglishStrike.EnemyBrain>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (robot && robot.visual)
+                {
+                    var detail = robot.visual.Find("Wuhan_Robot_Armor_Detail");
+                    if (detail) UnityEngine.Object.DestroyImmediate(detail.gameObject);
+                }
+            foreach (var weapon in UnityEngine.Object.FindObjectsByType<EnglishStrike.Weapon>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (weapon && weapon.model)
+                {
+                    var detail = weapon.model.Find("Wuhan_XR24_Visual_Detail");
+                    if (detail) UnityEngine.Object.DestroyImmediate(detail.gameObject);
+                }
+        }
+
+        // Only visual components: no Collider, NavMeshAgent, EnemyBrain or target
+        // components are changed. The collision shells of old covers remain visible.
+        public static int SetLegacyVisualsVisible(bool visible)
+        {
+            var legacy = GameObject.Find("GRAYBOX_A_NotFinalArt");
+            if (!legacy) return 0;
+            int affected = 0;
+            foreach (var renderer in legacy.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                string name = renderer.gameObject.name;
+                if (name == "Cover" || name == "CoverBand" ||
+                    name.StartsWith("Crate", StringComparison.Ordinal) ||
+                    name.StartsWith("Barrel", StringComparison.Ordinal))
+                    continue;
+                renderer.enabled = visible;
+                affected++;
+            }
+            return affected;
+        }
+
+        static void SuppressLegacyRendering() => SetLegacyVisualsVisible(false);
+        static void RestoreLegacyRendering() => SetLegacyVisualsVisible(true);
 
         static void SetupMaterials()
         {
