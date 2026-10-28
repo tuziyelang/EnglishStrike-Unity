@@ -67,6 +67,55 @@ namespace EnglishStrike.Tests
             finally { Object.DestroyImmediate(visual); }
         }
 
+        [TestCase("GOLD_GLAZE", "Tier1_ImportedMesh", "Tower_GlazedGold")]
+        [TestCase("GOLD_DETAILS", "", "Tower_GlazedGold")]
+        [TestCase("", "Tier3_CurvedGlazedRoof", "Tower_GlazedGold")]
+        [TestCase("DARK_TIMBER", "Tier5_ImportedMesh", "Tower_Roof_Underside")]
+        [TestCase("RED_LACQUER", "Tier3_Pillars", "Tower_Red_Lacquer")]
+        [TestCase("WINDOW_GLASS", "Tier2_Galleries", "Shop_Window_Glass")]
+        [TestCase("", "Tier1_WindowMullions", "Stone_Pavement")]
+        [TestCase("BLACK_SIGN", "FrontNameboard", "Metal_Dark")]
+        public void ImportMaterialClassificationWorksWithoutGeneratedAssets(
+            string importedName, string objectName, string expected)
+        {
+            Assert.That(EnglishStrike.Editor.WuhanHuanghelouModelPass.ClassifyMaterial(
+                importedName, objectName), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void EmptyAndIncorrectlyScaledTowerKeepExistingLandmark()
+        {
+            Assert.That(EnglishStrike.Editor.WuhanHuanghelouModelPass.ValidateSource(
+                null, out int absentTriangles, out float absentHeight, out string absentReason),
+                Is.False);
+            Assert.That(absentReason, Does.Contain("Missing"));
+
+            var root = new GameObject("IncorrectScaleTower");
+            var mesh = new Mesh();
+            var child = new GameObject("IncorrectMesh");
+            child.transform.SetParent(root.transform, false);
+            var filter = child.AddComponent<MeshFilter>();
+            child.AddComponent<MeshRenderer>();
+            mesh.vertices = new[] {
+                new Vector3(-1,0,-1), new Vector3(1,0,-1),
+                new Vector3(0,2,1) };
+            mesh.triangles = new[] {0,1,2};
+            filter.sharedMesh = mesh;
+            try
+            {
+                bool valid = EnglishStrike.Editor.WuhanHuanghelouModelPass.ValidateSource(
+                    root, out int triangles, out float height, out string reason);
+                Assert.That(valid, Is.False);
+                Assert.That(triangles, Is.EqualTo(1));
+                Assert.That(reason, Does.Contain("triangles"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+                Object.DestroyImmediate(mesh);
+            }
+        }
+
         [Test]
         public void ArchitectureImporterScriptHasStableGuid()
         {
