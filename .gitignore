@@ -13,3 +13,6 @@
 
 # Reproducible generated third-party PBR import, fetched only on developer request
 /Assets/EnglishStrike/Generated/HighFidelityMaul/
+
+# Only staged from the verified source pack on request
+/Assets/EnglishStrike/Generated/HighFidelityLaser/
