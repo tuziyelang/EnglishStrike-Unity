@@ -63,6 +63,9 @@ namespace EnglishStrike.Editor
             WuhanStreetPolish.Build(root.transform);
             WuhanFacadeDetailPass.Build(root.transform);
             WuhanRoofSilhouettePass.Build(root.transform);
+            // Prefer the Git-tracked 51.4m A2 OBJ. On missing/incomplete import
+            // keep the original five-tier generated landmark and its roof details.
+            WuhanHuanghelouModelPass.Apply(root.transform);
             CreateOutdoorSun(root.transform);
             SuppressLegacyRendering();
             SetLegacyLightsVisible(false);
