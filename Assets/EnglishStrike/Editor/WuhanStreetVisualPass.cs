@@ -217,7 +217,14 @@ namespace EnglishStrike.Editor
             if (target.HasProperty("_MetallicGlossMap"))
             {
                 target.SetTexture("_MetallicGlossMap", mask);
-                target.EnableKeyword("_METALLICGLOSSMAP");
+                // URP Lit uses _METALLICSPECGLOSSMAP; Built-in Standard uses
+                // _METALLICGLOSSMAP. An incorrect variant keyword silently
+                // loses the source's packed metallic + alpha smoothness map.
+                if (target.shader && target.shader.name.StartsWith("Universal Render Pipeline/", StringComparison.Ordinal))
+                    target.EnableKeyword("_METALLICSPECGLOSSMAP");
+                else
+                    target.EnableKeyword("_METALLICGLOSSMAP");
+                if (target.HasProperty("_WorkflowMode")) target.SetFloat("_WorkflowMode", 1f);
                 if (target.HasProperty("_Smoothness")) target.SetFloat("_Smoothness", 1f);
                 if (target.HasProperty("_SmoothnessTextureChannel"))
                     target.SetFloat("_SmoothnessTextureChannel", 0f);
