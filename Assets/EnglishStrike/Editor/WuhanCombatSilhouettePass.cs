@@ -15,6 +15,8 @@ namespace EnglishStrike.Editor
     {
         const string Path = "Assets/EnglishStrike/Generated/WuhanLookDev/";
         const string DetailName = "Wuhan_Bevelled_Combat_Shell";
+        public const string ImportedSentryName = "Wuhan_Sentry_A1_ImportedMesh";
+        public const string ImportedSentryAsset = "Assets/EnglishStrike/ArtSource/Combat/ES_Sentry_A1.obj";
         // Per-build cache avoids generating a new mesh for every repeated robot.
         static readonly Dictionary<string, Mesh> SharedMeshes =
             new Dictionary<string, Mesh>(StringComparer.Ordinal);
@@ -28,6 +30,9 @@ namespace EnglishStrike.Editor
 
         public static void Build()
         {
+            // Repeated editor generation must restore hidden legacy renderers
+            // before replacing the previous imported model.
+            RestoreImportedSentries();
             SharedMeshes.Clear();
             var armor = Mat("Metal_Dark");
             var panel = Mat("Stone_Edge");
@@ -43,7 +48,10 @@ namespace EnglishStrike.Editor
                 if (robot.kind == EnglishStrike.EnemyBrain.Kind.Drone)
                     Drone(shell, armor, panel, accent);
                 else
+                {
                     Sentry(shell, armor, panel, accent);
+                    TryReplaceSentryPrimitiveVisual(robot);
+                }
                 robotCount++;
             }
             foreach (var weapon in UnityEngine.Object.FindObjectsByType<EnglishStrike.Weapon>(
@@ -57,6 +65,125 @@ namespace EnglishStrike.Editor
             }
             Debug.Log("ES_WUHAN_COMBAT_SHELL: " + robotCount +
                 " robots and " + weaponCount + " XR24 models decorated (no collider).");
+        }
+
+        /// <summary>
+        /// Optional authored OBJ model (2,328 source triangles, 54 mesh groups).
+        /// It is stored in GitHub and imported by Unity as a real mesh asset,
+        /// unlike the Editor-generated prefab placeholders. No collider/AI logic.
+        /// </summary>
+        static bool TryReplaceSentryPrimitiveVisual(EnglishStrike.EnemyBrain robot)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ImportedSentryAsset);
+            if (!prefab) { Debug.LogWarning("ES_WUHAN_SENTRY: imported OBJ unavailable; keeping bevelled fallback."); return false; }
+            var model = PrefabUtility.InstantiatePrefab(prefab, robot.visual) as GameObject;
+            if (!model) { Debug.LogWarning("ES_WUHAN_SENTRY: OBJ instantiation failed; keeping bevelled fallback."); return false; }
+
+            model.name = ImportedSentryName;
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+            model.transform.localScale = Vector3.one;
+
+            var renderers = model.GetComponentsInChildren<MeshRenderer>(true);
+            if (renderers.Length == 0)
+            {
+                UnityEngine.Object.DestroyImmediate(model);
+                Debug.LogWarning("ES_WUHAN_SENTRY: imported OBJ has no renderers; keeping old robot.");
+                return false;
+            }
+            var cyan = EnsureSignalMaterial();
+            var ceramic = Mat("Stone_Pavement");
+            var dark = Mat("Metal_Dark");
+            var joints = Mat("Stone_Edge");
+            var orange = Mat("Warm_Light");
+
+            foreach (var renderer in renderers)
+            {
+                var previousMaterials = renderer.sharedMaterials;
+                var mapped = new Material[previousMaterials.Length];
+                for (int m = 0; m < previousMaterials.Length; m++)
+                {
+                    string importedName = previousMaterials[m] ? previousMaterials[m].name : "";
+                    mapped[m] = MapSentryMaterial(importedName, renderer.gameObject.name,
+                        ceramic, dark, joints, cyan, orange);
+                }
+                renderer.sharedMaterials = mapped;
+                // visual children are not targets: keep their gameplay hit-boxes
+                // in ProjectBuilder/EnemyBrain; this is only a presentation swap.
+            }
+            foreach (var renderer in robot.visual.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (!renderer || renderer.transform.IsChildOf(model.transform)) continue;
+                renderer.enabled = false; // baseline preserved by EnglishTarget.Bind
+            }
+            return true;
+        }
+
+        static Material MapSentryMaterial(string material, string groupName,
+            Material ceramic, Material dark, Material joints, Material cyan, Material orange)
+        {
+            string semantic = material;
+            if (string.IsNullOrEmpty(semantic) || semantic == "Default-Material")
+            {
+                // OBJ importers may not preserve source .mtl names; stable group
+                // names offer a visual-only fallback.
+                semantic = groupName.IndexOf("Signal", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    groupName.IndexOf("Visor", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    groupName.IndexOf("LightTube", StringComparison.OrdinalIgnoreCase) >= 0
+                    ? "signal_cyan"
+                    : groupName.IndexOf("Amber", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    groupName.IndexOf("Status", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    groupName.IndexOf("Knee_Signal", StringComparison.OrdinalIgnoreCase) >= 0
+                    ? "signal_orange"
+                    : groupName.IndexOf("Ceramic", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    groupName.IndexOf("Plate", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    groupName.IndexOf("Cap", StringComparison.OrdinalIgnoreCase) >= 0
+                    ? "ceramic_light" : "alloy_dark";
+            }
+            semantic = semantic.ToLowerInvariant();
+            if (semantic.Contains("signal_cyan")) return cyan;
+            if (semantic.Contains("signal_orange")) return orange;
+            if (semantic.Contains("ceramic_light")) return ceramic;
+            if (semantic.Contains("joint_dark")) return joints;
+            return dark;
+        }
+
+        static Material EnsureSignalMaterial()
+        {
+            string path = Path + "Sentry_Signal_Cyan.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material) return material;
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (!shader) shader = Shader.Find("Standard");
+            if (!shader) throw new InvalidOperationException("Missing shader for Sentry signal.");
+            material = new Material(shader) { name = "Sentry_Signal_Cyan" };
+            var color = new Color(.05f, .62f, .71f);
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
+            else if (material.HasProperty("_Color")) material.SetColor("_Color", color);
+            if (material.HasProperty("_EmissionColor"))
+            {
+                material.SetColor("_EmissionColor", color * 1.3f);
+                material.EnableKeyword("_EMISSION");
+            }
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
+        public static int RestoreImportedSentries()
+        {
+            int restored = 0;
+            foreach (var robot in UnityEngine.Object.FindObjectsByType<EnglishStrike.EnemyBrain>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (!robot || !robot.visual || robot.kind != EnglishStrike.EnemyBrain.Kind.Sentry) continue;
+                var imported = robot.visual.Find(ImportedSentryName);
+                if (!imported) continue;
+                foreach (var renderer in robot.visual.GetComponentsInChildren<MeshRenderer>(true))
+                    if (renderer && !renderer.transform.IsChildOf(imported)) renderer.enabled = true;
+                UnityEngine.Object.DestroyImmediate(imported.gameObject);
+                restored++;
+            }
+            return restored;
         }
 
         static Transform Fresh(Transform parent)
