@@ -1,0 +1,20 @@
+{
+  "name": "ES_Sentry_G03",
+  "format": "gzip-concatenated-binary-parts",
+  "part_count": 8,
+  "part_size": 89700,
+  "compressed_bytes": 715679,
+  "compressed_sha256": "758ad9727c301c9086a6ebc06362e3fce85a9293813b9936230fc04156d40174",
+  "uncompressed_bytes": 3156914,
+  "uncompressed_sha256": "aaa15dd9ceb3955cb818c4bb9954772e95a0f3e733e4870cdbba07be1c9ee40f",
+  "triangles": 50304,
+  "mesh_groups": 274,
+  "blender_source": "Higgsfield 3D Jutsu project 83155412-bc6d-454c-9350-92860ca5a3ed revision 8 geometry; rev9 material updates are in Blender only",
+  "model_dimensions_m": [
+    2.2821,
+    3.2395,
+    0.991
+  ],
+  "status": "staged for import only; NOT ready as game-quality model",
+  "license": "Original user-owned English Strike production asset; not external licensed mesh"
+}
