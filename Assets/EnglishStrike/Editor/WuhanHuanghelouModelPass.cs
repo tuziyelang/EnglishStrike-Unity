@@ -177,7 +177,8 @@ namespace EnglishStrike.Editor
                 description.Contains("GOLD_DETAILS") ||
                 description.Contains("CURVEDGLAZEDROOF") ||
                 description.Contains("ROOFSPINE") ||
-                description.Contains("FINIAL"))
+                description.Contains("FINIAL") ||
+                description.Contains("TOPCROWN"))
                 return "Tower_GlazedGold";
             if (description.Contains("DARK_TIMBER") ||
                 description.Contains("MAINCORE") ||
@@ -186,7 +187,9 @@ namespace EnglishStrike.Editor
             if (description.Contains("RED_LACQUER") ||
                 description.Contains("LANTERN_RED") ||
                 description.Contains("PILLARS") ||
-                description.Contains("BALUSTER"))
+                description.Contains("BALUSTER") ||
+                description.Contains("WINDOWMULLIONS") ||
+                description.Contains("FRONTLANTERNS"))
                 return "Tower_Red_Lacquer";
             if (description.Contains("WINDOW_GLASS") ||
                 description.Contains("GALLERIES"))
