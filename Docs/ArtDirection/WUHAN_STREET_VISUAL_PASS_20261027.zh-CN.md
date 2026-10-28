@@ -75,3 +75,23 @@
 2. **要回滚**，用 `English Strike → Art → Remove Wuhan Visual Pass (Restore Graybox)`，而不是直接删除 `WUHAN_STREET_ALPHA_VISUAL_PASS` 根节点。
 3. 检查同一机器人仍有 `EnglishTarget`，枪口挂点没变化，NavMesh 原始数据存在。场景 Renderer 层与场景烘焙 Collider 必须分别核对。
 
+
+## 2026-10-28 第三轮：街区细节 + 摄影PBR资源实际接入
+
+### 真实提交内容
+
+1. **建筑细节模块**：`Assets/EnglishStrike/Editor/WuhanFacadeDetailPass.cs` + .meta；
+   - 基于现有8×2组沿街店面，创建更多有辨识度的店门、窗格、卷帘/百叶、檐线、空调外机和部分露台；
+   - 基于现有10×2组远景建筑，添加女儿墙、屋顶储水/机电箱；
+   - `WuhanStreetPolish.BoxMeshBatch` 将每一栋的相似材质装饰合成少量 Mesh .asset，且新对象不带Collider；
+   - 已在 `WuhanStreetVisualPass.BuildVisuals` 的场景链中挂接，非单纯未调用的代码。
+2. **真实摄影衍生资源复用**：从仓库原 `feature/huanghelou-unity-review-20261021`（PR #11）逐Blob复用**9张**512×512纹理到 `Assets/EnglishStrike/ArtSource/WuhanRoofPBR/`，含 `glaze/timber/lacquer` 各自 BaseColor、Normal、MetallicSmoothness。Git对象二进制原样复制，不修改来源；另提交9个 `.png.meta` 与2个目录元数据，纹理类型明确：颜色sRGB、法线NormalMap/线性、金属度遮罩线性，带mipmap。总计约2.5MB原始PNG文件；**不等于实机显存占用**。
+3. **材质真正绑定**：`WuhanStreetVisualPass.ApplyRoofPhotoPbr` 将三组纹理绑定至原五层地标原型的琉璃金瓦、深色木制檐下和红漆立柱；使用URP Lit的 `_BaseMap`、`_BumpMap`、`_MetallicGlossMap`。着色器变体采用URP实际使用的 `_METALLICSPECGLOSSMAP` 和 `_NORMALMAP`；原Built-in Standard后备才使用 `_METALLICGLOSSMAP`。如果导入失败，记录警告并保留原有程序化纹理，避免整个场景因缺贴图不可用。
+4. **待执行验证**：`WuhanFacadeDetailPassTests.cs` 检查批量网格索引/脚本导入；`WuhanPhotoPbrImportTests.cs` 检查9张纹理的颜色空间、法线类型、mipmap及Unity URP材质关键词。
+
+### 重要边界：不能误报实景还原
+
+- 这九张纹理是原V7 CC0 ambientCG `RoofingTiles005` / `Wood039` 的艺术变色版，**不是现场采集的黄鹤楼表面**；保留 `Docs/ArtDirection/WuhanSouthGate/UnityReview/RoofBayV7/` 原来源与SHA-256清单。
+- **没有混入原 #11 的几何模型**，因为它只是独立屋檐且坐标系/LOD/位置尚需审查。仅复用已经明确来源和转换通道的纹理。
+- 贴图和新窗框可以改善单调感，但**当前仍是程序化几何原型**，距离用户认可的真实武汉摄影级场景仍有显著距离；需要多视角真实参照建立更精确的黄鹤楼建筑形态、独立机器人/枪械高质量模型与可交互的真实场景。
+- 当前这批材质和新增装饰**没有 Unity Editor 实际导入、场景生成、画面截图、运行测试、APK与手机验证**。不能把新增EditMode测试的存在当作已通过；尚未运行付费云作业。
