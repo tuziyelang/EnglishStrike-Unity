@@ -210,6 +210,10 @@ namespace EnglishStrike.Editor
                 FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 if (!robot || !robot.visual) continue;
+                // Experimental G03 must come off FIRST so the original A1
+                // importer can restore its source meshes without orphaning
+                // a hidden G03 preview or leaving double robot visuals.
+                restored += SentryG03VisualPreview.Restore(robot.visual);
                 restored += RestoreRoot(robot.visual, ImportedSentryName);
                 restored += RestoreRoot(robot.visual, ImportedDroneName);
             }
