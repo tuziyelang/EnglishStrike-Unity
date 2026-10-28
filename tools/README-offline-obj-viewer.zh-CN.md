@@ -1,35 +1,46 @@
-# 不用 Unity 云额度，在安卓手机上检查 English Strike 的真实 OBJ 3D 模型
+# English Strike 安卓原生3D模型预览｜零Unity额度
 
-本功能在 2026-10-28 加入 `feature/wuhan-street-tower-visual-20261027`（Draft PR #14）。核心文件：
-`tools/offline-obj-viewer.html`。
+**状态：单文件HTML内置了三种来自仓库的真实OBJ和MTL，已提交GitHub；尚未在用户Android设备实际运行验证。**
 
-## 能做到什么
+## 手机操作：只需下载一个网页
 
-这个页面是**没有外部依赖的 WebGL2 本地模型查看器**，可以在支持WebGL2的安卓 Chrome 等浏览器中，读取你手里的 `.obj` 和 `.mtl` 文件：单指旋转、双指缩放，切换已经加载的模型，显示三角面数量、模型原始坐标跨度和跳过的异常面数。
+1. 打开 GitHub 私有仓库 `tuziyelang/EnglishStrike-Unity`，切换到分支 `feature/wuhan-street-tower-visual-20261027`。
+2. 进入 `tools/offline-obj-viewer.html`，选择 **Raw（原始文件）** 并下载到手机。不要直接以GitHub的代码文本页面当作可运行的预览。
+3. 在手机文件管理器中打开下载的 `offline-obj-viewer.html`，选择用新版Chrome等支持WebGL2的浏览器打开。
+4. **无需下载其他模型文件**。默认打开仓库中真实的 Sentry A1 步兵机器人；顶部菜单可切换到 Drone A1 无人机、XR24 A1 枪械。单指旋转，双指缩放。
+5. 点 **保存预览PNG**，导出当前角度供后续讨论美术问题。文件名带 `OBJ_not_Unity` 以避免误当Unity实际游戏截图。若浏览器禁止从`file://`网页下载，可使用手机原生系统截图。
 
-- **真实输入**：当前GitHub仓库四个独立OBJ模型，而非AI概念图：
-  - `Assets/EnglishStrike/ArtSource/WuhanArchitecture/ES_Huanghelou_A2.obj`（黄鹤楼五层建筑）；
-  - `Assets/EnglishStrike/ArtSource/Combat/ES_Sentry_A1.obj`（步兵机器人）；
-  - `Assets/EnglishStrike/ArtSource/Combat/ES_Drone_A1.obj`（无人机）；
-  - `Assets/EnglishStrike/ArtSource/Combat/ES_XR24_A1.obj`（第一人称枪械）。
-- **显示材质**：同时选择相应 `.mtl` 文件时使用 `newmtl` / `Kd` 颜色；未附MTL时根据对象/材料名称使用简化色板。使用实时方向光的基础明暗计算。
-- **不需要**：Unity Personal / Unity Cloud Build、APK、账号登录、第三方CDN、联网渲染、付费服务。
-- **不做**：Unity URP真正PBR、贴图法线、黄鹤楼+武汉街景的一体化运行场景、机器人动画、射击/触屏HUD、真实场景遮挡或Android FPS测量。因此它是 **源模型检查器**，不是Unity游戏实机渲染。
+### 内置源数据与可验证性
 
-## 仅用安卓手机的操作
+单个HTML文件现在直接内嵌以下三个真实 OBJ / MTL 的**完整原始文本**（不是生成的图片和手工替代模型）：
 
-1. 打开 GitHub 私有仓库 `tuziyelang/EnglishStrike-Unity`，切换到 `feature/wuhan-street-tower-visual-20261027` 分支。
-2. 在 `tools/` 中找到 `offline-obj-viewer.html`，点 **Raw / Download raw file** 保存到手机本地。
-3. 在 `Assets/EnglishStrike/ArtSource/` 下选择你想看的模型 `.obj`，以及相邻的同名 `.mtl`，都下载到手机。例如先下载 `Combat/ES_Sentry_A1.obj` 和 `Combat/ES_Sentry_A1.mtl`，文件较小（机器人OBJ约74KB）。
-4. 从手机文件管理器使用 Chrome（或支持WebGL2的浏览器）打开刚保存的 `offline-obj-viewer.html`。
-5. 点页面右上角 **选择OBJ/MTL**，一次选择下载的 `.obj` 和 `.mtl`。浏览器如果限制多选，可以先只选OBJ，查看结构（颜色将使用默认色板）。
-6. 单指旋转、双指缩放；用顶部下拉选择其它已导入模型。
+| 内置模型 | 顶点数 | 三角面数 |
+|---|---:|---:|
+| Sentry A1 地面机器人 | 1,402 | 2,328 |
+| Drone A1 无人机 | 1,248 | 2,356 |
+| XR24 A1 枪械 | 552 | 976 |
 
-浏览器若将 HTML 当作文本打开，请先从文件管理器选择 **在浏览器中打开**。个别手机浏览器限制本地HTML/WebGL2，这不意味着OBJ模型或Unity工程一定损坏。
+每个内置OBJ保留了源Git Blob SHA。提交时通过GitHub远端重新读取对比，三套内置OBJ和MTL内容与原工程文件**逐字一致**。对应内置脚本和文件的持续一致性可用 **Node.js（只读，无第三方库）**执行：
 
-## 哪些事情仍需要完成
+```sh
+node tools/verify-offline-obj-viewer.mjs
+```
 
-- 本次已将离线预览**工具源码**真实提交GitHub，但还没有用户手机实际打开成功反馈；不能声称该页面已通过安卓真机验证。
-- 模型尺寸、真实取景、材料和建筑造型必须用真实预览结果逐项核查，特别是目前和用户认可的三张摄影级目标图之间还有显著差异。
-- 现有武汉街景仍有一部分在 Unity `WuhanStreetVisualPass` 中程序生成，并非独立 OBJ；所以这个HTML当前不会加载整个武汉街区。这部分应在实际 Unity Editor 或以后单独导出时验收。
-- 不触发Unity Cloud计费，不合并 `main`，PR保持Draft。
+这个脚本在本地检验HTML的JavaScript语法、Git Blob SHA一致性、顶点/三角面拓扑以及无外部CDN依赖；**本次没有宣称已执行该Node脚本或在Chrome完成图形测试**。
+
+## 黄鹤楼：源文件仍可通过手机单独载入
+
+`ES_Huanghelou_A2.obj` 是一个约2.3MB的完整五层建筑研究网格；为避免手机预览HTML本身过大，当前版本**没有将黄鹤楼内嵌**。要查看真实建筑，仍可另外下载：
+
+- `Assets/EnglishStrike/ArtSource/WuhanArchitecture/ES_Huanghelou_A2.obj`
+- `Assets/EnglishStrike/ArtSource/WuhanArchitecture/ES_Huanghelou_A2.mtl`
+
+网页右上角选择这两个文件后可加载。大模型加载时间和内存会高于三种战斗模型，手机性能差异需真机验证。
+
+## 质量边界
+
+这是纯本地WebGL2 **OBJ网格+MTL基础色+方向光的几何预览器**。它不是Unity编辑器截图，不能验证游戏内真实PBR材质、按键/射击/弹药/听力模式、场景遮挡、安卓实际FPS，也不会生成APK。
+
+武汉街景的一部分仍由Unity `WuhanStreetVisualPass` 代码运行时生成，尚未导出为独立OBJ，因此这版网页不是可步行的武汉游戏地图。
+
+**不调用Unity Cloud Build，不需要购买额度。main不改，PR保持Draft。**
