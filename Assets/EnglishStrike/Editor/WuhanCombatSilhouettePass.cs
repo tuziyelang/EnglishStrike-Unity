@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -14,6 +15,9 @@ namespace EnglishStrike.Editor
     {
         const string Path = "Assets/EnglishStrike/Generated/WuhanLookDev/";
         const string DetailName = "Wuhan_Bevelled_Combat_Shell";
+        // Per-build cache avoids generating a new mesh for every repeated robot.
+        static readonly Dictionary<string, Mesh> SharedMeshes =
+            new Dictionary<string, Mesh>(StringComparer.Ordinal);
 
         static Material Mat(string name)
         {
@@ -24,6 +28,7 @@ namespace EnglishStrike.Editor
 
         public static void Build()
         {
+            SharedMeshes.Clear();
             var armor = Mat("Metal_Dark");
             var panel = Mat("Stone_Edge");
             var accent = Mat("Robot_Visor_Red");
@@ -73,12 +78,23 @@ namespace EnglishStrike.Editor
                 Mathf.RoundToInt(size.z * 1000) + "_" +
                 Mathf.RoundToInt(bevel * 1000);
             string file = Path + "Armor_" + key + ".asset";
-            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(file);
-            if (!mesh)
+            if (!SharedMeshes.TryGetValue(key, out var mesh))
             {
-                mesh = BeveledBlock(size, bevel);
-                mesh.name = key;
-                AssetDatabase.CreateAsset(mesh, file);
+                var generated = BeveledBlock(size, bevel);
+                generated.name = key;
+                mesh = AssetDatabase.LoadAssetAtPath<Mesh>(file);
+                if (mesh)
+                {
+                    EditorUtility.CopySerialized(generated, mesh);
+                    UnityEngine.Object.DestroyImmediate(generated);
+                    EditorUtility.SetDirty(mesh);
+                }
+                else
+                {
+                    mesh = generated;
+                    AssetDatabase.CreateAsset(mesh, file);
+                }
+                SharedMeshes.Add(key, mesh);
             }
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(root, false);
