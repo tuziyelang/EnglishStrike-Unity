@@ -129,3 +129,21 @@
 2. 在真实手机横屏视角检查HUD与新武器模型是否遮挡准星；确认机器人装甲随 `EnemyBrain.visual` 更新且没有破坏射击碰撞。
 3. 进行真实武汉建筑的多视角细化与材质归一化，再将既有V7屋檐研究件择优应用为精模资产，不能直接堆叠模块冒充整栋建筑。
 4. 如需使用 Unity Cloud Build 进行后续真实APK验证，仍须用户单独批准；本轮没有触发付费作业。
+
+## 2026-10-28 第五轮：Git追踪的真实OBJ机器人资源与听力界面兼容修复
+
+相对于前四轮仅在 Unity Editor 运行后才能生成的机器人切角外壳，本次实际向 Git 仓库写入可直接导入标准OBJ的硬表面机器人源网格：
+
+- `Assets/EnglishStrike/ArtSource/Combat/ES_Sentry_A1.obj` + `.obj.meta`：**真实ASCII三维模型数据**，54个语义物件、1,402个顶点、2,328个有效三角面，包含头盔、胸甲、动力舱、手臂关节、腿部连杆、足部、背包与信号灯，单位米、+Y为上、+Z为正面。
+- `ES_Sentry_A1.mtl` + `.mtl.meta`：6组可区分材料。此文件是本项目此次原创的非扫描原型，不是高精度商业模型、摄影级3D雕刻或真实厂商授权模型；没有贴图UV、骨骼、独立碰撞、蒙皮和动画。
+- 第一次写入OBJ时，16组圆柱/连杆网格的400个顶点带无效坐标；**已在同一分支后续提交修复**，并清掉108个零面积三角形。最后从Git远端重新解析实际OBJ：1,402个顶点均是有限值、2,328个三角形索引有效，零面积三角形为0。
+- `Assets/EnglishStrike/Editor/WuhanCombatSilhouettePass.cs`：创建场景时，**只给Sentry机器人**优先尝试 `AssetDatabase.LoadAssetAtPath<GameObject>` 导入OBJ，再用 `PrefabUtility.InstantiatePrefab` 放在现有 `EnemyBrain.visual`。材质从源 MTL 名/部件名称映射到URP本项目材质。若导入缺失或无法实例化，保留上一轮可生成切角外壳作为视觉后备。
+- 新 OBJ 显示时，仅隐藏既有低保真 `MeshRenderer`。**不禁用原Collider、不移动 `EnemyBrain.muzzle`、不更改 `EnglishTarget`/ListeningCombatModel的答题语义**。手动还原视觉层时恢复旧渲染、删除OBJ实例，和原训练场灰盒回退菜单协调。
+- `Assets/EnglishStrike/Runtime/EnglishTarget.cs`：兼容性修复。之前 `SetSolved(false)` 无条件显示全部原始机器人 Renderer，使新的OBJ外观被旧方块穿透。现在在首次 Bind 时保存原始 Renderer/Collider启用状态，每轮重新出题时只恢复原本启用的网格/碰撞；不触碰 XP、语音、射击判定与错题记录。
+- 新增 `SentryA1ModelImportTests.cs` 和 `EnglishTargetVisibilityTests.cs` + 对应 .meta：计划在 Unity EditMode 检查 OBJ 导入后顶点坐标、三角形、Collider，以及下一轮仍隐藏旧方块的行为。**测试只提交，未运行。**
+
+### 当前完成证明与剩余差距
+
+- **已实证**：GitHub实际存在可导入的OBJ/MTL源文本与 `.meta`；对远端OBJ进行独立三维顶点、三角形、几何零面积检查通过，确认不只是截图、提示词或者缺少源文件的生成器。
+- **尚未实证**：Unity 6000.3.22f1 的 ModelImporter 能否按预期绑定 `.mtl` 子材质、Prefabs实例化和VR视角显示、机器人关节摆动/碰撞一致性、安卓性能、真实阴影和光照。尤其当前源模型**无骨骼动画**，不应宣称已达到用户同意的照片级机器人效果。
+- **后续**：若导入成功，再将无人机与XR24的高质量原生网格源文件按同一流程逐个替换，避免只靠程序化方盒；最后才能共同执行Unity/安卓画面验收。
