@@ -57,7 +57,7 @@ namespace EnglishStrike.Editor
                 else
                 {
                     Sentry(shell, armor, panel, accent);
-                    TryReplaceSentryPrimitiveVisual(robot);
+                    TryReplaceSourceVisual(robot.visual, ImportedSentryAsset, ImportedSentryName, 10);
                 }
                 robotCount++;
             }
@@ -81,53 +81,6 @@ namespace EnglishStrike.Editor
         /// It is stored in GitHub and imported by Unity as a real mesh asset,
         /// unlike the Editor-generated prefab placeholders. No collider/AI logic.
         /// </summary>
-        static bool TryReplaceSentryPrimitiveVisual(EnglishStrike.EnemyBrain robot)
-        {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ImportedSentryAsset);
-            if (!prefab) { Debug.LogWarning("ES_WUHAN_SENTRY: imported OBJ unavailable; keeping bevelled fallback."); return false; }
-            var model = PrefabUtility.InstantiatePrefab(prefab, robot.visual) as GameObject;
-            if (!model) { Debug.LogWarning("ES_WUHAN_SENTRY: OBJ instantiation failed; keeping bevelled fallback."); return false; }
-
-            model.name = ImportedSentryName;
-            model.transform.localPosition = Vector3.zero;
-            model.transform.localRotation = Quaternion.identity;
-            model.transform.localScale = Vector3.one;
-
-            var renderers = model.GetComponentsInChildren<MeshRenderer>(true);
-            if (renderers.Length == 0)
-            {
-                UnityEngine.Object.DestroyImmediate(model);
-                Debug.LogWarning("ES_WUHAN_SENTRY: imported OBJ has no renderers; keeping old robot.");
-                return false;
-            }
-            var cyan = EnsureSignalMaterial();
-            var ceramic = Mat("Stone_Pavement");
-            var dark = Mat("Metal_Dark");
-            var joints = Mat("Stone_Edge");
-            var orange = Mat("Warm_Light");
-
-            foreach (var renderer in renderers)
-            {
-                var previousMaterials = renderer.sharedMaterials;
-                var mapped = new Material[previousMaterials.Length];
-                for (int m = 0; m < previousMaterials.Length; m++)
-                {
-                    string importedName = previousMaterials[m] ? previousMaterials[m].name : "";
-                    mapped[m] = MapSentryMaterial(importedName, renderer.gameObject.name,
-                        ceramic, dark, joints, cyan, orange);
-                }
-                renderer.sharedMaterials = mapped;
-                // visual children are not targets: keep their gameplay hit-boxes
-                // in ProjectBuilder/EnemyBrain; this is only a presentation swap.
-            }
-            foreach (var renderer in robot.visual.GetComponentsInChildren<MeshRenderer>(true))
-            {
-                if (!renderer || renderer.transform.IsChildOf(model.transform)) continue;
-                renderer.enabled = false; // baseline preserved by EnglishTarget.Bind
-            }
-            return true;
-        }
-
         /// <summary>
         /// Replaces only the visible mesh geometry. Muzzle, hitboxes, AI and
         /// firing/recoil/ADS scripts stay in the pre-existing model hierarchy.
