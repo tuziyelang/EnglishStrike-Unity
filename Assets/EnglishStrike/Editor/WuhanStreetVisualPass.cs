@@ -87,7 +87,7 @@ namespace EnglishStrike.Editor
         {
             // Before removing the decorative shell, restore the original
             // MeshRenderers that the imported OBJ replaced; physics is untouched.
-            WuhanCombatSilhouettePass.RestoreImportedSentries();
+            WuhanCombatSilhouettePass.RestoreImportedVisuals();
             RestoreLegacyRendering();
             SetLegacyLightsVisible(true);
             var root = GameObject.Find(RootName);
