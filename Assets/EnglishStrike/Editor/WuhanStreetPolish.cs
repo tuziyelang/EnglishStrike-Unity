@@ -269,7 +269,7 @@ namespace EnglishStrike.Editor
                     uvs.Add(Vector2.one); uvs.Add(Vector2.up);
                     // Both side orientations would otherwise be wrong for +/-Z,
                     // +/-X and +/-Y if all faces shared a winding.
-                    bool reverse = face == 1 || face == 2 || face == 5;
+                    bool reverse = face == 1 || face == 2 || face == 4;
                     if (reverse)
                     {
                         triangles.Add(start); triangles.Add(start + 2); triangles.Add(start + 1);
