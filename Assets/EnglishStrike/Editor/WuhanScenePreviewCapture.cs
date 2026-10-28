@@ -30,6 +30,15 @@ namespace EnglishStrike.Editor
             public string note;
         }
 
+        [MenuItem("English Strike/Art/Generate Scene and Capture 3 Unity PNGs (No APK)")]
+        public static void GenerateAndCapture()
+        {
+            // Builds a local editor scene and takes screenshots. No Android
+            // player build, cloud job, external connection or paid service.
+            ProjectBuilder.Generate();
+            Capture();
+        }
+
         [MenuItem("English Strike/Art/Capture Real Unity Wuhan Previews (No APK)")]
         public static void Capture()
         {
