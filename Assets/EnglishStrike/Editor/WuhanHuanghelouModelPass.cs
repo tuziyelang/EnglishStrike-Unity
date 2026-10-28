@@ -1,13 +1,14 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
 namespace EnglishStrike.Editor
 {
     /// <summary>
-    /// Imports an independently Git-tracked five-tier Huanghelou A2 OBJ into
-    /// the already-generated Wuhan street pass. Purely decorative: old collision
-    /// and NavMesh are untouched. Fallback remains the old parametric tower.
+    /// Transactional, purely visual import for the Git-tracked Huanghelou A2.
+    /// A broken OBJ or missing material must never hide the old landmark or
+    /// interrupt the playable CombatLab scene generation.
     /// </summary>
     public static class WuhanHuanghelouModelPass
     {
@@ -15,88 +16,147 @@ namespace EnglishStrike.Editor
             "Assets/EnglishStrike/ArtSource/WuhanArchitecture/ES_Huanghelou_A2.obj";
         public const string VisualRoot = "Huanghelou_FiveTier_Landmark_Proxy";
         public const string ImportedObject = "Huanghelou_A2_ImportedGeometry";
-        const string Mats = "Assets/EnglishStrike/Generated/WuhanLookDev/";
-
-        static Material Mat(string name)
-        {
-            return AssetDatabase.LoadAssetAtPath<Material>(Mats + name + ".mat");
-        }
+        const string Materials = "Assets/EnglishStrike/Generated/WuhanLookDev/";
+        const int MinimumTriangles = 10000;
+        const float MinimumHeight = 49f, MaximumHeight = 53f;
 
         /// <summary>
-        /// Returns true only if the model was imported and had real geometry.
-        /// On failure, the existing five-tier parametric model stays visible.
+        /// Validate that Unity imported genuine mesh geometry at the intended
+        /// scene scale. This also catches an accidental cm-versus-m conversion.
+        /// Only reads the model asset; it does not modify the scene.
         /// </summary>
+        public static bool ValidateSource(GameObject prefab, out int triangles,
+            out float height, out string reason)
+        {
+            triangles = 0; height = 0; reason = string.Empty;
+            if (!prefab) { reason = "Missing imported A2 OBJ"; return false; }
+            var filters = prefab.GetComponentsInChildren<MeshFilter>(true);
+            var renderers = prefab.GetComponentsInChildren<MeshRenderer>(true);
+            if (renderers.Length == 0 || filters.Length == 0)
+            {
+                reason = "No renderable mesh"; return false;
+            }
+            float bottom = float.PositiveInfinity, top = float.NegativeInfinity;
+            int readable = 0;
+            foreach (var filter in filters)
+            {
+                if (!filter || !filter.sharedMesh) continue;
+                var mesh = filter.sharedMesh;
+                for (int part = 0; part < mesh.subMeshCount; part++)
+                    triangles += (int)(mesh.GetIndexCount(part) / 3);
+                // Use transformed mesh BOUNDS (eight corners) rather than
+                // reading every vertex during import; OBJ still has UV/vertex
+                // validity checked by a separate Unity import test.
+                var bounds = mesh.bounds;
+                for (int x = -1; x <= 1; x += 2)
+                for (int y = -1; y <= 1; y += 2)
+                for (int z = -1; z <= 1; z += 2)
+                {
+                    var localCorner = bounds.center + new Vector3(
+                        x * bounds.extents.x, y * bounds.extents.y, z * bounds.extents.z);
+                    var inRoot = prefab.transform.InverseTransformPoint(
+                        filter.transform.TransformPoint(localCorner));
+                    bottom = Mathf.Min(bottom, inRoot.y);
+                    top = Mathf.Max(top, inRoot.y);
+                }
+                readable++;
+            }
+            height = readable == 0 ? 0 : top - bottom;
+            if (triangles < MinimumTriangles)
+            {
+                reason = "Only " + triangles + " triangles; expected a five-tier model";
+                return false;
+            }
+            if (height < MinimumHeight || height > MaximumHeight)
+            {
+                reason = "Model height " + height.ToString("F2") +
+                    "m outside expected 51.4m scale";
+                return false;
+            }
+            return true;
+        }
+
         public static bool Apply(Transform visualPassRoot)
         {
             if (!visualPassRoot) return false;
             var tower = visualPassRoot.Find(VisualRoot);
             if (!tower) return false;
+            // Restore any previous attempt before doing *anything* irreversible.
             Restore(tower);
-
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SourceModelPath);
-            if (!prefab)
+            if (!ValidateSource(prefab, out int triangleCount, out float modelHeight,
+                    out string reason))
             {
-                Debug.LogWarning("ES_HHL_A2: OBJ missing or not yet imported; using original parametric tower.");
+                Debug.LogWarning("ES_HHL_A2: " + reason +
+                    "; keeping original generated Huanghelou visible.");
                 return false;
             }
+
             var instance = PrefabUtility.InstantiatePrefab(prefab, tower) as GameObject;
             if (!instance)
             {
-                Debug.LogWarning("ES_HHL_A2: unable to instantiate imported OBJ, keeping fallback.");
+                Debug.LogWarning("ES_HHL_A2: instantiation failed; keeping original tower.");
                 return false;
             }
 
-            instance.name = ImportedObject;
-            instance.transform.localPosition = Vector3.zero;
-            instance.transform.localRotation = Quaternion.identity;
-            instance.transform.localScale = Vector3.one;
-
-            var meshRenderers = instance.GetComponentsInChildren<MeshRenderer>(true);
-            var meshFilters = instance.GetComponentsInChildren<MeshFilter>(true);
-            int triangleCount = 0;
-            foreach (var filter in meshFilters)
+            try
             {
-                if (!filter || !filter.sharedMesh) continue;
-                var mesh = filter.sharedMesh;
-                for (int sub = 0; sub < mesh.subMeshCount; sub++)
-                    triangleCount += (int)(mesh.GetIndexCount(sub) / 3);
-            }
-            if (meshRenderers.Length == 0 || triangleCount < 10000)
-            {
-                UnityEngine.Object.DestroyImmediate(instance);
-                Debug.LogWarning("ES_HHL_A2: incomplete imported mesh, keeping original parametric tower.");
-                return false;
-            }
+                instance.name = ImportedObject;
+                instance.transform.localPosition = Vector3.zero;
+                instance.transform.localRotation = Quaternion.identity;
+                instance.transform.localScale = Vector3.one;
 
-            foreach (var collider in instance.GetComponentsInChildren<Collider>(true))
-                UnityEngine.Object.DestroyImmediate(collider);
-
-            foreach (var renderer in meshRenderers)
-            {
-                // OBJ may import either multiple nodes, or multiple submeshes
-                // under one node. Respect the imported material name first.
-                var old = renderer.sharedMaterials;
-                var output = new Material[Mathf.Max(1, old.Length)];
-                for (int slot = 0; slot < output.Length; slot++)
+                // Build a complete replacement material plan before hiding a
+                // single legacy MeshRenderer, so missing PBR materials cannot
+                // leave a half-replaced landmark in the playable scene.
+                var planned = new Dictionary<MeshRenderer, Material[]>();
+                foreach (var renderer in instance.GetComponentsInChildren<MeshRenderer>(true))
                 {
-                    string declared = slot < old.Length && old[slot] ? old[slot].name : "";
-                    output[slot] = ResolveMaterial(declared, renderer.gameObject.name);
+                    var source = renderer.sharedMaterials;
+                    var assigned = new Material[Mathf.Max(1, source.Length)];
+                    for (int i = 0; i < assigned.Length; i++)
+                    {
+                        string imported = i < source.Length && source[i] ? source[i].name : "";
+                        assigned[i] = ResolveMaterial(imported, renderer.gameObject.name);
+                    }
+                    planned.Add(renderer, assigned);
                 }
-                renderer.sharedMaterials = output;
-                renderer.gameObject.layer = 0;
-                renderer.gameObject.isStatic = true; // Geometry and lighting never animate.
-            }
+                if (planned.Count == 0)
+                    throw new InvalidOperationException("A2 has no MeshRenderer after import.");
 
-            // Keep old tower as a reversible fallback, but never draw two
-            // overlapping roof systems (z-fighting and double draw calls).
-            foreach (var renderer in tower.GetComponentsInChildren<MeshRenderer>(true))
-                if (renderer && !renderer.transform.IsChildOf(instance.transform))
-                    renderer.enabled = false;
-            Debug.Log("ES_HHL_A2: imported landmark mesh, " + triangleCount +
-                " triangles; old generated tower renderers safely hidden.");
-            return true;
+                foreach (var collider in instance.GetComponentsInChildren<Collider>(true))
+                    UnityEngine.Object.DestroyImmediate(collider);
+                foreach (var pair in planned)
+                {
+                    pair.Key.sharedMaterials = pair.Value;
+                    pair.Key.gameObject.layer = 0;
+                    pair.Key.gameObject.isStatic = true;
+                }
+                foreach (var renderer in tower.GetComponentsInChildren<MeshRenderer>(true))
+                    if (renderer && !renderer.transform.IsChildOf(instance.transform))
+                        renderer.enabled = false;
+
+                Debug.Log("ES_HHL_A2: imported " + triangleCount + " triangles, " +
+                    modelHeight.ToString("F2") + "m tall. Old tower hidden; no new colliders.");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                // Important: no old renderer is hidden until all material
+                // assignments and physics stripping complete. Undo any partial
+                // renderer changes and retain the original generated tower.
+                UnityEngine.Object.DestroyImmediate(instance);
+                foreach (var renderer in tower.GetComponentsInChildren<MeshRenderer>(true))
+                    if (renderer) renderer.enabled = true;
+                Debug.LogError("ES_HHL_A2: import rolled back. " + ex.Message);
+                return false;
+            }
         }
 
+        /// <summary>
+        /// Restore old generated 3D renderers and remove only the imported A2.
+        /// No impact on road, NavMesh, target colliders or game logic.
+        /// </summary>
         public static int Restore(Transform tower)
         {
             if (!tower) return 0;
@@ -109,26 +169,40 @@ namespace EnglishStrike.Editor
             return 1;
         }
 
+        /// <summary>Pure material classification: does not require Unity assets.</summary>
+        public static string ClassifyMaterial(string declared, string nodeName)
+        {
+            string description = ((declared ?? "") + " " + (nodeName ?? "")).ToUpperInvariant();
+            if (description.Contains("GOLD_GLAZE") ||
+                description.Contains("GOLD_DETAILS") ||
+                description.Contains("CURVEDGLAZEDROOF") ||
+                description.Contains("ROOFSPINE") ||
+                description.Contains("FINIAL"))
+                return "Tower_GlazedGold";
+            if (description.Contains("DARK_TIMBER") ||
+                description.Contains("MAINCORE") ||
+                description.Contains("ROOFUNDER"))
+                return "Tower_Roof_Underside";
+            if (description.Contains("RED_LACQUER") ||
+                description.Contains("LANTERN_RED") ||
+                description.Contains("PILLARS") ||
+                description.Contains("BALUSTER"))
+                return "Tower_Red_Lacquer";
+            if (description.Contains("WINDOW_GLASS") ||
+                description.Contains("GALLERIES"))
+                return "Shop_Window_Glass";
+            if (description.Contains("BLACK_SIGN"))
+                return "Metal_Dark";
+            return "Stone_Pavement";
+        }
+
         public static Material ResolveMaterial(string declared, string nodeName)
         {
-            var description = (declared + " " + nodeName).ToUpperInvariant();
-            string chosen;
-            if (description.Contains("GOLD_GLAZE") ||
-                description.Contains("GOLD_DETAILS"))
-                chosen = "Tower_GlazedGold";
-            else if (description.Contains("DARK_TIMBER"))
-                chosen = "Tower_Roof_Underside";
-            else if (description.Contains("RED_LACQUER") ||
-                     description.Contains("LANTERN_RED"))
-                chosen = "Tower_Red_Lacquer";
-            else if (description.Contains("WINDOW_GLASS"))
-                chosen = "Shop_Window_Glass";
-            else if (description.Contains("BLACK_SIGN"))
-                chosen = "Metal_Dark";
-            else chosen = "Stone_Pavement";
-            var material = Mat(chosen);
+            var materialName = ClassifyMaterial(declared, nodeName);
+            var material = AssetDatabase.LoadAssetAtPath<Material>(
+                Materials + materialName + ".mat");
             if (!material)
-                throw new InvalidOperationException("ES_HHL_A2: missing generated URP material " + chosen);
+                throw new InvalidOperationException("Missing generated URP material " + materialName);
             return material;
         }
     }
