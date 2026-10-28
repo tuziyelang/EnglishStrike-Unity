@@ -73,7 +73,7 @@ namespace EnglishStrike.Tests
         [TestCase("DARK_TIMBER", "Tier5_ImportedMesh", "Tower_Roof_Underside")]
         [TestCase("RED_LACQUER", "Tier3_Pillars", "Tower_Red_Lacquer")]
         [TestCase("WINDOW_GLASS", "Tier2_Galleries", "Shop_Window_Glass")]
-        [TestCase("", "Tier1_WindowMullions", "Stone_Pavement")]
+        [TestCase("", "Tier1_WindowMullions", "Tower_Red_Lacquer")]
         [TestCase("BLACK_SIGN", "FrontNameboard", "Metal_Dark")]
         public void ImportMaterialClassificationWorksWithoutGeneratedAssets(
             string importedName, string objectName, string expected)
