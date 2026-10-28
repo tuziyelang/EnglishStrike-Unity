@@ -173,6 +173,58 @@ namespace EnglishStrike.Editor
             bark = Mat("Tree_Bark", new Color(.31f, .23f, .16f), 0, .16f, null);
             light = Mat("Warm_Light", new Color(.91f, .72f, .40f), .11f, .38f, null);
             roadMark = Mat("Road_White_Mark", new Color(.83f, .81f, .72f), 0, .19f, null);
+
+            // CC0 ambientCG-derived, colour-graded V7 *study* textures are copied
+            // unchanged from our separate roof review branch. Reuse their actual
+            // albedo/normal/mask channels on the proxy only; never claim this
+            // geometry is a faithful or physically surveyed Huanghelou model.
+            ApplyRoofPhotoPbr(gold, "glaze");
+            ApplyRoofPhotoPbr(roofDark, "timber");
+            ApplyRoofPhotoPbr(pillarRed, "lacquer");
+        }
+
+        public static bool ApplyRoofPhotoPbr(Material target, string prefix)
+        {
+            if (!target || string.IsNullOrWhiteSpace(prefix)) return false;
+            const string folder = "Assets/EnglishStrike/ArtSource/WuhanRoofPBR/";
+            var albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + prefix + "_BaseColor.png");
+            var normal = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + prefix + "_Normal.png");
+            var mask = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + prefix + "_MetallicSmoothness.png");
+            if (!albedo || !normal || !mask)
+            {
+                Debug.LogWarning("ES_WUHAN_PBR: missing imported photo-derived maps for " + prefix +
+                    "; using existing procedural material instead.");
+                return false;
+            }
+
+            if (target.HasProperty("_BaseMap"))
+            {
+                target.SetTexture("_BaseMap", albedo);
+                target.SetTextureScale("_BaseMap", Vector2.one);
+                target.SetColor("_BaseColor", Color.white); // source is already artistically graded
+            }
+            if (target.HasProperty("_MainTex"))
+            {
+                target.SetTexture("_MainTex", albedo);
+                target.SetTextureScale("_MainTex", Vector2.one);
+            }
+            if (target.HasProperty("_BumpMap"))
+            {
+                target.SetTexture("_BumpMap", normal);
+                target.EnableKeyword("_NORMALMAP");
+                if (target.HasProperty("_BumpScale")) target.SetFloat("_BumpScale", .26f);
+            }
+            if (target.HasProperty("_MetallicGlossMap"))
+            {
+                target.SetTexture("_MetallicGlossMap", mask);
+                target.EnableKeyword("_METALLICGLOSSMAP");
+                if (target.HasProperty("_Smoothness")) target.SetFloat("_Smoothness", 1f);
+                if (target.HasProperty("_SmoothnessTextureChannel"))
+                    target.SetFloat("_SmoothnessTextureChannel", 0f);
+                if (target.HasProperty("_Metallic")) target.SetFloat("_Metallic", 1f);
+            }
+            EditorUtility.SetDirty(target);
+            return true;
         }
 
         static Material Mat(string name, Color colour, float metallic, float smoothness, string texture)
