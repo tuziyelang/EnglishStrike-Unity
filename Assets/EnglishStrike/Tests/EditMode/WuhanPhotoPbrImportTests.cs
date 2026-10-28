@@ -49,6 +49,9 @@ namespace EnglishStrike.Tests
                     Is.SameAs(AssetDatabase.LoadAssetAtPath<Texture2D>(Folder + "glaze_Normal.png")));
                 Assert.That(material.GetTexture("_MetallicGlossMap"),
                     Is.SameAs(AssetDatabase.LoadAssetAtPath<Texture2D>(Folder + "glaze_MetallicSmoothness.png")));
+                Assert.That(material.IsKeywordEnabled("_METALLICSPECGLOSSMAP"), Is.True,
+                    "URP Lit must compile the metallic/smoothness texture shader variant.");
+                Assert.That(material.IsKeywordEnabled("_NORMALMAP"), Is.True);
             }
             finally { Object.DestroyImmediate(material); }
         }
