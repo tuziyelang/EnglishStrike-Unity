@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -59,6 +60,9 @@ namespace EnglishStrike.Editor
             if (!prefab) return false;
 
             Transform original = sentry.visual;
+            // Do not stack two experimental meshes: Maul can hide the old G03.
+            // Restoring it first also recovers the exact A1 renderer states.
+            MaulPbrVisualPreview.Restore(original);
             Restore(original);
             var instance = PrefabUtility.InstantiatePrefab(prefab, original) as GameObject;
             if (!instance) return false;
@@ -107,18 +111,22 @@ namespace EnglishStrike.Editor
                 }
                 foreach (var child in instance.GetComponentsInChildren<Transform>(true))
                     child.gameObject.layer = 10;
-                // After a complete successful load, hide the old A1/fallback
-                // MeshRenderers. Restore() can undo this without touching AI.
+                // Capture exact enabled flags. Previously hidden graybox
+                // meshes must remain hidden after the experiment is removed.
+                var originals = new List<Renderer>();
                 foreach (var renderer in original.GetComponentsInChildren<MeshRenderer>(true))
                     if (renderer && !renderer.transform.IsChildOf(instance.transform))
-                        renderer.enabled = false;
+                        originals.Add(renderer);
+                var state = instance.AddComponent<EnglishStrike.ExperimentalVisualRestoreState>();
+                state.Capture(originals.ToArray());
+                state.HideCaptured();
                 return true;
             }
             catch (Exception e)
             {
+                var state = instance.GetComponent<EnglishStrike.ExperimentalVisualRestoreState>();
+                if (state) state.Restore();
                 UnityEngine.Object.DestroyImmediate(instance);
-                foreach (var renderer in original.GetComponentsInChildren<MeshRenderer>(true))
-                    if (renderer) renderer.enabled = true;
                 throw new InvalidOperationException("G03 preview rolled back: " + e.Message, e);
             }
         }
@@ -128,15 +136,19 @@ namespace EnglishStrike.Editor
             if (!visualRoot) return 0;
             var imported = visualRoot.Find(ImportedNodeName);
             if (!imported) return 0;
-            foreach (var renderer in visualRoot.GetComponentsInChildren<MeshRenderer>(true))
-                if (renderer && !renderer.transform.IsChildOf(imported))
-                    renderer.enabled = true;
+            var state = imported.GetComponent<EnglishStrike.ExperimentalVisualRestoreState>();
+            if (state) state.Restore();
             UnityEngine.Object.DestroyImmediate(imported.gameObject);
             return 1;
         }
 
         public static Material MaterialFor(string semantic)
         {
+            // True Blender rev10 tactical palette for the original G03 source
+            // groups. These are URP scalar PBR parameters, NOT baked textures.
+            // The original source and default gameplay remain untouched.
+            var tactical = G03TacticalPbrPalette.GetOrCreate(semantic);
+            if (tactical) return tactical;
             string s = (semantic ?? "").ToLowerInvariant();
             string selected;
             if (s.Contains("emission") || s.Contains("optic") || s.Contains("eye"))
