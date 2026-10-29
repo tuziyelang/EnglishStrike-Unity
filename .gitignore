@@ -16,3 +16,6 @@
 
 # Only staged from the verified source pack on request
 /Assets/EnglishStrike/Generated/HighFidelityLaser/
+
+# Editor-generated native OBJ / textures from committed verified Git source parts
+/Assets/EnglishStrike/Generated/HighFidelityLaserNative/
