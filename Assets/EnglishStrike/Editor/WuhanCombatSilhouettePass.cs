@@ -223,7 +223,12 @@ namespace EnglishStrike.Editor
             foreach (var weapon in UnityEngine.Object.FindObjectsByType<EnglishStrike.Weapon>(
                 FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (weapon && weapon.model)
+                {
+                    // Remove experimental native PBR first so disabled A1
+                    // renderers return to their exact previously recorded state.
+                    restored += LaserNativeVisualPreview.Restore(weapon.model);
                     restored += RestoreRoot(weapon.model, ImportedXR24Name);
+                }
             return restored;
         }
 
