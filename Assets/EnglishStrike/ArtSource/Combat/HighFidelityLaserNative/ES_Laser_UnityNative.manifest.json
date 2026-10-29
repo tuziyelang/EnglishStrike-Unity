@@ -1,0 +1,19 @@
+{
+  "asset": "ES_Laser_UnityNative",
+  "original_asset": "Laser from FPS Weapons Pack v1.0.0 by Sotudios",
+  "license": "CC BY 4.0 attribution required",
+  "source_url": "https://sotudios.com/Assets/FPS-WeaponsPack/",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "original_glb_sha256": "7ff08e21a0af7c59b1b9c917d281a28bb88a57727336dd1a92fd014e8398d5d5",
+  "converted_bundle_sha256": "5e1f9f5253763067ea3601620f2a6c0633a1aa6eacd8ee76c79bb7e5955efeda",
+  "part_count": 6,
+  "part_size": 180000,
+  "total_bytes": 954921,
+  "files": {
+    "ES_Laser_Rifle.obj": "a8a3a6de694c6bbaa25984e5bc8e38c1eb6dd3e5de4a5456b3062094432bc0ad",
+    "ES_Laser_Rifle.mtl": "2d57b5bc74ac05c5a38b0afd4296950df34c1ccdd65a5815bf5630b2db18b3f6",
+    "ES_Laser_BaseColor.jpg": "125d77343e65b7c7c57dac4d47a68790b9efb99537954433fddf3ce18c87b128",
+    "ES_Laser_MetallicSmoothness.png": "2031ae03dea22bcce3e05b4fd64c56f0504324512c493eed63cb711273c3bf5a",
+    "LICENSE_CC_BY_4.0.txt": "d994f469a78d1cbb3ef57ddc0141d2c13d27506f38913fa85acf626fa60330d7"
+  }
+}
