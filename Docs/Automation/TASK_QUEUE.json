@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "repository": "tuziyelang/EnglishStrike-Unity",
+  "updatedAt": "2026-10-29",
+  "executionMode": "dry-run",
+  "safety": {
+    "allowPaidApi": false,
+    "allowUnityCloudBuild": false,
+    "allowAutoMerge": false,
+    "allowProductionWrites": false
+  },
+  "tasks": [
+    {
+      "id": "ES-AUTO-001",
+      "title": "Validate free automation queue and simulate dispatch",
+      "status": "ready",
+      "priority": 100,
+      "executor": "read-only",
+      "source": "automation/free-queue-gates-20261029",
+      "dependsOn": [],
+      "acceptance": [
+        "Queue schema validated with Node.js",
+        "Dry-run prints selected task without executing or writing to repository",
+        "Safety policy verified"
+      ],
+      "evidence": "GitHub Actions logs or local Node output"
+    },
+    {
+      "id": "ES-AUTO-002",
+      "title": "Review PR #14 laser native importer without Unity build",
+      "status": "blocked",
+      "priority": 90,
+      "executor": "codex",
+      "source": "PR #14 feature/wuhan-street-tower-visual-20261027",
+      "dependsOn": [
+        "ES-AUTO-001"
+      ],
+      "blockedReason": "Codex invocation and billing not authorized; review can be done manually",
+      "acceptance": [
+        "Identify compile risks from actual source",
+        "Report files inspected and issues without claiming Unity compile passed"
+      ],
+      "evidence": "Written static review and commit reference"
+    },
+    {
+      "id": "ES-AUTO-003",
+      "title": "Run Unity Editor 6000.3.22f1 import tests and inspect PBR render",
+      "status": "blocked",
+      "priority": 80,
+      "executor": "unity-editor",
+      "source": "PR #14 feature/wuhan-street-tower-visual-20261027",
+      "dependsOn": [
+        "ES-AUTO-002"
+      ],
+      "blockedReason": "Unity Editor execution environment unavailable; cloud build prohibited",
+      "acceptance": [
+        "Editor compilation and EditMode results recorded",
+        "Real Unity URP screenshots and material results attached"
+      ],
+      "evidence": "Unity editor logs, screenshots, test report"
+    },
+    {
+      "id": "ES-AUTO-004",
+      "title": "Validate actual Android APK controls, FPS, and scene quality",
+      "status": "blocked",
+      "priority": 70,
+      "executor": "human",
+      "source": "PR #14 feature/wuhan-street-tower-visual-20261027",
+      "dependsOn": [
+        "ES-AUTO-003"
+      ],
+      "blockedReason": "No authorized APK build or verified Android package",
+      "acceptance": [
+        "Installable APK tested on physical Android",
+        "FPS, input, visuals and listening mode documented"
+      ],
+      "evidence": "APK build log, device result and user approval"
+    }
+  ]
+}
