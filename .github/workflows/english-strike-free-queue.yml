@@ -1,0 +1,39 @@
+name: English Strike | free queue and policy checks
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/english-strike-free-queue.yml'
+      - 'AGENTS.md'
+      - 'Docs/Automation/**'
+      - 'tools/automation/**'
+  schedule:
+    # UTC: every 30 minutes. GitHub schedules run only from default branch.
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: english-strike-free-queue-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  read-only-queue-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ES_AUTOMATION_MODE: dry-run
+      ES_ALLOW_PAID: 'false'
+    steps:
+      - name: Checkout repository (read only)
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate task queue
+        run: node tools/automation/validate-queue.mjs
+      - name: Simulate dispatch (never executes tasks)
+        run: node tools/automation/dispatch-dry-run.mjs
+      - name: Check scheduling safety policy
+        run: node tools/automation/verify-safety.mjs
