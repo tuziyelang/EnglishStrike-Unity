@@ -13,7 +13,7 @@ assert.match(workflow, /ES_AUTOMATION_MODE: dry-run/);
 assert.match(workflow, /cancel-in-progress:\s*true/);
 assert.ok(!/secrets\.|git push|gh workflow run|npm install|npx |curl |wget |openai api|unity -batchmode/i.test(workflow),
   'Workflow contains paid, network, build, or write-capable steps');
-const commands = [...workflow.matchAll(/^\s*- run:\s*(.+)$/gm)].map(m => m[1].trim());
+const commands = [...workflow.matchAll(/^\s+run:\s*(.+)$/gm)].map(m => m[1].trim());
 assert.deepEqual(commands, [
   'node tools/automation/validate-queue.mjs',
   'node tools/automation/dispatch-dry-run.mjs',
