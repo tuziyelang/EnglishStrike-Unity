@@ -144,6 +144,11 @@ namespace EnglishStrike.Editor
 
         public static Material MaterialFor(string semantic)
         {
+            // True Blender rev10 tactical palette for the original G03 source
+            // groups. These are URP scalar PBR parameters, NOT baked textures.
+            // The original source and default gameplay remain untouched.
+            var tactical = G03TacticalPbrPalette.GetOrCreate(semantic);
+            if (tactical) return tactical;
             string s = (semantic ?? "").ToLowerInvariant();
             string selected;
             if (s.Contains("emission") || s.Contains("optic") || s.Contains("eye"))

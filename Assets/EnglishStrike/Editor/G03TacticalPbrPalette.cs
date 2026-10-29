@@ -1,0 +1,94 @@
+using System;
+using UnityEditor;
+using UnityEngine;
+
+namespace EnglishStrike.Editor
+{
+    /// <summary>
+    /// Unity URP Lit translation of the actual Blender G03 revision 10
+    /// tactical material look-dev. Material-only candidate: original mesh
+    /// and AI/colliders remain unchanged. No texture-bake claim.
+    /// </summary>
+    public static class G03TacticalPbrPalette
+    {
+        public const string GeneratedFolder =
+            "Assets/EnglishStrike/Generated/HighDetailG03/Materials";
+        public const int MaterialCount = 9;
+
+        // Source: Higgsfield 3D Jutsu G03 rev10 (2026-10-29), Blender 5.2.
+        // R/G/B values are Blender Principled BSDF Base Color inputs.
+        // Unity URP smoothness = 1 - Blender roughness.
+        static readonly string[] Names = {
+            "01_G03_SoftIvoryPaint", "02_G03_HighlightPorcelain",
+            "03_G03_SideWornCeramic", "04_G03_CarbonJoint",
+            "05_G03_MachinedSteel", "06_G03_Gunmetal",
+            "07_G03_ServiceOrange", "08_G03_ActuatorBrass",
+            "12_G03_DarkPanelWells"
+        };
+        static readonly float[,] Values = {
+            { .16f, .205f, .225f, .64f, .37f },
+            { .28f, .33f, .35f, .56f, .31f },
+            { .10f, .14f, .15f, .65f, .47f },
+            { .021f, .027f, .031f, .58f, .44f },
+            { .16f, .19f, .21f, .87f, .30f },
+            { .058f, .075f, .084f, .82f, .38f },
+            { .48f, .075f, .022f, .58f, .37f },
+            { .32f, .24f, .14f, .83f, .32f },
+            { .029f, .039f, .043f, .42f, .66f }
+        };
+
+        public static bool TryGetSpec(string semantic, out string sourceName,
+            out Color baseColor, out float metallic, out float smoothness)
+        {
+            sourceName = null;
+            baseColor = Color.white;
+            metallic = 0f;
+            smoothness = .5f;
+            if (string.IsNullOrEmpty(semantic)) return false;
+            for (int i = 0; i < Names.Length; i++)
+            {
+                if (semantic.IndexOf(Names[i], StringComparison.OrdinalIgnoreCase) < 0)
+                    continue;
+                sourceName = Names[i];
+                baseColor = new Color(Values[i, 0], Values[i, 1], Values[i, 2], 1f);
+                metallic = Values[i, 3];
+                smoothness = 1f - Values[i, 4];
+                return true;
+            }
+            return false;
+        }
+
+        public static Material GetOrCreate(string semantic)
+        {
+            if (!TryGetSpec(semantic, out string sourceName,
+                    out Color color, out float metal, out float smooth))
+                return null;
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (!shader)
+                throw new InvalidOperationException("G03 tactical URP Lit shader missing.");
+            string parent = "Assets/EnglishStrike/Generated/HighDetailG03";
+            if (!AssetDatabase.IsValidFolder(parent))
+                throw new InvalidOperationException(
+                    "Prepare G03 source before creating tactical materials.");
+            if (!AssetDatabase.IsValidFolder(GeneratedFolder))
+                AssetDatabase.CreateFolder(parent, "Materials");
+            string path = GeneratedFolder + "/" + sourceName + "_Tactical_URP.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!material)
+            {
+                material = new Material(shader) { name = sourceName + "_Tactical_URP" };
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = shader;
+            material.SetColor("_BaseColor", color);
+            material.SetFloat("_Metallic", metal);
+            material.SetFloat("_Smoothness", smooth);
+            // Do not claim the Blender Noise/Bump nodes have been baked:
+            // no metallic map, normal map, roughness map or emission map.
+            material.DisableKeyword("_METALLICSPECGLOSSMAP");
+            material.DisableKeyword("_NORMALMAP");
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+    }
+}
