@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -85,21 +86,25 @@ namespace EnglishStrike.Editor
                 foreach (var t in instance.GetComponentsInChildren<Transform>(true))
                     t.gameObject.layer = 10;
 
-                // Preserve existing original Colliders and EnemyBrain hierarchy.
-                // Hide old A1/G03 visuals ONLY after imported PBR materials and
-                // triangle counts pass validation.
+                // Preserve existing colliders, AI and the exact visibility of
+                // previously hidden graybox / A1 renderers on every restore.
+                // Capture only AFTER the candidate passed all geometry/PBR checks.
+                var originals = new List<Renderer>();
                 foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
-                    if (!renderer.transform.IsChildOf(instance.transform))
-                        renderer.enabled = false;
+                    if (renderer && !renderer.transform.IsChildOf(instance.transform))
+                        originals.Add(renderer);
+                var state = instance.AddComponent<EnglishStrike.ExperimentalVisualRestoreState>();
+                state.Capture(originals.ToArray());
+                state.HideCaptured();
                 Debug.Log("ES_MAUL: experimental PBR mesh preview, " + tris +
                     " triangles. Not validated in Android or PlayMode.");
                 return true;
             }
             catch
             {
+                var state = instance.GetComponent<EnglishStrike.ExperimentalVisualRestoreState>();
+                if (state) state.Restore();
                 UnityEngine.Object.DestroyImmediate(instance);
-                foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
-                    if (renderer) renderer.enabled = true;
                 throw;
             }
         }
@@ -109,9 +114,8 @@ namespace EnglishStrike.Editor
             if (!visual) return 0;
             var obj = visual.Find(ImportedNodeName);
             if (!obj) return 0;
-            foreach (var renderer in visual.GetComponentsInChildren<MeshRenderer>(true))
-                if (renderer && !renderer.transform.IsChildOf(obj))
-                    renderer.enabled = true;
+            var state = obj.GetComponent<EnglishStrike.ExperimentalVisualRestoreState>();
+            if (state) state.Restore();
             UnityEngine.Object.DestroyImmediate(obj.gameObject);
             return 1;
         }
