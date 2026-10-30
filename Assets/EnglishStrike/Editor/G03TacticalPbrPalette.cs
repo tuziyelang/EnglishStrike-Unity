@@ -97,8 +97,9 @@ namespace EnglishStrike.Editor
             material.SetColor("_BaseColor", color);
             material.SetFloat("_Metallic", metal);
             material.SetFloat("_Smoothness", smooth);
-            // Do not claim the Blender Noise/Bump nodes have been baked:
-            // no metallic map, normal map, roughness map or emission map.
+            // Original Blender Noise/Bump nodes were NOT baked. The optional
+            // portable micro-normal is a newly generated image texture;
+            // no metallic, roughness or emission texture maps are supplied.
             material.DisableKeyword("_METALLICSPECGLOSSMAP");
             if (normalMap)
             {
