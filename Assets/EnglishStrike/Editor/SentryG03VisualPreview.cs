@@ -92,6 +92,10 @@ namespace EnglishStrike.Editor
                 foreach (var renderer in meshRenderers)
                 {
                     string name = renderer.gameObject.name;
+                    var filter = renderer.GetComponent<MeshFilter>();
+                    // Rev8 OBJ has incomplete UV coverage. Never apply the
+                    // micro normal to an untextured/degenerate UV mesh.
+                    bool hasUsableUv = filter && HasUsableUv(filter.sharedMesh);
                     var slots = renderer.sharedMaterials;
                     var mapped = new Material[Mathf.Max(1, slots.Length)];
                     for (int i = 0; i < mapped.Length; i++)
@@ -105,7 +109,7 @@ namespace EnglishStrike.Editor
                             matName.IndexOf("material", StringComparison.OrdinalIgnoreCase) >= 0;
                         if (generic && slots.Length == OrderedMaterialNames.Length)
                             matName = OrderedMaterialNames[i];
-                        mapped[i] = MaterialFor(matName + " " + name);
+                        mapped[i] = MaterialFor(matName + " " + name, hasUsableUv);
                     }
                     renderer.sharedMaterials = mapped;
                 }
@@ -142,12 +146,28 @@ namespace EnglishStrike.Editor
             return 1;
         }
 
+        public static bool HasUsableUv(Mesh mesh)
+        {
+            if (!mesh || mesh.vertexCount < 3) return false;
+            var uv = mesh.uv;
+            if (uv == null || uv.Length != mesh.vertexCount) return false;
+            Vector2 first = uv[0];
+            for (int i = 1; i < uv.Length; i++)
+                if ((uv[i] - first).sqrMagnitude > 0.00000001f) return true;
+            return false;
+        }
+
         public static Material MaterialFor(string semantic)
+        {
+            return MaterialFor(semantic, false);
+        }
+
+        public static Material MaterialFor(string semantic, bool usePortableNormal)
         {
             // True Blender rev10 tactical palette for the original G03 source
             // groups. These are URP scalar PBR parameters, NOT baked textures.
             // The original source and default gameplay remain untouched.
-            var tactical = G03TacticalPbrPalette.GetOrCreate(semantic);
+            var tactical = G03TacticalPbrPalette.GetOrCreate(semantic, usePortableNormal);
             if (tactical) return tactical;
             string s = (semantic ?? "").ToLowerInvariant();
             string selected;

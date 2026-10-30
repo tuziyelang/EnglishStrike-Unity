@@ -1,4 +1,7 @@
 using NUnit.Framework;
+using System;
+using System.IO;
+using System.Security.Cryptography;
 using UnityEngine;
 using EnglishStrike.Editor;
 
@@ -6,6 +9,39 @@ namespace EnglishStrike.Tests
 {
     public sealed class G03TacticalPbrPaletteTests
     {
+        [Test]
+        public void ActualBlenderMicroNormalPngIsPresentAndUnmodified()
+        {
+            string root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            byte[] data = File.ReadAllBytes(Path.Combine(root,
+                G03TacticalPbrPalette.PortableNormalPath.Replace('/', Path.DirectorySeparatorChar)));
+            Assert.That(data.Length, Is.EqualTo(103807));
+            Assert.That(data[0], Is.EqualTo(137));
+            Assert.That(data[1], Is.EqualTo(80));
+            Assert.That(data[2], Is.EqualTo(78));
+            Assert.That(data[3], Is.EqualTo(71));
+            using (var sha = SHA256.Create())
+                Assert.That(BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant(),
+                    Is.EqualTo(G03TacticalPbrPalette.PortableNormalSha256));
+        }
+
+        [Test]
+        public void ExperimentalNormalIsOnlyUsedWhenMeshHasMeaningfulUv()
+        {
+            var mesh = new Mesh();
+            try
+            {
+                mesh.vertices = new[] { Vector3.zero, Vector3.right, Vector3.up };
+                mesh.triangles = new[] { 0, 1, 2 };
+                Assert.That(SentryG03VisualPreview.HasUsableUv(mesh), Is.False);
+                mesh.uv = new[] { Vector2.zero, Vector2.right, Vector2.up };
+                Assert.That(SentryG03VisualPreview.HasUsableUv(mesh), Is.True);
+                mesh.uv = new[] { Vector2.zero, Vector2.zero, Vector2.zero };
+                Assert.That(SentryG03VisualPreview.HasUsableUv(mesh), Is.False);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(mesh); }
+        }
+
         [Test]
         public void TacticalGunmetalMatchesRealBlenderRevision10()
         {
