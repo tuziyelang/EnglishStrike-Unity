@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.Security.Cryptography;
 using UnityEditor;
 using UnityEngine;
 
@@ -14,6 +16,10 @@ namespace EnglishStrike.Editor
         public const string GeneratedFolder =
             "Assets/EnglishStrike/Generated/HighDetailG03/Materials";
         public const int MaterialCount = 9;
+        public const string PortableNormalPath =
+            "Assets/EnglishStrike/ArtSource/Combat/HighDetailG03/ES_G03_TileableMicroNormal_256.png";
+        public const string PortableNormalSha256 =
+            "04a8e10311df59e6db795235c3b368200fbcb631c56a461e2ecf5da077b69a95";
 
         // Source: Higgsfield 3D Jutsu G03 rev10 (2026-10-29), Blender 5.2.
         // R/G/B values are Blender Principled BSDF Base Color inputs.
@@ -60,9 +66,16 @@ namespace EnglishStrike.Editor
 
         public static Material GetOrCreate(string semantic)
         {
+            return GetOrCreate(semantic, false);
+        }
+
+        public static Material GetOrCreate(string semantic, bool usePortableNormal)
+        {
             if (!TryGetSpec(semantic, out string sourceName,
                     out Color color, out float metal, out float smooth))
                 return null;
+            // Verify the actual Git-tracked image before touching generated assets.
+            Texture2D normalMap = usePortableNormal ? LoadVerifiedMicroNormal() : null;
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (!shader)
                 throw new InvalidOperationException("G03 tactical URP Lit shader missing.");
@@ -72,7 +85,8 @@ namespace EnglishStrike.Editor
                     "Prepare G03 source before creating tactical materials.");
             if (!AssetDatabase.IsValidFolder(GeneratedFolder))
                 AssetDatabase.CreateFolder(parent, "Materials");
-            string path = GeneratedFolder + "/" + sourceName + "_Tactical_URP.mat";
+            string path = GeneratedFolder + "/" + sourceName +
+                (usePortableNormal ? "_Tactical_MicroNormal_URP.mat" : "_Tactical_URP.mat");
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (!material)
             {
@@ -86,9 +100,56 @@ namespace EnglishStrike.Editor
             // Do not claim the Blender Noise/Bump nodes have been baked:
             // no metallic map, normal map, roughness map or emission map.
             material.DisableKeyword("_METALLICSPECGLOSSMAP");
-            material.DisableKeyword("_NORMALMAP");
+            if (normalMap)
+            {
+                material.SetTexture("_BumpMap", normalMap);
+                material.SetFloat("_BumpScale", .24f);
+                material.EnableKeyword("_NORMALMAP");
+            }
+            else
+            {
+                material.SetTexture("_BumpMap", null);
+                material.DisableKeyword("_NORMALMAP");
+            }
             EditorUtility.SetDirty(material);
             return material;
+        }
+
+        /// <summary>Git-verified real PNG from Blender G03 rev11; not a
+        /// fake normal map or a procedural shader-only promise.</summary>
+        static Texture2D LoadVerifiedMicroNormal()
+        {
+            string root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            string absolute = Path.Combine(root,
+                PortableNormalPath.Replace('/', Path.DirectorySeparatorChar));
+            if (!File.Exists(absolute))
+                throw new InvalidDataException("G03 portable normal map missing.");
+            byte[] bytes = File.ReadAllBytes(absolute);
+            string digest;
+            using (var sha = SHA256.Create())
+                digest = BitConverter.ToString(sha.ComputeHash(bytes))
+                    .Replace("-", "").ToLowerInvariant();
+            if (digest != PortableNormalSha256)
+                throw new InvalidDataException("G03 portable normal PNG hash mismatch.");
+
+            var importer = AssetImporter.GetAtPath(PortableNormalPath) as TextureImporter;
+            if (!importer)
+                throw new InvalidDataException("G03 portable normal texture importer missing.");
+            if (importer.textureType != TextureImporterType.NormalMap ||
+                importer.sRGBTexture || !importer.mipmapEnabled ||
+                importer.maxTextureSize != 256)
+            {
+                importer.textureType = TextureImporterType.NormalMap;
+                importer.sRGBTexture = false;
+                importer.mipmapEnabled = true;
+                importer.maxTextureSize = 256;
+                importer.textureCompression = TextureImporterCompression.Compressed;
+                importer.SaveAndReimport();
+            }
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(PortableNormalPath);
+            if (!texture)
+                throw new InvalidDataException("G03 portable normal PNG did not import.");
+            return texture;
         }
     }
 }
