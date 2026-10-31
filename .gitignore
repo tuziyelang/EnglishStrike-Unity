@@ -19,3 +19,6 @@
 
 # Editor-generated native OBJ / textures from committed verified Git source parts
 /Assets/EnglishStrike/Generated/HighFidelityLaserNative/
+
+# Editor-generated shopfront rev6 OBJ/PBR import; original verified ZIP parts remain tracked
+/Assets/EnglishStrike/Generated/WuhanShopfrontRev6Native/
