@@ -1,0 +1,78 @@
+{
+  "asset": "ES_Wuhan_Shopfront_R7_Details",
+  "date": "2026-11-01",
+  "source": {
+    "projectId": "0450492e-98df-4a22-b3bf-aea8e65fd811",
+    "revision": 7,
+    "operationId": "shopfront-r7-drainage-utilities-fixed-20261101",
+    "renderArtifactId": "1d075a90bd609211bc13affa9456e559",
+    "camera": "CAM_Main",
+    "renderer": "Blender 5.2 EEVEE"
+  },
+  "geometry": {
+    "objects": 6,
+    "vertices": 324,
+    "triangles": 560,
+    "uvRecords": 0,
+    "materials": 4,
+    "coordinates": "metres, Blender Z-up; Unity import axis/scale unverified",
+    "boundsMin": [
+      -4.22,
+      -3.1,
+      0.34
+    ],
+    "boundsMax": [
+      4.288,
+      -0.395,
+      6.295
+    ]
+  },
+  "materials": [
+    {
+      "name": "ES_R7_Aged_Zinc_Drainage",
+      "baseColor": [
+        0.235,
+        0.247,
+        0.237
+      ],
+      "metallic": 0.550000011920929,
+      "roughness": 0.6700000166893005
+    },
+    {
+      "name": "ES_R7_Weathered_Black_Cable",
+      "baseColor": [
+        0.026,
+        0.03,
+        0.031
+      ],
+      "metallic": 0,
+      "roughness": 0.8199999928474426
+    },
+    {
+      "name": "ES_R7_Electrical_Enamel",
+      "baseColor": [
+        0.27,
+        0.3,
+        0.27
+      ],
+      "metallic": 0.25,
+      "roughness": 0.6600000262260437
+    },
+    {
+      "name": "ES_R7_Vent_Dark",
+      "baseColor": [
+        0.034,
+        0.041,
+        0.04
+      ],
+      "metallic": 0.3499999940395355,
+      "roughness": 0.7799999713897705
+    }
+  ],
+  "limitations": [
+    "Adds details only; parent rev6 building remains a stylized diorama.",
+    "Scalar PBR materials only; no UVs, no new photographic textures.",
+    "Unity 6.3 import, URP screenshot and Android FPS not tested.",
+    "No default game scene modified."
+  ]
+}
