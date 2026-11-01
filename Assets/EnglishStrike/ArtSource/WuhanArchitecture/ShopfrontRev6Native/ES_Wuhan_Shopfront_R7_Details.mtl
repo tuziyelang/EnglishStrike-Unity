@@ -1,0 +1,29 @@
+# Genuine Blender rev7 mesh detail material factors (glTF/URP values in JSON manifest)
+newmtl ES_R7_Aged_Zinc_Drainage
+Ka 0.000000 0.000000 0.000000
+Kd 0.235000 0.247000 0.237000
+Ks 0.120000 0.120000 0.120000
+Ns 48
+illum 2
+
+newmtl ES_R7_Weathered_Black_Cable
+Ka 0.000000 0.000000 0.000000
+Kd 0.026000 0.030000 0.031000
+Ks 0.120000 0.120000 0.120000
+Ns 30
+illum 2
+
+newmtl ES_R7_Electrical_Enamel
+Ka 0.000000 0.000000 0.000000
+Kd 0.270000 0.300000 0.270000
+Ks 0.120000 0.120000 0.120000
+Ns 49
+illum 2
+
+newmtl ES_R7_Vent_Dark
+Ka 0.000000 0.000000 0.000000
+Kd 0.034000 0.041000 0.040000
+Ks 0.120000 0.120000 0.120000
+Ns 34
+illum 2
+
