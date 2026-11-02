@@ -1,0 +1,35 @@
+{
+  "source": "Actual Blender 5.2 revision 9 generated packed image albedos, 256x256 RGBA; decode .png.base64 to PNG before importing",
+  "files": [
+    {
+      "encoded": "Assets/EnglishStrike/ArtSource/WuhanArchitecture/StreetContextR9/Textures/ES_R8_Asphalt_Albedo256.png.base64",
+      "output": "Textures/ES_R8_Asphalt_Albedo256.png",
+      "sha256": "da93a976ce1b87936dd3ddf82e12df2b6b5d0a890bb470d933d78e47a9bf6fa7",
+      "size": 78455
+    },
+    {
+      "encoded": "Assets/EnglishStrike/ArtSource/WuhanArchitecture/StreetContextR9/Textures/ES_R8_LimePlaster_Albedo256.png.base64",
+      "output": "Textures/ES_R8_LimePlaster_Albedo256.png",
+      "sha256": "6d8032871e146e6468a00151698811907d9a54c0e610cbf0498904e85abea1af",
+      "size": 105707
+    },
+    {
+      "encoded": "Assets/EnglishStrike/ArtSource/WuhanArchitecture/StreetContextR9/Textures/ES_R8_OldBrick_Albedo256.png.base64",
+      "output": "Textures/ES_R8_OldBrick_Albedo256.png",
+      "sha256": "472c7bea7fb7588776969035652664b61f86bd0f7c7f8c2fe72351a7a83a6988",
+      "size": 80796
+    },
+    {
+      "encoded": "Assets/EnglishStrike/ArtSource/WuhanArchitecture/StreetContextR9/Textures/ES_R8_Concrete_Albedo256.png.base64",
+      "output": "Textures/ES_R8_Concrete_Albedo256.png",
+      "sha256": "3dc8ed33188d6c9a1468b9a3951b8caee6abb79419407a33489b7c02e157061f",
+      "size": 110638
+    },
+    {
+      "encoded": "Assets/EnglishStrike/ArtSource/WuhanArchitecture/StreetContextR9/Textures/ES_R8_RoofSlate_Albedo256.png.base64",
+      "output": "Textures/ES_R8_RoofSlate_Albedo256.png",
+      "sha256": "865b881cf20dfa4737df13e6842a246e541737a52d34fedc57449fcc5c6ac796",
+      "size": 72405
+    }
+  ]
+}
