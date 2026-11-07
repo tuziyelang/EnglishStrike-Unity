@@ -175,8 +175,24 @@ namespace EnglishStrike.Editor
                     var mesh = filter.sharedMesh;
                     if (!mesh) continue;
                     meshCount++;
-                    if (mesh.uv == null || mesh.uv.Length != mesh.vertexCount)
+                    var uvs = mesh.uv;
+                    if (uvs == null || uvs.Length != mesh.vertexCount)
                         throw new InvalidDataException("Laser OBJ mesh has missing UVs: " + mesh.name);
+                    foreach (var uv in uvs)
+                        if (float.IsNaN(uv.x) || float.IsInfinity(uv.x) ||
+                            float.IsNaN(uv.y) || float.IsInfinity(uv.y))
+                            throw new InvalidDataException("Laser OBJ mesh has invalid UV coordinates: " + mesh.name);
+                    // URP Lit needs usable normals for correct lighting. Do not silently
+                    // accept zero-length or non-finite normals from a damaged OBJ import.
+                    var normals = mesh.normals;
+                    if (normals == null || normals.Length != mesh.vertexCount)
+                        throw new InvalidDataException("Laser OBJ mesh has missing normals: " + mesh.name);
+                    foreach (var normal in normals)
+                        if (float.IsNaN(normal.x) || float.IsInfinity(normal.x) ||
+                            float.IsNaN(normal.y) || float.IsInfinity(normal.y) ||
+                            float.IsNaN(normal.z) || float.IsInfinity(normal.z) ||
+                            normal.sqrMagnitude < 0.000001f)
+                            throw new InvalidDataException("Laser OBJ mesh has invalid normals: " + mesh.name);
                     for (int i = 0; i < mesh.subMeshCount; i++)
                         triangles += (int)(mesh.GetIndexCount(i) / 3);
                 }
