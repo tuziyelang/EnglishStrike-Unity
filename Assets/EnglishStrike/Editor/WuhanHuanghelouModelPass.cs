@@ -99,6 +99,7 @@ namespace EnglishStrike.Editor
                 return false;
             }
 
+            var originalVisibility = new Dictionary<MeshRenderer, bool>();
             try
             {
                 instance.name = ImportedObject;
@@ -132,9 +133,14 @@ namespace EnglishStrike.Editor
                     pair.Key.gameObject.layer = 0;
                     pair.Key.gameObject.isStatic = true;
                 }
+                // Preserve pre-existing visibility; rollback must not enable
+                // intentionally hidden renderers belonging to other passes.
                 foreach (var renderer in tower.GetComponentsInChildren<MeshRenderer>(true))
                     if (renderer && !renderer.transform.IsChildOf(instance.transform))
+                    {
+                        originalVisibility.Add(renderer, renderer.enabled);
                         renderer.enabled = false;
+                    }
 
                 Debug.Log("ES_HHL_A2: imported " + triangleCount + " triangles, " +
                     modelHeight.ToString("F2") + "m tall. Old tower hidden; no new colliders.");
@@ -146,8 +152,8 @@ namespace EnglishStrike.Editor
                 // assignments and physics stripping complete. Undo any partial
                 // renderer changes and retain the original generated tower.
                 UnityEngine.Object.DestroyImmediate(instance);
-                foreach (var renderer in tower.GetComponentsInChildren<MeshRenderer>(true))
-                    if (renderer) renderer.enabled = true;
+                foreach (var pair in originalVisibility)
+                    if (pair.Key) pair.Key.enabled = pair.Value;
                 Debug.LogError("ES_HHL_A2: import rolled back. " + ex.Message);
                 return false;
             }
