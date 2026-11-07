@@ -182,6 +182,16 @@ namespace EnglishStrike.Editor
                         if (float.IsNaN(uv.x) || float.IsInfinity(uv.x) ||
                             float.IsNaN(uv.y) || float.IsInfinity(uv.y))
                             throw new InvalidDataException("Laser OBJ mesh has invalid UV coordinates: " + mesh.name);
+                    // Reject non-finite vertex positions before saving a prefab: NaN or
+                    // Infinity can corrupt bounds, culling and lighting in URP.
+                    var vertices = mesh.vertices;
+                    if (vertices == null || vertices.Length != mesh.vertexCount || vertices.Length == 0)
+                        throw new InvalidDataException("Laser OBJ mesh has missing vertices: " + mesh.name);
+                    foreach (var vertex in vertices)
+                        if (float.IsNaN(vertex.x) || float.IsInfinity(vertex.x) ||
+                            float.IsNaN(vertex.y) || float.IsInfinity(vertex.y) ||
+                            float.IsNaN(vertex.z) || float.IsInfinity(vertex.z))
+                            throw new InvalidDataException("Laser OBJ mesh has invalid vertex positions: " + mesh.name);
                     // URP Lit needs usable normals for correct lighting. Do not silently
                     // accept zero-length or non-finite normals from a damaged OBJ import.
                     var normals = mesh.normals;
