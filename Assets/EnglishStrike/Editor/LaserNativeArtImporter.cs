@@ -203,8 +203,28 @@ namespace EnglishStrike.Editor
                             float.IsNaN(normal.z) || float.IsInfinity(normal.z) ||
                             normal.sqrMagnitude < 0.000001f)
                             throw new InvalidDataException("Laser OBJ mesh has invalid normals: " + mesh.name);
+                    // Reject collapsed faces: they cannot produce a stable surface
+                    // normal and may cause visible shading artifacts in URP.
                     for (int i = 0; i < mesh.subMeshCount; i++)
-                        triangles += (int)(mesh.GetIndexCount(i) / 3);
+                    {
+                        if (mesh.GetTopology(i) != MeshTopology.Triangles)
+                            throw new InvalidDataException("Laser OBJ contains non-triangle topology: " + mesh.name);
+                        var indices = mesh.GetIndices(i);
+                        if (indices.Length % 3 != 0)
+                            throw new InvalidDataException("Laser OBJ has incomplete triangles: " + mesh.name);
+                        for (int t = 0; t < indices.Length; t += 3)
+                        {
+                            int a = indices[t], b = indices[t + 1], c = indices[t + 2];
+                            if (a < 0 || b < 0 || c < 0 ||
+                                a >= vertices.Length || b >= vertices.Length || c >= vertices.Length)
+                                throw new InvalidDataException("Laser OBJ has invalid triangle indices: " + mesh.name);
+                            Vector3 edge1 = vertices[b] - vertices[a];
+                            Vector3 edge2 = vertices[c] - vertices[a];
+                            if (Vector3.Cross(edge1, edge2).sqrMagnitude < 1e-16f)
+                                throw new InvalidDataException("Laser OBJ has collapsed triangles: " + mesh.name);
+                        }
+                        triangles += indices.Length / 3;
+                    }
                 }
                 if (triangles != Faces || meshCount == 0)
                     throw new InvalidDataException("Laser OBJ geometry mismatch: " +
