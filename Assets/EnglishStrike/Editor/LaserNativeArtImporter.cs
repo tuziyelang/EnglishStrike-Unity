@@ -207,6 +207,17 @@ namespace EnglishStrike.Editor
             texture.mipmapEnabled = true;
             texture.maxTextureSize = 1024;
             texture.textureCompression = TextureImporterCompression.Compressed;
+
+            // Android-only override: preserve desktop source imports while using
+            // ASTC for both opaque BaseColor and alpha-bearing metallic/smoothness.
+            // Keep this explicit: the project-wide default is not guaranteed ASTC.
+            var android = texture.GetPlatformTextureSettings("Android");
+            android.name = "Android";
+            android.overridden = true;
+            android.maxTextureSize = 1024;
+            android.format = TextureImporterFormat.ASTC_6x6;
+            android.compressionQuality = 50;
+            texture.SetPlatformTextureSettings(android);
             texture.SaveAndReimport();
         }
 
