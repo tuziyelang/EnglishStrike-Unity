@@ -180,8 +180,15 @@ namespace EnglishStrike.Editor
                 var planned = new Dictionary<MeshRenderer, Material[]>();
                 foreach (var renderer in instance.GetComponentsInChildren<MeshRenderer>(true))
                 {
+                    var filter = renderer.GetComponent<MeshFilter>();
+                    if (!filter || !filter.sharedMesh || filter.sharedMesh.subMeshCount == 0)
+                        throw new InvalidOperationException(
+                            "A2 renderer has no valid mesh/submeshes: " + renderer.name);
                     var source = renderer.sharedMaterials;
-                    var assigned = new Material[Mathf.Max(1, source.Length)];
+                    // Every submesh needs its own resolved material slot.
+                    // Source OBJ material arrays can be shorter than submeshCount;
+                    // otherwise Unity silently reuses the last material.
+                    var assigned = new Material[filter.sharedMesh.subMeshCount];
                     for (int i = 0; i < assigned.Length; i++)
                     {
                         string imported = i < source.Length && source[i] ? source[i].name : "";
