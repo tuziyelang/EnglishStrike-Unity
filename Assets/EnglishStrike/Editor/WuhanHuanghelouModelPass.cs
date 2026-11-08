@@ -45,8 +45,7 @@ namespace EnglishStrike.Editor
                 // visible triangles. Do not accept invisible helper geometry
                 // as evidence that the landmark replacement is renderable.
                 var renderer = filter.GetComponent<MeshRenderer>();
-                if (!renderer || !renderer.enabled ||
-                    !renderer.gameObject.activeInHierarchy)
+                if (!renderer || !renderer.enabled)
                     continue;
                 var mesh = filter.sharedMesh;
                 for (int part = 0; part < mesh.subMeshCount; part++)
