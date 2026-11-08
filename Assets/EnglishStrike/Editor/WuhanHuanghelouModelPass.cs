@@ -154,11 +154,23 @@ namespace EnglishStrike.Editor
                 var planned = new Dictionary<MeshRenderer, Material[]>();
                 foreach (var renderer in instance.GetComponentsInChildren<MeshRenderer>(true))
                 {
+                    // One material slot per actual submesh. An OBJ may import
+                    // with fewer material slots than submeshes; Unity then
+                    // silently repeats a material and hides the mismatch.
+                    var filter = renderer.GetComponent<MeshFilter>();
+                    if (!filter || !filter.sharedMesh || filter.sharedMesh.subMeshCount == 0)
+                        throw new InvalidOperationException(
+                            "A2 renderer has no valid mesh: " + renderer.name);
                     var source = renderer.sharedMaterials;
-                    var assigned = new Material[Mathf.Max(1, source.Length)];
-                    for (int i = 0; i < assigned.Length; i++)
+                    int submeshCount = filter.sharedMesh.subMeshCount;
+                    if (source.Length != submeshCount)
+                        throw new InvalidOperationException(
+                            "A2 material/submesh count mismatch in " + renderer.name +
+                            ": " + source.Length + " slots for " + submeshCount + " submeshes");
+                    var assigned = new Material[submeshCount];
+                    for (int i = 0; i < submeshCount; i++)
                     {
-                        string imported = i < source.Length && source[i] ? source[i].name : "";
+                        string imported = source[i] ? source[i].name : "";
                         assigned[i] = ResolveMaterial(imported, renderer.gameObject.name);
                     }
                     planned.Add(renderer, assigned);
