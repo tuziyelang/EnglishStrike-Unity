@@ -53,12 +53,23 @@ namespace EnglishStrike.Tests
                 old.transform.SetParent(tower.transform, false);
                 var oldMesh = old.GetComponent<MeshRenderer>();
                 oldMesh.enabled = false;
+                var visible = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                visible.transform.SetParent(tower.transform, false);
+                var visibleMesh = visible.GetComponent<MeshRenderer>();
+                Assert.That(visibleMesh.enabled, Is.True);
                 var imported = new GameObject(
                     EnglishStrike.Editor.WuhanHuanghelouModelPass.ImportedObject);
                 imported.transform.SetParent(tower.transform, false);
+                var snapshot = imported.AddComponent<EnglishStrike.HuanghelouVisibilitySnapshot>();
+                snapshot.CaptureAndHide(tower.transform);
+                Assert.That(oldMesh.enabled, Is.False);
+                Assert.That(visibleMesh.enabled, Is.False);
                 Assert.That(EnglishStrike.Editor.WuhanHuanghelouModelPass.Restore(tower.transform),
                     Is.EqualTo(1));
-                Assert.That(oldMesh.enabled, Is.True);
+                // A pre-hidden renderer must stay hidden; an originally visible
+                // renderer must return to visible after restoring the old tower.
+                Assert.That(oldMesh.enabled, Is.False);
+                Assert.That(visibleMesh.enabled, Is.True);
                 Assert.That(tower.transform.Find(
                     EnglishStrike.Editor.WuhanHuanghelouModelPass.ImportedObject), Is.Null);
                 Assert.That(EnglishStrike.Editor.WuhanHuanghelouModelPass.Restore(tower.transform),
