@@ -133,14 +133,14 @@ namespace EnglishStrike.Editor
                     pair.Key.gameObject.layer = 0;
                     pair.Key.gameObject.isStatic = true;
                 }
-                // Preserve pre-existing visibility; rollback must not enable
-                // intentionally hidden renderers belonging to other passes.
+                // Store the pre-swap states on the imported object so a later
+                // Restore() can recover them even after a scene/domain reload.
+                // Retain a local copy as an exception-safe rollback fallback.
                 foreach (var renderer in tower.GetComponentsInChildren<MeshRenderer>(true))
                     if (renderer && !renderer.transform.IsChildOf(instance.transform))
-                    {
                         originalVisibility.Add(renderer, renderer.enabled);
-                        renderer.enabled = false;
-                    }
+                var snapshot = instance.AddComponent<EnglishStrike.HuanghelouVisibilitySnapshot>();
+                snapshot.CaptureAndHide(tower);
 
                 Debug.Log("ES_HHL_A2: imported " + triangleCount + " triangles, " +
                     modelHeight.ToString("F2") + "m tall. Old tower hidden; no new colliders.");
@@ -168,9 +168,12 @@ namespace EnglishStrike.Editor
             if (!tower) return 0;
             var imported = tower.Find(ImportedObject);
             if (!imported) return 0;
-            foreach (var renderer in tower.GetComponentsInChildren<MeshRenderer>(true))
-                if (renderer && !renderer.transform.IsChildOf(imported))
-                    renderer.enabled = true;
+            var snapshot = imported.GetComponent<EnglishStrike.HuanghelouVisibilitySnapshot>();
+            if (snapshot)
+                snapshot.Restore();
+            else
+                Debug.LogWarning("ES_HHL_A2: legacy import has no visibility snapshot; " +
+                    "leaving old renderer states unchanged rather than forcing them enabled.");
             UnityEngine.Object.DestroyImmediate(imported.gameObject);
             return 1;
         }
