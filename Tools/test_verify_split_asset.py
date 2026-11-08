@@ -1,0 +1,78 @@
+"""Offline regression tests for staged split OBJ pack verification."""
+import gzip
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from verify_split_asset import verify
+
+
+class VerifySplitAssetTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.name = 'fixture'
+        obj = b'o test\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'
+        compressed = gzip.compress(obj, mtime=0)
+        self.manifest = {
+            'name': self.name, 'format': 'gzip-concatenated-binary-parts',
+            'part_count': 2, 'part_size': len(compressed) // 2,
+            'compressed_bytes': len(compressed),
+            'compressed_sha256': hashlib.sha256(compressed).hexdigest(),
+            'uncompressed_bytes': len(obj),
+            'uncompressed_sha256': hashlib.sha256(obj).hexdigest(),
+        }
+        size = self.manifest['part_size']
+        (self.root / 'fixture.obj.gz.part01').write_bytes(compressed[:size])
+        (self.root / 'fixture.obj.gz.part02').write_bytes(compressed[size:])
+        self.path = self.root / 'fixture.manifest.json'
+        self.save()
+
+    def save(self):
+        self.path.write_text(json.dumps(self.manifest), encoding='utf-8')
+
+    def test_valid_split_pack(self):
+        self.assertEqual(verify(self.path)['parts'], 2)
+
+    def test_corrupt_part_rejected(self):
+        part = self.root / 'fixture.obj.gz.part02'
+        raw = bytearray(part.read_bytes())
+        raw[-1] ^= 1
+        part.write_bytes(raw)
+        with self.assertRaises(ValueError):
+            verify(self.path)
+
+    def test_missing_part_rejected(self):
+        (self.root / 'fixture.obj.gz.part02').unlink()
+        with self.assertRaises(FileNotFoundError):
+            verify(self.path)
+
+    def test_wrong_part_size_rejected(self):
+        self.manifest['part_size'] += 1
+        self.save()
+        with self.assertRaises(ValueError):
+            verify(self.path)
+
+    def test_wrong_uncompressed_hash_rejected(self):
+        self.manifest['uncompressed_sha256'] = '0' * 64
+        self.save()
+        with self.assertRaises(ValueError):
+            verify(self.path)
+
+    def test_unsafe_name_rejected(self):
+        self.manifest['name'] = '../fixture'
+        self.save()
+        with self.assertRaises(ValueError):
+            verify(self.path)
+
+    def test_boolean_part_count_rejected(self):
+        self.manifest['part_count'] = True
+        self.save()
+        with self.assertRaises(ValueError):
+            verify(self.path)
+
+
+if __name__ == '__main__':
+    unittest.main()
