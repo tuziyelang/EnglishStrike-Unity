@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Verify staged split gzip OBJ packs before attempting Unity import."""
+import argparse
+import gzip
+import hashlib
+import json
+from pathlib import Path
+
+
+def verify(manifest_path: Path) -> dict:
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    name = manifest["name"]
+    if not isinstance(name, str) or not name or "/" in name or "\\" in name:
+        raise ValueError("Unsafe asset name")
+    count = manifest["part_count"]
+    if type(count) is not int or not 1 <= count <= 999:
+        raise ValueError("Invalid part_count")
+    if manifest["format"] != "gzip-concatenated-binary-parts":
+        raise ValueError("Unsupported archive format")
+    chunks = []
+    for i in range(1, count + 1):
+        path = manifest_path.parent / f"{name}.obj.gz.part{i:02d}"
+        chunks.append(path.read_bytes())
+        if i < count and len(chunks[-1]) != manifest["part_size"]:
+            raise ValueError(f"Unexpected part size: {path.name}")
+    compressed = b"".join(chunks)
+    if len(compressed) != manifest["compressed_bytes"]:
+        raise ValueError("Compressed byte count mismatch")
+    if hashlib.sha256(compressed).hexdigest() != manifest["compressed_sha256"]:
+        raise ValueError("Compressed SHA256 mismatch")
+    data = gzip.decompress(compressed)
+    if len(data) != manifest["uncompressed_bytes"]:
+        raise ValueError("Uncompressed byte count mismatch")
+    if hashlib.sha256(data).hexdigest() != manifest["uncompressed_sha256"]:
+        raise ValueError("Uncompressed SHA256 mismatch")
+    if not data.lstrip().startswith((b"#", b"o ", b"g ", b"v ", b"mtllib ")):
+        raise ValueError("Decompressed payload does not resemble OBJ")
+    return {"name": name, "parts": count, "compressed_bytes": len(compressed), "obj_bytes": len(data)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("manifest", type=Path)
+    args = parser.parse_args()
+    print(json.dumps(verify(args.manifest), ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
