@@ -67,6 +67,18 @@ namespace EnglishStrike.Editor
                 // reading every vertex during import; OBJ still has UV/vertex
                 // validity checked by a separate Unity import test.
                 var bounds = mesh.bounds;
+                // Invalid bounds can bypass a naive height comparison (NaN)
+                // and poison scene culling even when triangle counts look valid.
+                var center = bounds.center;
+                var extents = bounds.extents;
+                if (!IsFinite(center.x) || !IsFinite(center.y) ||
+                    !IsFinite(center.z) || !IsFinite(extents.x) ||
+                    !IsFinite(extents.y) || !IsFinite(extents.z) ||
+                    extents.x < 0f || extents.y < 0f || extents.z < 0f)
+                {
+                    reason = "Invalid mesh bounds in " + filter.name;
+                    return false;
+                }
                 for (int x = -1; x <= 1; x += 2)
                 for (int y = -1; y <= 1; y += 2)
                 for (int z = -1; z <= 1; z += 2)
@@ -81,6 +93,11 @@ namespace EnglishStrike.Editor
                 readable++;
             }
             height = readable == 0 ? 0 : top - bottom;
+            if (!IsFinite(height))
+            {
+                reason = "Non-finite model height";
+                return false;
+            }
             if (triangles < MinimumTriangles)
             {
                 reason = "Only " + triangles + " triangles; expected a five-tier model";
@@ -93,6 +110,11 @@ namespace EnglishStrike.Editor
                 return false;
             }
             return true;
+        }
+
+        private static bool IsFinite(float value)
+        {
+            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
 
         public static bool Apply(Transform visualPassRoot)
