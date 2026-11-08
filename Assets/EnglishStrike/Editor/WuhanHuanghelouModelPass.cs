@@ -41,6 +41,13 @@ namespace EnglishStrike.Editor
             foreach (var filter in filters)
             {
                 if (!filter || !filter.sharedMesh) continue;
+                // A MeshFilter without an enabled MeshRenderer contributes no
+                // visible triangles. Do not accept invisible helper geometry
+                // as evidence that the landmark replacement is renderable.
+                var renderer = filter.GetComponent<MeshRenderer>();
+                if (!renderer || !renderer.enabled ||
+                    !renderer.gameObject.activeInHierarchy)
+                    continue;
                 var mesh = filter.sharedMesh;
                 for (int part = 0; part < mesh.subMeshCount; part++)
                 {
