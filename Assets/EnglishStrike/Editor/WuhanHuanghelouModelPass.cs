@@ -43,7 +43,26 @@ namespace EnglishStrike.Editor
                 if (!filter || !filter.sharedMesh) continue;
                 var mesh = filter.sharedMesh;
                 for (int part = 0; part < mesh.subMeshCount; part++)
-                    triangles += (int)(mesh.GetIndexCount(part) / 3);
+                {
+                    // Lines and points are not triangles; counting their
+                    // indices as faces could falsely accept a broken OBJ.
+                    if (mesh.GetTopology(part) != MeshTopology.Triangles)
+                    {
+                        reason = "Non-triangle topology in " + filter.name +
+                            " submesh " + part;
+                        return false;
+                    }
+                    uint indexCount = mesh.GetIndexCount(part);
+                    if (indexCount % 3 != 0)
+                    {
+                        reason = "Incomplete triangle index buffer in " +
+                            filter.name + " submesh " + part;
+                        return false;
+                    }
+                    // Avoid overflow before the minimum-triangle check.
+                    triangles = (int)Math.Min((long)int.MaxValue,
+                        (long)triangles + indexCount / 3);
+                }
                 // Use transformed mesh BOUNDS (eight corners) rather than
                 // reading every vertex during import; OBJ still has UV/vertex
                 // validity checked by a separate Unity import test.
