@@ -87,6 +87,13 @@ namespace EnglishStrike.Editor
                         x * bounds.extents.x, y * bounds.extents.y, z * bounds.extents.z);
                     var inRoot = prefab.transform.InverseTransformPoint(
                         filter.transform.TransformPoint(localCorner));
+                    // Local bounds may be finite while transforms overflow.
+                    if (!IsFinite(inRoot.x) || !IsFinite(inRoot.y) ||
+                        !IsFinite(inRoot.z))
+                    {
+                        reason = "Non-finite transformed mesh corner in " + filter.name;
+                        return false;
+                    }
                     bottom = Mathf.Min(bottom, inRoot.y);
                     top = Mathf.Max(top, inRoot.y);
                 }
