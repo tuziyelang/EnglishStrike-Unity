@@ -45,7 +45,7 @@ namespace EnglishStrike.Editor
                 // visible triangles. Do not accept invisible helper geometry
                 // as evidence that the landmark replacement is renderable.
                 var renderer = filter.GetComponent<MeshRenderer>();
-                if (!renderer || !renderer.enabled)
+                if (!renderer || !renderer.enabled || !IsActiveInPrefabHierarchy(filter.transform, prefab.transform))
                     continue;
                 var mesh = filter.sharedMesh;
                 for (int part = 0; part < mesh.subMeshCount; part++)
@@ -123,6 +123,19 @@ namespace EnglishStrike.Editor
                 return false;
             }
             return true;
+        }
+
+        // Prefab assets are not necessarily active in a loaded scene, so
+        // activeInHierarchy cannot reliably validate source visibility here.
+        // Check activeSelf up to and including the prefab root instead.
+        private static bool IsActiveInPrefabHierarchy(Transform node, Transform root)
+        {
+            for (var current = node; current; current = current.parent)
+            {
+                if (!current.gameObject.activeSelf) return false;
+                if (current == root) return true;
+            }
+            return false;
         }
 
         private static bool IsFinite(float value)
