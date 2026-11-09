@@ -21,6 +21,10 @@ def verify(manifest_path: Path) -> dict:
     part_size = manifest["part_size"]
     if type(part_size) is not int or part_size <= 0:
         raise ValueError("Invalid part_size")
+    for field in ("compressed_bytes", "uncompressed_bytes"):
+        value = manifest[field]
+        if type(value) is not int or value <= 0:
+            raise ValueError(f"Invalid {field}")
     chunks = []
     for i in range(1, count + 1):
         path = manifest_path.parent / f"{name}.obj.gz.part{i:02d}"

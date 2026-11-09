@@ -91,6 +91,24 @@ class VerifySplitAssetTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify(self.path)
 
+    def test_boolean_compressed_bytes_rejected(self):
+        self.manifest['compressed_bytes'] = True
+        self.save()
+        with self.assertRaises(ValueError):
+            verify(self.path)
+
+    def test_zero_uncompressed_bytes_rejected(self):
+        self.manifest['uncompressed_bytes'] = 0
+        self.save()
+        with self.assertRaises(ValueError):
+            verify(self.path)
+
+    def test_boolean_uncompressed_bytes_rejected(self):
+        self.manifest['uncompressed_bytes'] = True
+        self.save()
+        with self.assertRaises(ValueError):
+            verify(self.path)
+
     def test_boolean_part_count_rejected(self):
         self.manifest['part_count'] = True
         self.save()
