@@ -43,5 +43,23 @@ class GeometryAuditTests(unittest.TestCase):
 
 
 
+    def test_reject_nonfinite_coordinates(self):
+        for tag, values in (('v', 'nan 0 0'), ('v', '0 inf 0'),
+                            ('vn', '0 0 -inf'), ('vt', 'nan 0'),
+                            ('v', 'abc 0 0')):
+            with self.subTest(tag=tag, values=values):
+                report = audit(f'{tag} {values}')
+                self.assertIn('invalid_' + tag + '_coordinates',
+                              [issue['code'] for issue in report['issues']])
+
+    def test_reject_short_coordinate_records(self):
+        for line in ('v 1 2', 'vn 0 1', 'vt'):
+            with self.subTest(line=line):
+                self.assertFalse(audit(line)['valid'])
+
+    def test_accept_finite_optional_components(self):
+        self.assertTrue(audit('v 0 1 2 1\\nvt 0.2 0.3 0.4\\nvn 0 0 1')['valid'])
+
+
 if __name__ == '__main__':
     unittest.main()
