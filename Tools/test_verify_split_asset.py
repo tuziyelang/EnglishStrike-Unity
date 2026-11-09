@@ -116,7 +116,7 @@ class VerifySplitAssetTests(unittest.TestCase):
             verify(self.path)
 
     def test_concatenated_gzip_members_accepted(self):
-        obj = b'o test\nv 0 0 0\nf 1 1 1\n'
+        obj = b'o test\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'
         packed = gzip.compress(obj[:10], mtime=0) + gzip.compress(obj[10:], mtime=0)
         size = (len(packed) + 1) // 2
         self.manifest.update(part_size=size, compressed_bytes=len(packed),
@@ -152,6 +152,31 @@ class VerifySplitAssetTests(unittest.TestCase):
         self.save()
         with self.assertRaisesRegex(ValueError, "OBJ has no vertex or face records"):
             verify(self.path)
+
+    def test_invalid_face_index_rejected(self):
+        self.replace_obj(b"o test\\nv 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf 1 2 4\\n")
+        with self.assertRaisesRegex(ValueError, "missing vertex"):
+            verify(self.path)
+
+    def test_two_corner_face_rejected(self):
+        self.replace_obj(b"v 0 0 0\\nv 1 0 0\\nf 1 2\\n")
+        with self.assertRaisesRegex(ValueError, "Invalid OBJ face record"):
+            verify(self.path)
+
+    def test_negative_face_indices_accepted(self):
+        self.replace_obj(b"v 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf -3 -2 -1\\n")
+        self.assertEqual(verify(self.path)['parts'], 2)
+
+    def replace_obj(self, obj):
+        packed = gzip.compress(obj, mtime=0)
+        size = (len(packed) + 1) // 2
+        self.manifest.update(part_size=size, compressed_bytes=len(packed),
+                             compressed_sha256=hashlib.sha256(packed).hexdigest(),
+                             uncompressed_bytes=len(obj),
+                             uncompressed_sha256=hashlib.sha256(obj).hexdigest())
+        (self.root / 'fixture.obj.gz.part01').write_bytes(packed[:size])
+        (self.root / 'fixture.obj.gz.part02').write_bytes(packed[size:])
+        self.save()
 
     def test_boolean_part_count_rejected(self):
         self.manifest['part_count'] = True
