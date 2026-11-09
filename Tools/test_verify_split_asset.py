@@ -18,7 +18,7 @@ class VerifySplitAssetTests(unittest.TestCase):
         compressed = gzip.compress(obj, mtime=0)
         self.manifest = {
             'name': self.name, 'format': 'gzip-concatenated-binary-parts',
-            'part_count': 2, 'part_size': len(compressed) // 2,
+            'part_count': 2, 'part_size': (len(compressed) + 1) // 2,
             'compressed_bytes': len(compressed),
             'compressed_sha256': hashlib.sha256(compressed).hexdigest(),
             'uncompressed_bytes': len(obj),
@@ -118,7 +118,7 @@ class VerifySplitAssetTests(unittest.TestCase):
     def test_concatenated_gzip_members_accepted(self):
         obj = b'o test\nv 0 0 0\nf 1 1 1\n'
         packed = gzip.compress(obj[:10], mtime=0) + gzip.compress(obj[10:], mtime=0)
-        size = len(packed) // 2
+        size = (len(packed) + 1) // 2
         self.manifest.update(part_size=size, compressed_bytes=len(packed),
                              compressed_sha256=hashlib.sha256(packed).hexdigest(),
                              uncompressed_bytes=len(obj),
