@@ -128,6 +128,17 @@ class VerifySplitAssetTests(unittest.TestCase):
         self.save()
         self.assertEqual(verify(self.path)['obj_bytes'], len(obj))
 
+    def test_oversized_final_part_rejected(self):
+        part = self.root / 'fixture.obj.gz.part02'
+        part.write_bytes(part.read_bytes() + b'extra')
+        with self.assertRaisesRegex(ValueError, 'Unexpected part size'):
+            verify(self.path)
+
+    def test_empty_final_part_rejected(self):
+        (self.root / 'fixture.obj.gz.part02').write_bytes(b'')
+        with self.assertRaisesRegex(ValueError, 'Unexpected part size'):
+            verify(self.path)
+
     def test_boolean_part_count_rejected(self):
         self.manifest['part_count'] = True
         self.save()
