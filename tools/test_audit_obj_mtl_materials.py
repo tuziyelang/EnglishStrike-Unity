@@ -42,7 +42,7 @@ class ObjMtlAuditTests(unittest.TestCase):
 
     def test_empty_texture_rejected(self):
         (self.root / 'paint.png').write_bytes(b'')
-        self.mtl.write_text('newmtl paint\\nmap_Kd paint.png\\n')
+        self.mtl.write_text('newmtl paint\nmap_Kd paint.png\n')
         self.assertIn('empty texture: paint.png', audit(self.obj)[0])
 
     def test_missing_mtl(self):
