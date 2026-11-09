@@ -47,6 +47,20 @@ def verify(manifest_path: Path) -> dict:
         raise ValueError("Uncompressed SHA256 mismatch")
     if not data.lstrip().startswith((b"#", b"o ", b"g ", b"v ", b"mtllib ")):
         raise ValueError("Decompressed payload does not resemble OBJ")
+    # A comment-only or header-only OBJ is not an importable triangle mesh.
+    # Match complete OBJ record tokens rather than arbitrary substring occurrences.
+    records = (line.lstrip().split(maxsplit=1)[0] for line in data.splitlines() if line.strip())
+    found_vertex = False
+    found_face = False
+    for record in records:
+        if record == b"v":
+            found_vertex = True
+        elif record == b"f":
+            found_face = True
+        if found_vertex and found_face:
+            break
+    if not (found_vertex and found_face):
+        raise ValueError("OBJ has no vertex or face records")
     return {"name": name, "parts": count, "compressed_bytes": len(compressed), "obj_bytes": len(data)}
 
 
