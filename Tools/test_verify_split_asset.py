@@ -67,6 +67,30 @@ class VerifySplitAssetTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify(self.path)
 
+    def test_dotdot_asset_name_rejected(self):
+        self.manifest['name'] = '..'
+        self.save()
+        with self.assertRaises(ValueError):
+            verify(self.path)
+
+    def test_control_character_asset_name_rejected(self):
+        self.manifest['name'] = 'fixture\nother'
+        self.save()
+        with self.assertRaises(ValueError):
+            verify(self.path)
+
+    def test_zero_part_size_rejected(self):
+        self.manifest['part_size'] = 0
+        self.save()
+        with self.assertRaises(ValueError):
+            verify(self.path)
+
+    def test_boolean_part_size_rejected(self):
+        self.manifest['part_size'] = True
+        self.save()
+        with self.assertRaises(ValueError):
+            verify(self.path)
+
     def test_boolean_part_count_rejected(self):
         self.manifest['part_count'] = True
         self.save()
