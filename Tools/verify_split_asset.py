@@ -5,6 +5,7 @@ import gzip
 import io
 import hashlib
 import json
+import math
 import re
 from pathlib import Path
 
@@ -58,6 +59,12 @@ def verify(manifest_path: Path) -> dict:
         if fields[0] == b"v":
             if len(fields) < 4:
                 raise ValueError("Invalid OBJ vertex record")
+            try:
+                coordinates = [float(value) for value in fields[1:4]]
+            except ValueError as exc:
+                raise ValueError("Invalid OBJ vertex coordinates") from exc
+            if not all(math.isfinite(value) for value in coordinates):
+                raise ValueError("Non-finite OBJ vertex coordinates")
             vertices += 1
         elif fields[0] == b"f":
             if len(fields) < 4:
