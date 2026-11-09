@@ -47,19 +47,30 @@ def verify(manifest_path: Path) -> dict:
         raise ValueError("Uncompressed SHA256 mismatch")
     if not data.lstrip().startswith((b"#", b"o ", b"g ", b"v ", b"mtllib ")):
         raise ValueError("Decompressed payload does not resemble OBJ")
-    # A comment-only or header-only OBJ is not an importable triangle mesh.
-    # Match complete OBJ record tokens rather than arbitrary substring occurrences.
-    records = (line.lstrip().split(maxsplit=1)[0] for line in data.splitlines() if line.strip())
-    found_vertex = False
-    found_face = False
-    for record in records:
-        if record == b"v":
-            found_vertex = True
-        elif record == b"f":
-            found_face = True
-        if found_vertex and found_face:
-            break
-    if not (found_vertex and found_face):
+    # Validate face vertex references instead of accepting arbitrary "f" tokens.
+    # OBJ indices are 1-based; negative indices refer to vertices already defined.
+    vertices = 0
+    faces = 0
+    for line in data.splitlines():
+        fields = line.split(b"#", 1)[0].split()
+        if not fields:
+            continue
+        if fields[0] == b"v":
+            if len(fields) < 4:
+                raise ValueError("Invalid OBJ vertex record")
+            vertices += 1
+        elif fields[0] == b"f":
+            if len(fields) < 4:
+                raise ValueError("Invalid OBJ face record")
+            for token in fields[1:]:
+                index_text = token.split(b"/", 1)[0]
+                if not re.fullmatch(rb"[+-]?[0-9]+", index_text):
+                    raise ValueError("Invalid OBJ face index")
+                index = int(index_text)
+                if index == 0 or (index > 0 and index > vertices) or (index < 0 and -index > vertices):
+                    raise ValueError("OBJ face references missing vertex")
+            faces += 1
+    if not vertices or not faces:
         raise ValueError("OBJ has no vertex or face records")
     return {"name": name, "parts": count, "compressed_bytes": len(compressed), "obj_bytes": len(data)}
 
