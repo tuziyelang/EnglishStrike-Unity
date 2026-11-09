@@ -26,6 +26,10 @@ def verify(manifest_path: Path) -> dict:
         value = manifest[field]
         if type(value) is not int or value <= 0:
             raise ValueError(f"Invalid {field}")
+    for field in ("compressed_sha256", "uncompressed_sha256"):
+        digest = manifest[field]
+        if not isinstance(digest, str) or re.fullmatch(r"[0-9a-fA-F]{64}", digest) is None:
+            raise ValueError(f"Invalid {field}")
     # Check disk sizes before allocating memory for any part payload.
     paths = [manifest_path.parent / f"{name}.obj.gz.part{i:02d}" for i in range(1, count + 1)]
     sizes = [path.stat().st_size for path in paths]
