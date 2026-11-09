@@ -30,7 +30,7 @@ def verify(manifest_path: Path) -> dict:
     for i in range(1, count + 1):
         path = manifest_path.parent / f"{name}.obj.gz.part{i:02d}"
         chunks.append(path.read_bytes())
-        if i < count and len(chunks[-1]) != part_size:
+        if not chunks[-1] or len(chunks[-1]) > part_size or (i < count and len(chunks[-1]) != part_size):
             raise ValueError(f"Unexpected part size: {path.name}")
     compressed = b"".join(chunks)
     if len(compressed) != manifest["compressed_bytes"]:
