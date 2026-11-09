@@ -2,6 +2,7 @@
 """Read-only OBJ geometry index audit. No third-party dependencies."""
 import argparse
 import json
+import math
 from pathlib import Path
 
 
@@ -15,6 +16,16 @@ def audit(text):
         tag = fields[0]
         if tag in ('v', 'vt', 'vn'):
             counts[tag] += 1
+            required = 3 if tag in ('v', 'vn') else 1
+            if len(fields) - 1 < required:
+                issues.append({'line': lineno, 'code': 'invalid_' + tag + '_coordinates'})
+            else:
+                try:
+                    values = [float(value) for value in fields[1:]]
+                    if not all(math.isfinite(value) for value in values):
+                        raise ValueError('non-finite')
+                except ValueError:
+                    issues.append({'line': lineno, 'code': 'invalid_' + tag + '_coordinates'})
         elif tag == 'f':
             counts['f'] += 1
             if len(fields) < 4:
