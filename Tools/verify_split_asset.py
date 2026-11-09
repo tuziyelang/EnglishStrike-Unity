@@ -2,6 +2,7 @@
 """Verify staged split gzip OBJ packs before attempting Unity import."""
 import argparse
 import gzip
+import io
 import hashlib
 import json
 import re
@@ -36,7 +37,10 @@ def verify(manifest_path: Path) -> dict:
         raise ValueError("Compressed byte count mismatch")
     if hashlib.sha256(compressed).hexdigest() != manifest["compressed_sha256"]:
         raise ValueError("Compressed SHA256 mismatch")
-    data = gzip.decompress(compressed)
+    # Bound decompression to the manifest claim plus one byte to reject oversized output.
+    # GzipFile supports concatenated gzip members while preventing unbounded expansion.
+    with gzip.GzipFile(fileobj=io.BytesIO(compressed), mode="rb") as stream:
+        data = stream.read(manifest["uncompressed_bytes"] + 1)
     if len(data) != manifest["uncompressed_bytes"]:
         raise ValueError("Uncompressed byte count mismatch")
     if hashlib.sha256(data).hexdigest() != manifest["uncompressed_sha256"]:
