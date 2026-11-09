@@ -39,6 +39,12 @@ class ObjMtlAuditTests(unittest.TestCase):
         self.mtl.write_text('newmtl paint\nmap_Kd paint.png\n')
         self.assertEqual(audit(self.obj), ([], []))
 
+    def test_inline_comments_in_obj_and_mtl(self):
+        self.obj.write_text('mtllib model.mtl # source file\nusemtl paint # selected material\n')
+        self.mtl.write_text('newmtl paint # definition\nmap_Kd paint.png # texture\n')
+        (self.root / 'paint.png').write_bytes(b'fake')
+        self.assertEqual(audit(self.obj), ([], []))
+
     def test_missing_mtl(self):
         self.mtl.unlink()
         self.assertTrue(audit(self.obj)[0])

@@ -12,7 +12,7 @@ def audit(obj: Path):
         return [f'missing OBJ: {obj}'], notes
     mtls, used = [], set()
     for raw in obj.read_text(encoding='utf-8-sig', errors='replace').splitlines():
-        line = raw.strip()
+        line = raw.split('#', 1)[0].strip()
         if line.startswith('mtllib '):
             mtls.extend(line.split()[1:])
         elif line.startswith('usemtl '):
@@ -27,7 +27,7 @@ def audit(obj: Path):
             errors.append(f'missing or unsafe MTL: {name}')
             continue
         for raw in path.read_text(encoding='utf-8-sig', errors='replace').splitlines():
-            line = raw.strip()
+            line = raw.split('#', 1)[0].strip()
             if not line or line.startswith('#'):
                 continue
             parts = line.split(maxsplit=1)
