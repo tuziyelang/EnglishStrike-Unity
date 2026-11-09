@@ -139,6 +139,20 @@ class VerifySplitAssetTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Unexpected part size'):
             verify(self.path)
 
+    def test_header_only_obj_rejected(self):
+        obj = b"# generated placeholder\\n"
+        packed = gzip.compress(obj, mtime=0)
+        size = (len(packed) + 1) // 2
+        self.manifest.update(part_size=size, compressed_bytes=len(packed),
+                             compressed_sha256=hashlib.sha256(packed).hexdigest(),
+                             uncompressed_bytes=len(obj),
+                             uncompressed_sha256=hashlib.sha256(obj).hexdigest())
+        (self.root / "fixture.obj.gz.part01").write_bytes(packed[:size])
+        (self.root / "fixture.obj.gz.part02").write_bytes(packed[size:])
+        self.save()
+        with self.assertRaisesRegex(ValueError, "OBJ has no vertex or face records"):
+            verify(self.path)
+
     def test_boolean_part_count_rejected(self):
         self.manifest['part_count'] = True
         self.save()
