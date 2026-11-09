@@ -70,7 +70,17 @@ def verify(manifest_path: Path) -> dict:
             if len(fields) < 4:
                 raise ValueError("Invalid OBJ face record")
             for token in fields[1:]:
-                index_text = token.split(b"/", 1)[0]
+                components = token.split(b"/")
+                # OBJ corners are v, v/vt, v//vn or v/vt/vn.
+                # Reject malformed extra separators and non-numeric optional indices.
+                if (len(components) > 3 or
+                    (len(components) == 2 and not components[1]) or
+                    (len(components) == 3 and not components[2]) or
+                    any(not re.fullmatch(rb"[+-]?[0-9]+", component)
+                        for component in components[1:] if component) or
+                    any(int(component) == 0 for component in components[1:] if component)):
+                    raise ValueError("Invalid OBJ face corner")
+                index_text = components[0]
                 if not re.fullmatch(rb"[+-]?[0-9]+", index_text):
                     raise ValueError("Invalid OBJ face index")
                 index = int(index_text)
