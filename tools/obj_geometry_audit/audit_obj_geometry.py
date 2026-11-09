@@ -21,7 +21,9 @@ def audit(text):
                 issues.append({'line': lineno, 'code': 'face_too_small'})
             for corner in fields[1:]:
                 parts = corner.split('/')
-                if len(parts) > 3 or not parts[0]:
+                if (len(parts) > 3 or not parts[0] or
+                        (len(parts) == 2 and not parts[1]) or
+                        (len(parts) == 3 and not parts[2])):
                     issues.append({'line': lineno, 'code': 'invalid_corner'})
                     continue
                 for index, kind in enumerate(('v', 'vt', 'vn')):
