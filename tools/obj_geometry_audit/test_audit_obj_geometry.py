@@ -63,5 +63,17 @@ class GeometryAuditTests(unittest.TestCase):
         self.assertEqual(report['counts'], {'v': 1, 'vt': 1, 'vn': 1, 'f': 0})
 
 
+    def test_reject_extra_uv_normal_components(self):
+        for record, expected in (('vt 0 0 0 1', 'invalid_vt_coordinates'),
+                                 ('vn 0 0 1 2', 'invalid_vn_coordinates')):
+            with self.subTest(record=record):
+                self.assertIn(expected, [issue['code'] for issue in audit(record)['issues']])
+
+    def test_allow_spec_valid_uv_normal_arity(self):
+        for record in ('vt 0', 'vt 0 1', 'vt 0 1 2', 'vn 0 0 1'):
+            with self.subTest(record=record):
+                self.assertTrue(audit(record)['valid'])
+
+
 if __name__ == '__main__':
     unittest.main()
