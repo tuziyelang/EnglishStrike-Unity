@@ -58,7 +58,9 @@ class GeometryAuditTests(unittest.TestCase):
                 self.assertFalse(audit(line)['valid'])
 
     def test_accept_finite_optional_components(self):
-        self.assertTrue(audit('v 0 1 2 1\\nvt 0.2 0.3 0.4\\nvn 0 0 1')['valid'])
+        report = audit('v 0 1 2 1\nvt 0.2 0.3 0.4\nvn 0 0 1')
+        self.assertTrue(report['valid'])
+        self.assertEqual(report['counts'], {'v': 1, 'vt': 1, 'vn': 1, 'f': 0})
 
 
 if __name__ == '__main__':
