@@ -167,6 +167,19 @@ class VerifySplitAssetTests(unittest.TestCase):
         self.replace_obj(b"v 0 0 0\nv 1 0 0\nv 0 1 0\nf -3 -2 -1\n")
         self.assertEqual(verify(self.path)['parts'], 2)
 
+    def test_malformed_face_corner_suffixes_rejected(self):
+        for suffix in (b'1/abc', b'1/2/3/4', b'1/', b'1//', b'1/0', b'1//0'):
+            with self.subTest(suffix=suffix):
+                self.replace_obj(b'v 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf ' + suffix + b' 2 3\\n')
+                with self.assertRaisesRegex(ValueError, 'Invalid OBJ face corner'):
+                    verify(self.path)
+
+    def test_valid_face_corner_forms_accepted(self):
+        for corner in (b'1', b'1/1', b'1//1', b'1/1/1'):
+            with self.subTest(corner=corner):
+                self.replace_obj(b'v 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf ' + corner + b' 2 3\\n')
+                self.assertEqual(verify(self.path)['parts'], 2)
+
     def replace_obj(self, obj):
         packed = gzip.compress(obj, mtime=0)
         size = (len(packed) + 1) // 2
