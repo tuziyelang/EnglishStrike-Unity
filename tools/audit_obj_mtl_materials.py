@@ -45,6 +45,8 @@ def audit(obj: Path):
                 tex = (path.parent / filename).resolve()
                 if not tex.is_relative_to(path.parent) or not tex.is_file():
                     errors.append(f'missing or unsafe texture: {filename}')
+                elif tex.stat().st_size == 0:
+                    errors.append(f'empty texture: {filename}')
     for name in sorted(used - declared):
         errors.append(f'undefined material: {name}')
     if not texture_count:
