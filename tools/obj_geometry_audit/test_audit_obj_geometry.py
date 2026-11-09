@@ -28,5 +28,20 @@ class GeometryAuditTests(unittest.TestCase):
         self.assertIn('face_too_small', [x['code'] for x in audit('v 0 0 0\nf 1 1')['issues']])
 
 
+    def test_reject_dangling_slashes(self):
+        prefix = 'v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\n'
+        for bad in ('1/', '1//', '1/1/', '1///1'):
+            with self.subTest(bad=bad):
+                result = audit(prefix + f'f {bad} 2 3')
+                self.assertIn('invalid_corner', [x['code'] for x in result['issues']])
+
+    def test_allow_optional_uv_and_normal(self):
+        prefix = 'v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\n'
+        for good in ('1', '1/1', '1//1', '1/1/1'):
+            with self.subTest(good=good):
+                self.assertTrue(audit(prefix + f'f {good} 2 3')['valid'])
+
+
+
 if __name__ == '__main__':
     unittest.main()
