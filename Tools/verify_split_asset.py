@@ -4,24 +4,28 @@ import argparse
 import gzip
 import hashlib
 import json
+import re
 from pathlib import Path
 
 
 def verify(manifest_path: Path) -> dict:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     name = manifest["name"]
-    if not isinstance(name, str) or not name or "/" in name or "\\" in name:
+    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name) or name in (".", ".."):
         raise ValueError("Unsafe asset name")
     count = manifest["part_count"]
     if type(count) is not int or not 1 <= count <= 999:
         raise ValueError("Invalid part_count")
     if manifest["format"] != "gzip-concatenated-binary-parts":
         raise ValueError("Unsupported archive format")
+    part_size = manifest["part_size"]
+    if type(part_size) is not int or part_size <= 0:
+        raise ValueError("Invalid part_size")
     chunks = []
     for i in range(1, count + 1):
         path = manifest_path.parent / f"{name}.obj.gz.part{i:02d}"
         chunks.append(path.read_bytes())
-        if i < count and len(chunks[-1]) != manifest["part_size"]:
+        if i < count and len(chunks[-1]) != part_size:
             raise ValueError(f"Unexpected part size: {path.name}")
     compressed = b"".join(chunks)
     if len(compressed) != manifest["compressed_bytes"]:
