@@ -26,12 +26,15 @@ def verify(manifest_path: Path) -> dict:
         value = manifest[field]
         if type(value) is not int or value <= 0:
             raise ValueError(f"Invalid {field}")
-    chunks = []
-    for i in range(1, count + 1):
-        path = manifest_path.parent / f"{name}.obj.gz.part{i:02d}"
-        chunks.append(path.read_bytes())
-        if i < count and len(chunks[-1]) != part_size:
+    # Check disk sizes before allocating memory for any part payload.
+    paths = [manifest_path.parent / f"{name}.obj.gz.part{i:02d}" for i in range(1, count + 1)]
+    sizes = [path.stat().st_size for path in paths]
+    for i, (path, size) in enumerate(zip(paths, sizes)):
+        if (i < count - 1 and size != part_size) or (i == count - 1 and not 1 <= size <= part_size):
             raise ValueError(f"Unexpected part size: {path.name}")
+    if sum(sizes) != manifest["compressed_bytes"]:
+        raise ValueError("Compressed byte count mismatch")
+    chunks = [path.read_bytes() for path in paths]
     compressed = b"".join(chunks)
     if len(compressed) != manifest["compressed_bytes"]:
         raise ValueError("Compressed byte count mismatch")
