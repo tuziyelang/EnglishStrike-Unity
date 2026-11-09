@@ -140,7 +140,7 @@ class VerifySplitAssetTests(unittest.TestCase):
             verify(self.path)
 
     def test_header_only_obj_rejected(self):
-        obj = b"# generated placeholder\\n"
+        obj = b"# generated placeholder\n"
         packed = gzip.compress(obj, mtime=0)
         size = (len(packed) + 1) // 2
         self.manifest.update(part_size=size, compressed_bytes=len(packed),
@@ -154,17 +154,17 @@ class VerifySplitAssetTests(unittest.TestCase):
             verify(self.path)
 
     def test_invalid_face_index_rejected(self):
-        self.replace_obj(b"o test\\nv 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf 1 2 4\\n")
+        self.replace_obj(b"o test\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 4\n")
         with self.assertRaisesRegex(ValueError, "missing vertex"):
             verify(self.path)
 
     def test_two_corner_face_rejected(self):
-        self.replace_obj(b"v 0 0 0\\nv 1 0 0\\nf 1 2\\n")
+        self.replace_obj(b"v 0 0 0\nv 1 0 0\nf 1 2\n")
         with self.assertRaisesRegex(ValueError, "Invalid OBJ face record"):
             verify(self.path)
 
     def test_negative_face_indices_accepted(self):
-        self.replace_obj(b"v 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf -3 -2 -1\\n")
+        self.replace_obj(b"v 0 0 0\nv 1 0 0\nv 0 1 0\nf -3 -2 -1\n")
         self.assertEqual(verify(self.path)['parts'], 2)
 
     def replace_obj(self, obj):
