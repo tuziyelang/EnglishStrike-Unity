@@ -24,6 +24,8 @@ def audit(text):
                     values = [float(value) for value in fields[1:]]
                     if not all(math.isfinite(value) for value in values):
                         raise ValueError('non-finite')
+                    if tag == 'vn' and not any(value != 0 for value in values[:3]):
+                        issues.append({'line': lineno, 'code': 'zero_length_normal'})
                 except ValueError:
                     issues.append({'line': lineno, 'code': 'invalid_' + tag + '_coordinates'})
         elif tag == 'f':
