@@ -19,6 +19,7 @@ def audit(text):
             required = 3 if tag in ('v', 'vn') else 1
             components = len(fields) - 1
             if (components < required or
+                    (tag == 'v' and components > 4) or
                     (tag == 'vn' and components != 3) or
                     (tag == 'vt' and components > 3)):
                 issues.append({'line': lineno, 'code': 'invalid_' + tag + '_coordinates'})
