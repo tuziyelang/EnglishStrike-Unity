@@ -3,7 +3,11 @@
 import argparse
 import json
 import math
+import re
 from pathlib import Path
+
+
+OBJ_FLOAT = re.compile(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\Z')
 
 
 def audit(text):
@@ -21,6 +25,8 @@ def audit(text):
                 issues.append({'line': lineno, 'code': 'invalid_' + tag + '_coordinates'})
             else:
                 try:
+                    if not all(OBJ_FLOAT.fullmatch(value) for value in fields[1:]):
+                        raise ValueError('invalid OBJ numeric token')
                     values = [float(value) for value in fields[1:]]
                     if not all(math.isfinite(value) for value in values):
                         raise ValueError('non-finite')
