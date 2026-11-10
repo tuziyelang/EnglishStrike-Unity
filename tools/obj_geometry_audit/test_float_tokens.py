@@ -20,3 +20,17 @@ class ObjFloatTokenTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ObjIndexTokenTests(unittest.TestCase):
+    def test_reject_python_only_index_spellings(self):
+        prefix = 'v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\n'
+        for corner, expected in [('1_0', 'invalid_v_index'), ('١', 'invalid_v_index'),
+                                 ('1/1_0', 'invalid_vt_index'), ('1//١', 'invalid_vn_index')]:
+            with self.subTest(corner=corner):
+                result = audit(prefix + f'f {corner} 2 3')
+                self.assertIn(expected, [issue['code'] for issue in result['issues']])
+
+    def test_allow_ascii_signed_indices(self):
+        prefix = 'v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\n'
+        self.assertTrue(audit(prefix + 'f +1/+1/+1 -2/-1/-1 3/1/1')['valid'])
