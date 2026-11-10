@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 
+OBJ_INTEGER = re.compile(r'[+-]?[0-9]+\Z')
 OBJ_FLOAT = re.compile(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\Z')
 
 
@@ -48,6 +49,8 @@ def audit(text):
                     if index >= len(parts) or not parts[index]:
                         continue
                     try:
+                        if not OBJ_INTEGER.fullmatch(parts[index]):
+                            raise ValueError('invalid OBJ integer token')
                         value = int(parts[index])
                     except ValueError:
                         issues.append({'line': lineno, 'code': 'invalid_' + kind + '_index'})
