@@ -15,6 +15,7 @@ def audit(text):
             continue
         tag = fields[0]
         if tag in ('v', 'vt', 'vn'):
+            counts[tag] += 1
             required = 3 if tag in ('v', 'vn') else 1
             if len(fields) - 1 < required:
                 issues.append({'line': lineno, 'code': 'invalid_' + tag + '_coordinates'})
@@ -25,12 +26,11 @@ def audit(text):
                         raise ValueError('non-finite')
                 except ValueError:
                     issues.append({'line': lineno, 'code': 'invalid_' + tag + '_coordinates'})
-                else:
-                    counts[tag] += 1
         elif tag == 'f':
             counts['f'] += 1
             if len(fields) < 4:
                 issues.append({'line': lineno, 'code': 'face_too_small'})
+            vertex_indices = []
             for corner in fields[1:]:
                 parts = corner.split('/')
                 if (len(parts) > 3 or not parts[0] or
@@ -46,8 +46,12 @@ def audit(text):
                     except ValueError:
                         issues.append({'line': lineno, 'code': 'invalid_' + kind + '_index'})
                         continue
+                    if kind == 'v':
+                        vertex_indices.append(value if value > 0 else counts['v'] + value + 1)
                     if value == 0 or (value > 0 and value > counts[kind]) or (value < 0 and -value > counts[kind]):
                         issues.append({'line': lineno, 'code': 'out_of_range_' + kind})
+            if len(vertex_indices) == len(fields) - 1 and len(set(vertex_indices)) < 3:
+                issues.append({'line': lineno, 'code': 'degenerate_face_repeated_vertices'})
     return {'counts': counts, 'issues': issues, 'valid': not issues}
 
 
