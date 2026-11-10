@@ -83,6 +83,15 @@ class GeometryAuditTests(unittest.TestCase):
     def test_accept_homogeneous_vertex_coordinate(self):
         self.assertTrue(audit('v 0 1 2 1')['valid'])
 
+    def test_reject_zero_homogeneous_w(self):
+        self.assertIn('invalid_v_coordinates',
+                      [issue['code'] for issue in audit('v 1 2 3 0')['issues']])
+
+    def test_allow_nonzero_homogeneous_w(self):
+        for record in ('v 1 2 3 -1', 'v 1 2 3 0.5', 'v 1 2 3'):
+            with self.subTest(record=record):
+                self.assertTrue(audit(record)['valid'])
+
 
 if __name__ == '__main__':
     unittest.main()
