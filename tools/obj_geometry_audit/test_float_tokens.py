@@ -18,10 +18,6 @@ class ObjFloatTokenTests(unittest.TestCase):
                 self.assertTrue(audit(f'v {value} 0 1')['valid'])
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 class ObjIndexTokenTests(unittest.TestCase):
     def test_reject_python_only_index_spellings(self):
         prefix = 'v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\n'
@@ -34,3 +30,7 @@ class ObjIndexTokenTests(unittest.TestCase):
     def test_allow_ascii_signed_indices(self):
         prefix = 'v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\n'
         self.assertTrue(audit(prefix + 'f +1/+1/+1 -2/-1/-1 3/1/1')['valid'])
+
+
+if __name__ == '__main__':
+    unittest.main()
