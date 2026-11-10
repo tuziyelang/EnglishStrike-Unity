@@ -74,6 +74,15 @@ class GeometryAuditTests(unittest.TestCase):
             with self.subTest(record=record):
                 self.assertTrue(audit(record)['valid'])
 
+    def test_reject_extra_vertex_components(self):
+        for record in ('v 0 0 0 1 2', 'v 0 0 0 1 2 3'):
+            with self.subTest(record=record):
+                self.assertIn('invalid_v_coordinates',
+                              [issue['code'] for issue in audit(record)['issues']])
+
+    def test_accept_homogeneous_vertex_coordinate(self):
+        self.assertTrue(audit('v 0 1 2 1')['valid'])
+
 
 if __name__ == '__main__':
     unittest.main()
