@@ -44,8 +44,13 @@ def audit(text):
                 for index, kind in enumerate(('v', 'vt', 'vn')):
                     if index >= len(parts) or not parts[index]:
                         continue
+                    token = parts[index]
+                    digits = token.lstrip('+-')
+                    if not digits or not digits.isascii() or not digits.isdecimal():
+                        issues.append({'line': lineno, 'code': 'invalid_' + kind + '_index'})
+                        continue
                     try:
-                        value = int(parts[index])
+                        value = int(token)
                     except ValueError:
                         issues.append({'line': lineno, 'code': 'invalid_' + kind + '_index'})
                         continue
