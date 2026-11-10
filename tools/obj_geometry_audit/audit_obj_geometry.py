@@ -28,6 +28,8 @@ def audit(text):
                     values = [float(value) for value in fields[1:]]
                     if not all(math.isfinite(value) for value in values):
                         raise ValueError('non-finite')
+                    if tag == 'v' and len(values) == 4 and values[3] == 0:
+                        raise ValueError('zero homogeneous w')
                 except ValueError:
                     issues.append({'line': lineno, 'code': 'invalid_' + tag + '_coordinates'})
         elif tag == 'f':
