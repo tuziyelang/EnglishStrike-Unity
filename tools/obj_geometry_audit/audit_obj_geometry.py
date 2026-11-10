@@ -53,7 +53,7 @@ def audit(text):
                         vertex_indices.append(value if value > 0 else counts['v'] + value + 1)
                     if value == 0 or (value > 0 and value > counts[kind]) or (value < 0 and -value > counts[kind]):
                         issues.append({'line': lineno, 'code': 'out_of_range_' + kind})
-            if len(vertex_indices) == len(fields) - 1 and len(set(vertex_indices)) < 3:
+            if len(vertex_indices) == len(fields) - 1 and len(set(vertex_indices)) != len(vertex_indices):
                 issues.append({'line': lineno, 'code': 'degenerate_face_repeated_vertices'})
     return {'counts': counts, 'issues': issues, 'valid': not issues}
 
