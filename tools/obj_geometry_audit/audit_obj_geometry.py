@@ -10,7 +10,10 @@ def audit(text):
     counts = {'v': 0, 'vt': 0, 'vn': 0, 'f': 0}
     issues = []
     for lineno, line in enumerate(text.splitlines(), 1):
-        fields = line.partition('#')[0].split()
+        source = line.partition('#')[0].rstrip()
+        if source.endswith('\\'):
+            issues.append({'line': lineno, 'code': 'unsupported_line_continuation'})
+        fields = source.split()
         if not fields:
             continue
         tag = fields[0]
