@@ -21,7 +21,7 @@ def inspect_png(path: Path, max_edge: int = 4096):
     bit_depth, color_type, compression, filtering, interlace = header[24:29]
     if not width or not height or width > max_edge or height > max_edge:
         raise ValueError(f'PNG dimensions {width}x{height} outside 1..{max_edge}')
-    if (bit_depth, color_type) not in {(1, 0), (2, 0), (4, 0), (8, 0), (16, 0), (8, 2), (16, 2), (1, 3), (2, 3), (4, 3), (8, 4), (16, 4), (8, 6), (16, 6)}:
+    if (bit_depth, color_type) not in {(1, 0), (2, 0), (4, 0), (8, 0), (16, 0), (8, 2), (16, 2), (1, 3), (2, 3), (4, 3), (8, 3), (8, 4), (16, 4), (8, 6), (16, 6)}:
         raise ValueError('invalid PNG bit depth/color type combination')
     if compression != 0 or filtering != 0 or interlace not in (0, 1):
         raise ValueError('unsupported PNG header method')
