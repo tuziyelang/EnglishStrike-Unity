@@ -63,5 +63,15 @@ class GeometryAuditTests(unittest.TestCase):
         self.assertEqual(report['counts'], {'v': 1, 'vt': 1, 'vn': 1, 'f': 0})
 
 
+    def test_reject_repeated_quad_corner(self):
+        prefix = 'v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\n'
+        report = audit(prefix + 'f 1 2 3 3')
+        self.assertIn('degenerate_face_repeated_vertices',
+                      [issue['code'] for issue in report['issues']])
+
+    def test_accept_distinct_quad_corners(self):
+        prefix = 'v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\n'
+        self.assertTrue(audit(prefix + 'f 1 2 3 4')['valid'])
+
 if __name__ == '__main__':
     unittest.main()
