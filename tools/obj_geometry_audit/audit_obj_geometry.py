@@ -15,7 +15,6 @@ def audit(text):
             continue
         tag = fields[0]
         if tag in ('v', 'vt', 'vn'):
-            counts[tag] += 1
             required = 3 if tag in ('v', 'vn') else 1
             if len(fields) - 1 < required:
                 issues.append({'line': lineno, 'code': 'invalid_' + tag + '_coordinates'})
@@ -26,6 +25,8 @@ def audit(text):
                         raise ValueError('non-finite')
                 except ValueError:
                     issues.append({'line': lineno, 'code': 'invalid_' + tag + '_coordinates'})
+                else:
+                    counts[tag] += 1
         elif tag == 'f':
             counts['f'] += 1
             if len(fields) < 4:
