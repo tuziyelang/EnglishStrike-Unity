@@ -26,7 +26,7 @@ def audit(root: Path, max_dimension=1024):
                     max(1, width >> level) * max(1, height >> level) * 4
                     for level in range(max(width, height).bit_length())
                 )
-        except (UnidentifiedImageError, OSError, ValueError) as exc:
+        except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError) as exc:
             entry["error"] = type(exc).__name__
         findings.append(entry)
     return findings

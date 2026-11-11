@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from PIL import Image
 from audit_texture_budget import audit
 
@@ -22,6 +23,13 @@ class AuditTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "broken.png").write_bytes(b"bad")
             self.assertIn("error", audit(Path(d))[0])
+
+    def test_decompression_bomb_is_reported(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'bomb.png').write_bytes(b'placeholder')
+            with patch.object(Image, 'open', side_effect=Image.DecompressionBombError('unsafe dimensions')):
+                result = audit(Path(d))
+            self.assertEqual(result[0]['error'], 'DecompressionBombError')
 
     def test_non_texture_ignored(self):
         with tempfile.TemporaryDirectory() as d:
