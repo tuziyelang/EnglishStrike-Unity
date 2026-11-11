@@ -36,16 +36,17 @@ def audit(root: Path, max_dimension=1024):
     return findings
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("root", type=Path)
     parser.add_argument("--max-dimension", type=int, default=1024)
-    args = parser.parse_args()
+    parser.add_argument("--fail-on-oversized", action="store_true", help="Fail when a texture exceeds max-dimension")
+    args = parser.parse_args(argv)
     if not args.root.is_dir() or args.max_dimension < 1:
         parser.error("root must be a directory and max-dimension positive")
     results = audit(args.root, args.max_dimension)
     print(json.dumps({"textures": results, "count": len(results)}, indent=2))
-    return int(any("error" in x for x in results))
+    return int(any("error" in x or (args.fail_on_oversized and x.get("warning") == "exceeds_max_dimension") for x in results))
 
 
 if __name__ == "__main__":
