@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from PIL import Image
-from audit_texture_budget import audit
+from audit_texture_budget import audit, summarize_memory
 
 
 class AuditTest(unittest.TestCase):
@@ -54,6 +54,12 @@ class AuditTest(unittest.TestCase):
             Image.new("RGB", (2, 2)).save(outside)
             (root / "outside.png").symlink_to(outside)
             self.assertEqual(audit(root), [])
+
+    def test_total_memory_excludes_corrupt_textures(self):
+        with tempfile.TemporaryDirectory() as d:
+            Image.new("RGB", (4, 2)).save(Path(d) / "valid.png")
+            (Path(d) / "broken.png").write_bytes(b"bad")
+            self.assertEqual(summarize_memory(audit(Path(d))), 44)
 
     def test_non_texture_ignored(self):
         with tempfile.TemporaryDirectory() as d:
