@@ -38,6 +38,13 @@ class AuditTest(unittest.TestCase):
                 result = audit(Path(d))
             self.assertEqual(result[0]['error'], 'DecompressionBombWarning')
 
+    def test_pixel_decode_failure_is_reported(self):
+        with tempfile.TemporaryDirectory() as d:
+            Image.new("RGB", (4, 4)).save(Path(d) / "decode.png")
+            with patch.object(Image.Image, "load", side_effect=OSError("decode failed")):
+                result = audit(Path(d))
+            self.assertEqual(result[0]["error"], "OSError")
+
     def test_non_texture_ignored(self):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "readme.txt").write_text("hello")

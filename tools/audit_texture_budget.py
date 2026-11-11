@@ -21,6 +21,7 @@ def audit(root: Path, max_dimension=1024):
                 with Image.open(path) as img:
                     img.verify()
                 with Image.open(path) as img:
+                    img.load()  # verify() checks structure, not full pixel decoding
                     width, height = img.size
                     entry.update(width=width, height=height, mode=img.mode)
                     if max(width, height) > max_dimension:
