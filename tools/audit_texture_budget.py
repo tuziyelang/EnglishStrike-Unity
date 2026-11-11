@@ -18,6 +18,8 @@ def audit(root: Path, max_dimension=1024):
             with Image.open(path) as img:
                 img.verify()
             with Image.open(path) as img:
+                # verify() checks structure but may miss truncated JPEG pixel data.
+                img.load()
                 width, height = img.size
                 entry.update(width=width, height=height, mode=img.mode)
                 if max(width, height) > max_dimension:
