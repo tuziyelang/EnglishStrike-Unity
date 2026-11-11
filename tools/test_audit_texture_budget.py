@@ -55,6 +55,17 @@ class AuditTest(unittest.TestCase):
             (root / "outside.png").symlink_to(outside)
             self.assertEqual(audit(root), [])
 
+    def test_symlinked_directory_outside_root_is_not_scanned(self):
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d)
+            root = base / "assets"
+            root.mkdir()
+            outside = base / "outside"
+            outside.mkdir()
+            Image.new("RGB", (2, 2)).save(outside / "external.png")
+            (root / "linked").symlink_to(outside, target_is_directory=True)
+            self.assertEqual(audit(root), [])
+
     def test_webp_and_tga_are_audited(self):
         with tempfile.TemporaryDirectory() as d:
             for ext in ("webp", "tga"):
