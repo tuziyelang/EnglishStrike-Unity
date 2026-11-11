@@ -27,6 +27,10 @@ def audit(root: Path, max_dimension=1024):
                     # Informational only: NPOT is supported on modern Android GPUs,
                     # but can affect platform-specific mip/compression decisions.
                     entry["non_power_of_two"] = bool(width & (width - 1) or height & (height - 1))
+                    # A single-channel texture cannot encode tangent-space XYZ normals.
+                    # Flag only unambiguous normal-map filename suffixes.
+                    if path.stem.lower().endswith(("_normal", "_nrm", "_normalmap")) and img.mode in {"1", "L", "I", "F"}:
+                        entry["error"] = "normal_map_missing_rgb_channels"
                     if max(width, height) > max_dimension:
                         entry["warning"] = "exceeds_max_dimension"
                     entry["rgba32_mip_bytes_upper_bound"] = sum(
