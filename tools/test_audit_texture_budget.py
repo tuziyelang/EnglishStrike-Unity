@@ -25,6 +25,22 @@ class AuditTest(unittest.TestCase):
             with mock_patch("sys.argv", ["audit", d, "--max-total-mib", "0.001"]), redirect_stdout(io.StringIO()):
                 self.assertEqual(main(), 0)
 
+    def test_extension_format_mismatch(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "disguised.png"
+            Image.new("RGB", (4, 4)).save(path, format="JPEG")
+            result = audit(Path(d))
+            self.assertEqual(result[0]["error"], "ValueError")
+            self.assertNotIn("rgba32_mip_bytes_upper_bound", result[0])
+
+    def test_matching_png_and_jpeg_formats(self):
+        with tempfile.TemporaryDirectory() as d:
+            for ext in ("png", "jpg", "jpeg"):
+                Image.new("RGB", (4, 4)).save(Path(d) / ("valid." + ext))
+            result = audit(Path(d))
+            self.assertEqual(len(result), 3)
+            self.assertTrue(all("error" not in item for item in result))
+
     def test_dimension_and_memory(self):
         with tempfile.TemporaryDirectory() as d:
             Image.new("RGB", (4, 2)).save(Path(d) / "valid.png")
