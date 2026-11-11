@@ -45,6 +45,16 @@ class AuditTest(unittest.TestCase):
                 result = audit(Path(d))
             self.assertEqual(result[0]["error"], "OSError")
 
+    def test_symlink_outside_root_is_not_scanned(self):
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d)
+            root = base / "assets"
+            root.mkdir()
+            outside = base / "outside.png"
+            Image.new("RGB", (2, 2)).save(outside)
+            (root / "outside.png").symlink_to(outside)
+            self.assertEqual(audit(root), [])
+
     def test_non_texture_ignored(self):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "readme.txt").write_text("hello")

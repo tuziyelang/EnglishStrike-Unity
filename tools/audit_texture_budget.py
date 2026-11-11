@@ -12,7 +12,7 @@ from PIL import Image, UnidentifiedImageError
 def audit(root: Path, max_dimension=1024):
     findings = []
     for path in sorted(root.rglob("*")):
-        if not path.is_file() or path.suffix.lower() not in {".png", ".jpg", ".jpeg"}:
+        if path.is_symlink() or not path.is_file() or path.suffix.lower() not in {".png", ".jpg", ".jpeg"}:
             continue
         entry = {"path": path.relative_to(root).as_posix()}
         try:
