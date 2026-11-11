@@ -31,6 +31,13 @@ class AuditTest(unittest.TestCase):
                 result = audit(Path(d))
             self.assertEqual(result[0]['error'], 'DecompressionBombError')
 
+    def test_decompression_bomb_warning_is_error(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'warning.png').write_bytes(b'placeholder')
+            with patch.object(Image, 'open', side_effect=Image.DecompressionBombWarning('suspicious dimensions')):
+                result = audit(Path(d))
+            self.assertEqual(result[0]['error'], 'DecompressionBombWarning')
+
     def test_non_texture_ignored(self):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "readme.txt").write_text("hello")
