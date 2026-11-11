@@ -40,12 +40,18 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("root", type=Path)
     parser.add_argument("--max-dimension", type=int, default=1024)
+    parser.add_argument("--max-total-mib", type=float, default=None,
+                        help="Fail if summed RGBA32 mip upper bound exceeds this MiB budget")
     args = parser.parse_args()
-    if not args.root.is_dir() or args.max_dimension < 1:
+    if not args.root.is_dir() or args.max_dimension < 1 or (args.max_total_mib is not None and (not 0 <= args.max_total_mib < float("inf"))):
         parser.error("root must be a directory and max-dimension positive")
     results = audit(args.root, args.max_dimension)
-    print(json.dumps({"textures": results, "count": len(results)}, indent=2))
-    return int(any("error" in x for x in results))
+    total_bytes = sum(x.get("rgba32_mip_bytes_upper_bound", 0) for x in results)
+    over_budget = args.max_total_mib is not None and total_bytes > args.max_total_mib * 1024 * 1024
+    print(json.dumps({"textures": results, "count": len(results),
+                      "rgba32_mip_total_bytes_upper_bound": total_bytes,
+                      "over_total_budget": over_budget}, indent=2))
+    return int(over_budget or any("error" in x for x in results))
 
 
 if __name__ == "__main__":

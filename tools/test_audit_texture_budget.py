@@ -1,12 +1,30 @@
 import tempfile
 import unittest
 from pathlib import Path
+import io
+import json
+from contextlib import redirect_stdout
+from unittest.mock import patch as mock_patch
+from audit_texture_budget import main
 from unittest.mock import patch
 from PIL import Image
 from audit_texture_budget import audit
 
 
 class AuditTest(unittest.TestCase):
+    def test_total_budget_cli(self):
+        with tempfile.TemporaryDirectory() as d:
+            Image.new("RGB", (4, 2)).save(Path(d) / "a.png")
+            Image.new("RGB", (4, 2)).save(Path(d) / "b.png")
+            output = io.StringIO()
+            with mock_patch("sys.argv", ["audit", d, "--max-total-mib", "0.00008"]), redirect_stdout(output):
+                self.assertEqual(main(), 1)
+            payload = json.loads(output.getvalue())
+            self.assertEqual(payload["rgba32_mip_total_bytes_upper_bound"], 88)
+            self.assertTrue(payload["over_total_budget"])
+            with mock_patch("sys.argv", ["audit", d, "--max-total-mib", "0.001"]), redirect_stdout(io.StringIO()):
+                self.assertEqual(main(), 0)
+
     def test_dimension_and_memory(self):
         with tempfile.TemporaryDirectory() as d:
             Image.new("RGB", (4, 2)).save(Path(d) / "valid.png")
