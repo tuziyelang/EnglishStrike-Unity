@@ -19,6 +19,15 @@ class AuditTest(unittest.TestCase):
             Image.new("RGBA", (16, 4)).save(Path(d) / "large.png")
             self.assertEqual(audit(Path(d), 8)[0]["warning"], "exceeds_max_dimension")
 
+    def test_npot_flag_for_mobile_texture_review(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            Image.new("RGB", (256, 512)).save(root / "pot.png")
+            Image.new("RGB", (300, 512)).save(root / "npot.png")
+            findings = {x["path"]: x for x in audit(root)}
+            self.assertFalse(findings["pot.png"]["non_power_of_two"])
+            self.assertTrue(findings["npot.png"]["non_power_of_two"])
+
     def test_corrupt(self):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "broken.png").write_bytes(b"bad")

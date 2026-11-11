@@ -24,6 +24,8 @@ def audit(root: Path, max_dimension=1024):
                     img.load()  # verify() checks structure, not full pixel decoding
                     width, height = img.size
                     entry.update(width=width, height=height, mode=img.mode)
+                    # NPOT textures can limit block compression/mipmap choices on mobile.
+                    entry["non_power_of_two"] = any(d & (d - 1) for d in (width, height))
                     if max(width, height) > max_dimension:
                         entry["warning"] = "exceeds_max_dimension"
                     entry["rgba32_mip_bytes_upper_bound"] = sum(
