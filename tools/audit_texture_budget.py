@@ -19,6 +19,9 @@ def audit(root: Path, max_dimension=1024):
             with warnings.catch_warnings():
                 warnings.simplefilter("error", Image.DecompressionBombWarning)
                 with Image.open(path) as img:
+                    expected = {'.png': 'PNG', '.jpg': 'JPEG', '.jpeg': 'JPEG', '.webp': 'WEBP', '.tga': 'TGA'}[path.suffix.lower()]
+                    if img.format != expected:
+                        raise ValueError('texture file format does not match extension')
                     img.verify()
                 with Image.open(path) as img:
                     img.load()  # verify() checks structure, not full pixel decoding

@@ -64,6 +64,21 @@ class AuditTest(unittest.TestCase):
             self.assertEqual({x["path"] for x in results}, {"sample.webp", "sample.tga"})
             self.assertTrue(all(x["rgba32_mip_bytes_upper_bound"] == 44 for x in results))
 
+    def test_mislabeled_texture_is_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            original = Path(d) / 'source.jpg'
+            Image.new('RGB', (2, 2)).save(original)
+            mislabeled = Path(d) / 'wrong.png'
+            mislabeled.write_bytes(original.read_bytes())
+            original.unlink()
+            self.assertEqual(audit(Path(d))[0]['error'], 'ValueError')
+
+    def test_jpeg_aliases_are_valid(self):
+        with tempfile.TemporaryDirectory() as d:
+            for suffix in ('.jpg', '.jpeg'):
+                Image.new('RGB', (2, 2)).save(Path(d) / ('sample' + suffix))
+            self.assertTrue(all('error' not in x for x in audit(Path(d))))
+
     def test_non_texture_ignored(self):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "readme.txt").write_text("hello")
