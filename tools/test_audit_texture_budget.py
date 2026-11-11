@@ -55,6 +55,21 @@ class AuditTest(unittest.TestCase):
             (root / "outside.png").symlink_to(outside)
             self.assertEqual(audit(root), [])
 
+    def test_grayscale_normal_map_is_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            Image.new("L", (4, 4), 127).save(Path(d) / "robot_normal.png")
+            self.assertEqual(audit(Path(d))[0]["error"], "normal_map_missing_rgb_channels")
+
+    def test_rgb_normal_map_is_accepted(self):
+        with tempfile.TemporaryDirectory() as d:
+            Image.new("RGB", (4, 4), (128, 128, 255)).save(Path(d) / "robot_nrm.png")
+            self.assertNotIn("error", audit(Path(d))[0])
+
+    def test_grayscale_roughness_is_not_flagged_as_normal(self):
+        with tempfile.TemporaryDirectory() as d:
+            Image.new("L", (4, 4), 127).save(Path(d) / "robot_roughness.png")
+            self.assertNotIn("error", audit(Path(d))[0])
+
     def test_non_texture_ignored(self):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "readme.txt").write_text("hello")
