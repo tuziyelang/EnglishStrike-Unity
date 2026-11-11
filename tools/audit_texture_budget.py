@@ -4,6 +4,7 @@ Requires Pillow. This is a source-asset audit, NOT Unity import validation.
 """
 import argparse
 import json
+import warnings
 from pathlib import Path
 from PIL import Image, UnidentifiedImageError
 
@@ -15,18 +16,20 @@ def audit(root: Path, max_dimension=1024):
             continue
         entry = {"path": path.relative_to(root).as_posix()}
         try:
-            with Image.open(path) as img:
-                img.verify()
-            with Image.open(path) as img:
-                width, height = img.size
-                entry.update(width=width, height=height, mode=img.mode)
-                if max(width, height) > max_dimension:
-                    entry["warning"] = "exceeds_max_dimension"
-                entry["rgba32_mip_bytes_upper_bound"] = sum(
-                    max(1, width >> level) * max(1, height >> level) * 4
-                    for level in range(max(width, height).bit_length())
-                )
-        except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError) as exc:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", Image.DecompressionBombWarning)
+                with Image.open(path) as img:
+                    img.verify()
+                with Image.open(path) as img:
+                    width, height = img.size
+                    entry.update(width=width, height=height, mode=img.mode)
+                    if max(width, height) > max_dimension:
+                        entry["warning"] = "exceeds_max_dimension"
+                    entry["rgba32_mip_bytes_upper_bound"] = sum(
+                        max(1, width >> level) * max(1, height >> level) * 4
+                        for level in range(max(width, height).bit_length())
+                    )
+        except (UnidentifiedImageError, Image.DecompressionBombWarning, Image.DecompressionBombError, OSError, ValueError) as exc:
             entry["error"] = type(exc).__name__
         findings.append(entry)
     return findings
