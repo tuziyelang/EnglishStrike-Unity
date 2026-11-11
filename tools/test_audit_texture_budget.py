@@ -23,6 +23,18 @@ class AuditTest(unittest.TestCase):
             (Path(d) / "broken.png").write_bytes(b"bad")
             self.assertIn("error", audit(Path(d))[0])
 
+    def test_truncated_jpeg_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "truncated.jpg"
+            Image.new("RGB", (256, 256)).save(path)
+            path.write_bytes(path.read_bytes()[:-2])
+            self.assertIn("error", audit(Path(d))[0])
+
+    def test_valid_jpeg_decodes(self):
+        with tempfile.TemporaryDirectory() as d:
+            Image.new("RGB", (256, 256)).save(Path(d) / "valid.jpg")
+            self.assertNotIn("error", audit(Path(d))[0])
+
     def test_non_texture_ignored(self):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "readme.txt").write_text("hello")
