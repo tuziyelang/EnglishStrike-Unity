@@ -16,6 +16,18 @@ class TextureBudgetEdgeCases(unittest.TestCase):
             item = audit(Path(directory))[0]
             self.assertEqual(item["rgba32_mip_bytes_upper_bound"], 4 * (15 + 2 + 1))
 
+    def test_non_power_of_two_is_informational(self):
+        with tempfile.TemporaryDirectory() as directory:
+            Image.new("RGB", (5, 4)).save(Path(directory) / "npot.png")
+            item = audit(Path(directory))[0]
+            self.assertTrue(item["non_power_of_two"])
+            self.assertNotIn("warning", item)
+
+    def test_power_of_two_is_not_flagged(self):
+        with tempfile.TemporaryDirectory() as directory:
+            Image.new("RGB", (8, 4)).save(Path(directory) / "pot.png")
+            self.assertFalse(audit(Path(directory))[0]["non_power_of_two"])
+
     def test_one_pixel_texture(self):
         with tempfile.TemporaryDirectory() as directory:
             Image.new("RGB", (1, 1)).save(Path(directory) / "tiny.png")
