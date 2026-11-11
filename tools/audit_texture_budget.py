@@ -24,6 +24,9 @@ def audit(root: Path, max_dimension=1024):
                     img.load()  # verify() checks structure, not full pixel decoding
                     width, height = img.size
                     entry.update(width=width, height=height, mode=img.mode)
+                    # Informational only: NPOT is supported on modern Android GPUs,
+                    # but can affect platform-specific mip/compression decisions.
+                    entry["non_power_of_two"] = bool(width & (width - 1) or height & (height - 1))
                     if max(width, height) > max_dimension:
                         entry["warning"] = "exceeds_max_dimension"
                     entry["rgba32_mip_bytes_upper_bound"] = sum(
