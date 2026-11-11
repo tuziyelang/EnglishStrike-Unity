@@ -36,6 +36,18 @@ def audit(root: Path, max_dimension=1024):
     return findings
 
 
+def summarize(findings):
+    """Aggregate decoded texture upper bounds; errors never count as zero-cost assets."""
+    valid = [x for x in findings if "error" not in x]
+    return {
+        "estimated_rgba32_mip_bytes_upper_bound": sum(x["rgba32_mip_bytes_upper_bound"] for x in valid),
+        "valid_count": len(valid),
+        "error_count": len(findings) - len(valid),
+        "oversized_count": sum(x.get("warning") == "exceeds_max_dimension" for x in valid),
+        "estimate_complete": len(valid) == len(findings),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("root", type=Path)
@@ -44,7 +56,7 @@ def main():
     if not args.root.is_dir() or args.max_dimension < 1:
         parser.error("root must be a directory and max-dimension positive")
     results = audit(args.root, args.max_dimension)
-    print(json.dumps({"textures": results, "count": len(results)}, indent=2))
+    print(json.dumps({"textures": results, "count": len(results), "summary": summarize(results)}, indent=2))
     return int(any("error" in x for x in results))
 
 

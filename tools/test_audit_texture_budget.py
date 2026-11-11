@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from PIL import Image
-from audit_texture_budget import audit
+from audit_texture_budget import audit, summarize
 
 
 class AuditTest(unittest.TestCase):
@@ -54,6 +54,24 @@ class AuditTest(unittest.TestCase):
             Image.new("RGB", (2, 2)).save(outside)
             (root / "outside.png").symlink_to(outside)
             self.assertEqual(audit(root), [])
+
+    def test_summary_marks_failed_decodes_incomplete(self):
+        rows = [
+            {"rgba32_mip_bytes_upper_bound": 44},
+            {"rgba32_mip_bytes_upper_bound": 84, "warning": "exceeds_max_dimension"},
+            {"error": "OSError"},
+        ]
+        self.assertEqual(summarize(rows), {
+            "estimated_rgba32_mip_bytes_upper_bound": 128,
+            "valid_count": 2,
+            "error_count": 1,
+            "oversized_count": 1,
+            "estimate_complete": False,
+        })
+
+    def test_empty_summary_is_complete(self):
+        self.assertTrue(summarize([])["estimate_complete"])
+        self.assertEqual(summarize([])["estimated_rgba32_mip_bytes_upper_bound"], 0)
 
     def test_non_texture_ignored(self):
         with tempfile.TemporaryDirectory() as d:
