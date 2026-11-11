@@ -55,6 +55,15 @@ class AuditTest(unittest.TestCase):
             (root / "outside.png").symlink_to(outside)
             self.assertEqual(audit(root), [])
 
+    def test_webp_and_tga_are_audited(self):
+        with tempfile.TemporaryDirectory() as d:
+            for ext in ("webp", "tga"):
+                Image.new("RGBA", (4, 2)).save(Path(d) / ("sample." + ext))
+            results = audit(Path(d), 8)
+            self.assertEqual(len(results), 2)
+            self.assertEqual({x["path"] for x in results}, {"sample.webp", "sample.tga"})
+            self.assertTrue(all(x["rgba32_mip_bytes_upper_bound"] == 44 for x in results))
+
     def test_non_texture_ignored(self):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "readme.txt").write_text("hello")

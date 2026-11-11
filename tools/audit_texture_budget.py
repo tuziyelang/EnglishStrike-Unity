@@ -1,4 +1,4 @@
-"""Audit PNG/JPEG texture dimensions and RGBA32 mip memory upper bound.
+"""Audit PNG/JPEG/WebP/TGA texture dimensions and RGBA32 mip memory upper bound.
 
 Requires Pillow. This is a source-asset audit, NOT Unity import validation.
 """
@@ -12,7 +12,7 @@ from PIL import Image, UnidentifiedImageError
 def audit(root: Path, max_dimension=1024):
     findings = []
     for path in sorted(root.rglob("*")):
-        if path.is_symlink() or not path.is_file() or path.suffix.lower() not in {".png", ".jpg", ".jpeg"}:
+        if path.is_symlink() or not path.is_file() or path.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp", ".tga"}:
             continue
         entry = {"path": path.relative_to(root).as_posix()}
         try:
