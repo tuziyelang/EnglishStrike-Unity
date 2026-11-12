@@ -121,7 +121,7 @@ namespace EnglishStrike.Editor
             if (!imported)
                 throw new InvalidDataException("OBJ did not import into a Unity model asset.");
 
-            Material mat = CreateMaterial(maskPath);
+            // Do not create or mutate a material until mesh validation succeeds.
             var root = PrefabUtility.InstantiatePrefab(imported) as GameObject;
             if (!root) throw new InvalidDataException("Could not instantiate Maul OBJ.");
             try
@@ -151,6 +151,7 @@ namespace EnglishStrike.Editor
                         throw new InvalidDataException("Maul mesh lacks vertex normals: " +
                             filter.name + ".");
                 }
+                Material mat = CreateMaterial(maskPath);
                 foreach (var collider in root.GetComponentsInChildren<Collider>(true))
                     UnityEngine.Object.DestroyImmediate(collider);
                 foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
