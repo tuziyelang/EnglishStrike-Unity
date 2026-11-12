@@ -36,7 +36,7 @@ def audit(text):
                 errors.append({'line': line_no, 'reason': 'invalid_face_corner', 'corner': corner})
                 continue
             for field in fields:
-                if field and (not field.lstrip('-').isascii() or not field.lstrip('-').isdigit() or int(field) == 0):
+                if field and (not field.lstrip('-').isascii() or not field.lstrip('-').isdigit() or not field.lstrip('-').strip('0')):
                     errors.append({'line': line_no, 'reason': 'invalid_face_index', 'corner': corner})
                     break
     return errors
