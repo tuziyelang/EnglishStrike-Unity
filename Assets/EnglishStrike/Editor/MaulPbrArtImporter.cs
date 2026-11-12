@@ -137,6 +137,20 @@ namespace EnglishStrike.Editor
                 if (totalTriangles < 24000 || totalTriangles > 26000)
                     throw new InvalidDataException("Unexpected Maul OBJ triangle count " +
                         totalTriangles + "; refuse to install wrong source.");
+                // A normal-map PBR preview is invalid without a UV channel on every
+                // renderable mesh. Reject the source rather than displaying misleading
+                // flat/garbled shading or saving a broken experimental prefab.
+                foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    var mesh = filter.sharedMesh;
+                    if (!mesh) continue;
+                    if (mesh.uv == null || mesh.uv.Length != mesh.vertexCount)
+                        throw new InvalidDataException("Maul mesh lacks complete UV0: " +
+                            filter.name + " (" + mesh.vertexCount + " vertices).");
+                    if (mesh.normals == null || mesh.normals.Length != mesh.vertexCount)
+                        throw new InvalidDataException("Maul mesh lacks vertex normals: " +
+                            filter.name + ".");
+                }
                 foreach (var collider in root.GetComponentsInChildren<Collider>(true))
                     UnityEngine.Object.DestroyImmediate(collider);
                 foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
