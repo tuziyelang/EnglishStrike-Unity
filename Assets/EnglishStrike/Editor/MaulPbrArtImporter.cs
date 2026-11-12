@@ -265,6 +265,16 @@ namespace EnglishStrike.Editor
             importer.maxTextureSize = size;
             importer.isReadable = readable;
             importer.textureCompression = TextureImporterCompression.Compressed;
+            // Explicit Android override avoids platform-default texture formats
+            // silently changing the normal-map or metallic/smoothness alpha.
+            // ASTC 6x6 is intended for modern Android GPUs; device support and
+            // visual quality still require Unity Editor and hardware testing.
+            var android = importer.GetPlatformTextureSettings("Android");
+            android.name = "Android";
+            android.overridden = true;
+            android.maxTextureSize = size;
+            android.format = TextureImporterFormat.ASTC_6x6;
+            importer.SetPlatformTextureSettings(android);
             importer.SaveAndReimport();
         }
 
