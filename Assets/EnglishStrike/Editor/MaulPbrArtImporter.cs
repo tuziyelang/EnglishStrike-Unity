@@ -150,6 +150,32 @@ namespace EnglishStrike.Editor
                     if (mesh.normals == null || mesh.normals.Length != mesh.vertexCount)
                         throw new InvalidDataException("Maul mesh lacks vertex normals: " +
                             filter.name + ".");
+                    // Complete UV arrays may still contain collapsed islands.
+                    // Require at least one textured triangle with measurable UV area
+                    // per mesh, rather than accepting all-(0,0) placeholder UVs.
+                    bool hasUvArea = false;
+                    for (int sub = 0; sub < mesh.subMeshCount && !hasUvArea; sub++)
+                    {
+                        var indices = mesh.GetTriangles(sub);
+                        var uv = mesh.uv;
+                        for (int t = 0; t + 2 < indices.Length; t += 3)
+                        {
+                            Vector2 a = uv[indices[t]];
+                            Vector2 b = uv[indices[t + 1]];
+                            Vector2 c = uv[indices[t + 2]];
+                            float area2 = (b.x - a.x) * (c.y - a.y) -
+                                (b.y - a.y) * (c.x - a.x);
+                            if (!float.IsNaN(area2) && !float.IsInfinity(area2) &&
+                                Mathf.Abs(area2) > 1e-10f)
+                            {
+                                hasUvArea = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!hasUvArea)
+                        throw new InvalidDataException("Maul mesh has no usable UV triangle area: " +
+                            filter.name + ".");
                 }
                 Material mat = CreateMaterial(maskPath);
                 foreach (var collider in root.GetComponentsInChildren<Collider>(true))
