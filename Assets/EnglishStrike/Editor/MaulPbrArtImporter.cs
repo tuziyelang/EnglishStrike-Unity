@@ -116,7 +116,14 @@ namespace EnglishStrike.Editor
             BuildMask(maskPath);
             ConfigureImage(maskPath, TextureImporterType.Default, false, 1024);
 
+            // URP normal maps require a tangent basis. Explicitly request MikkTSpace
+            // instead of depending on OBJ importer defaults or generated flat tangents.
             AssetDatabase.ImportAsset(ModelPath, ImportAssetOptions.ForceSynchronousImport);
+            var modelImporter = AssetImporter.GetAtPath(ModelPath) as ModelImporter;
+            if (modelImporter == null)
+                throw new InvalidDataException("Maul OBJ ModelImporter is missing.");
+            modelImporter.importTangents = ModelImporterTangents.CalculateMikk;
+            modelImporter.SaveAndReimport();
             var imported = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
             if (!imported)
                 throw new InvalidDataException("OBJ did not import into a Unity model asset.");
@@ -176,6 +183,22 @@ namespace EnglishStrike.Editor
                         if (float.IsNaN(lengthSquared) || float.IsInfinity(lengthSquared) ||
                             lengthSquared < 1e-12f)
                             throw new InvalidDataException("Maul mesh has invalid normal: " +
+                                filter.name + " vertex " + vertex + ".");
+                    }
+                    // A normal map without valid tangents can produce unstable
+                    // shading despite correct UV0 and vertex normals.
+                    var tangents = mesh.tangents;
+                    if (tangents == null || tangents.Length != mesh.vertexCount)
+                        throw new InvalidDataException("Maul mesh lacks tangent basis: " +
+                            filter.name + ".");
+                    for (int vertex = 0; vertex < tangents.Length; vertex++)
+                    {
+                        Vector4 t = tangents[vertex];
+                        float xyz2 = t.x * t.x + t.y * t.y + t.z * t.z;
+                        if (float.IsNaN(xyz2) || float.IsInfinity(xyz2) ||
+                            xyz2 < 1e-12f || float.IsNaN(t.w) ||
+                            float.IsInfinity(t.w) || Mathf.Abs(t.w) < 0.5f)
+                            throw new InvalidDataException("Maul mesh has invalid tangent: " +
                                 filter.name + " vertex " + vertex + ".");
                     }
                     // Reject non-finite UV coordinates even when another triangle
