@@ -264,16 +264,24 @@ namespace EnglishStrike.Editor
             importer.mipmapEnabled = true;
             importer.maxTextureSize = size;
             importer.isReadable = readable;
-            importer.textureCompression = TextureImporterCompression.Compressed;
+            // Metallic and roughness source images are intermediate inputs to
+            // PackMetalSmoothness, not runtime textures. Keep their original
+            // 8-bit channel values lossless until after the mask is generated.
+            // Platform compression here would bake quantization errors into
+            // both metallic R and smoothness A of the final packed texture.
+            importer.textureCompression = readable
+                ? TextureImporterCompression.Uncompressed
+                : TextureImporterCompression.Compressed;
             // Explicit Android override avoids platform-default texture formats
             // silently changing the normal-map or metallic/smoothness alpha.
             // ASTC 6x6 is intended for modern Android GPUs; device support and
             // visual quality still require Unity Editor and hardware testing.
             var android = importer.GetPlatformTextureSettings("Android");
             android.name = "Android";
-            android.overridden = true;
+            android.overridden = !readable;
             android.maxTextureSize = size;
-            android.format = TextureImporterFormat.ASTC_6x6;
+            if (!readable)
+                android.format = TextureImporterFormat.ASTC_6x6;
             importer.SetPlatformTextureSettings(android);
             importer.SaveAndReimport();
         }
