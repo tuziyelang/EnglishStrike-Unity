@@ -5,10 +5,27 @@ import json
 from pathlib import Path
 
 
+def logical_lines(text):
+    """Join OBJ backslash-continuation records, retaining their starting line."""
+    pending = ''
+    start = 1
+    for number, raw in enumerate(text.splitlines(), 1):
+        content = raw.partition('#')[0].rstrip()
+        if not pending:
+            start = number
+        continued = content.endswith('\\')
+        pending += content[:-1].rstrip() + ' ' if continued else content
+        if not continued:
+            yield start, pending
+            pending = ''
+    if pending:
+        yield start, pending + ' \\'
+
+
 def audit(text):
     errors = []
-    for line_no, line in enumerate(text.splitlines(), 1):
-        parts = line.partition('#')[0].split()
+    for line_no, line in logical_lines(text):
+        parts = line.split()
         if not parts or parts[0] != 'f':
             continue
         if len(parts) < 4:
