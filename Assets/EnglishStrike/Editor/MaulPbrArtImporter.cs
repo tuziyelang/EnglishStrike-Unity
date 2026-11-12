@@ -303,6 +303,14 @@ namespace EnglishStrike.Editor
             AssetDatabase.ImportAsset(targetPath, ImportAssetOptions.ForceSynchronousImport);
         }
 
+        static Texture2D RequireTexture(string path)
+        {
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (!texture)
+                throw new InvalidDataException("Required PBR texture missing or not imported: " + path);
+            return texture;
+        }
+
         static Material CreateMaterial(string maskPath)
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit");
@@ -314,12 +322,14 @@ namespace EnglishStrike.Editor
                 AssetDatabase.CreateAsset(material, MtlPath);
             }
             material.shader = shader;
-            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(
-                GeneratedFolder + TextureNames[0]));
-            material.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(
-                GeneratedFolder + TextureNames[1]));
-            material.SetTexture("_MetallicGlossMap",
-                AssetDatabase.LoadAssetAtPath<Texture2D>(maskPath));
+            // Fail closed if any texture failed to import; a silently missing
+            // PBR map would produce a misleading experimental preview.
+            var baseMap = RequireTexture(GeneratedFolder + TextureNames[0]);
+            var normalMap = RequireTexture(GeneratedFolder + TextureNames[1]);
+            var metallicSmoothness = RequireTexture(maskPath);
+            material.SetTexture("_BaseMap", baseMap);
+            material.SetTexture("_BumpMap", normalMap);
+            material.SetTexture("_MetallicGlossMap", metallicSmoothness);
             material.SetFloat("_Metallic", 1f);
             material.SetFloat("_Smoothness", 1f);
             material.EnableKeyword("_NORMALMAP");
