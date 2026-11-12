@@ -11,6 +11,12 @@ class FaceSyntaxTests(unittest.TestCase):
         self.assertEqual(len(errors), 6)
         self.assertEqual(errors[0]['line'], 1)
 
+    def test_very_long_indices_do_not_crash(self):
+        huge = '9' * 5000
+        self.assertEqual(audit(f'f {huge} 2 3'), [])
+        self.assertEqual(audit(f'f -{huge} 2 3'), [])
+        self.assertEqual(audit('f -0000 2 3'), [{'line': 1, 'reason': 'invalid_face_index', 'corner': '-0000'}])
+
     def test_comments_and_other_records(self):
         self.assertEqual(audit('v 1 2 3\n# f 1 2\nf 1 2 3 # ignored'), [])
 
