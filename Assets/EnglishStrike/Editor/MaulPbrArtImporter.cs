@@ -147,6 +147,21 @@ namespace EnglishStrike.Editor
                     if (mesh.uv == null || mesh.uv.Length != mesh.vertexCount)
                         throw new InvalidDataException("Maul mesh lacks complete UV0: " +
                             filter.name + " (" + mesh.vertexCount + " vertices).");
+                    // Reject invalid positions before PBR material creation: a single
+                    // NaN/Infinity vertex can corrupt bounds, culling and lighting.
+                    var positions = mesh.vertices;
+                    if (positions == null || positions.Length != mesh.vertexCount)
+                        throw new InvalidDataException("Maul mesh lacks vertex positions: " +
+                            filter.name + ".");
+                    for (int vertex = 0; vertex < positions.Length; vertex++)
+                    {
+                        Vector3 p = positions[vertex];
+                        if (float.IsNaN(p.x) || float.IsInfinity(p.x) ||
+                            float.IsNaN(p.y) || float.IsInfinity(p.y) ||
+                            float.IsNaN(p.z) || float.IsInfinity(p.z))
+                            throw new InvalidDataException("Maul mesh has non-finite position: " +
+                                filter.name + " vertex " + vertex + ".");
+                    }
                     var normals = mesh.normals;
                     if (normals == null || normals.Length != mesh.vertexCount)
                         throw new InvalidDataException("Maul mesh lacks vertex normals: " +
