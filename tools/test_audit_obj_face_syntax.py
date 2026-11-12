@@ -19,7 +19,7 @@ class FaceSyntaxTests(unittest.TestCase):
         self.assertEqual(audit('f 1 2 \\\n 3 # trailing comment'), [])
 
     def test_continued_face_bad_index_reports_start(self):
-        self.assertEqual(audit('v 0 0 0\\nf 1 2 \\\n 0'), [{'line': 2, 'reason': 'invalid_face_index', 'corner': '0'}])
+        self.assertEqual(audit('v 0 0 0\nf 1 2 \\\n 0'), [{'line': 2, 'reason': 'invalid_face_index', 'corner': '0'}])
 
     def test_dangling_continuation_rejected(self):
         self.assertTrue(audit('f 1 2 3 \\'))
