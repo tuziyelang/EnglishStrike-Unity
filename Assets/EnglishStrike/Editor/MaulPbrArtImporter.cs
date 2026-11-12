@@ -315,6 +315,12 @@ namespace EnglishStrike.Editor
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (!shader) throw new InvalidDataException("URP/Lit shader not installed.");
+            // Validate all dependencies before creating or mutating the material.
+            // A missing texture must not leave a newly created partial .mat asset,
+            // nor overwrite a previously valid experimental material's shader.
+            var baseMap = RequireTexture(GeneratedFolder + TextureNames[0]);
+            var normalMap = RequireTexture(GeneratedFolder + TextureNames[1]);
+            var metallicSmoothness = RequireTexture(maskPath);
             var material = AssetDatabase.LoadAssetAtPath<Material>(MtlPath);
             if (!material)
             {
@@ -322,11 +328,6 @@ namespace EnglishStrike.Editor
                 AssetDatabase.CreateAsset(material, MtlPath);
             }
             material.shader = shader;
-            // Fail closed if any texture failed to import; a silently missing
-            // PBR map would produce a misleading experimental preview.
-            var baseMap = RequireTexture(GeneratedFolder + TextureNames[0]);
-            var normalMap = RequireTexture(GeneratedFolder + TextureNames[1]);
-            var metallicSmoothness = RequireTexture(maskPath);
             material.SetTexture("_BaseMap", baseMap);
             material.SetTexture("_BumpMap", normalMap);
             material.SetTexture("_MetallicGlossMap", metallicSmoothness);
