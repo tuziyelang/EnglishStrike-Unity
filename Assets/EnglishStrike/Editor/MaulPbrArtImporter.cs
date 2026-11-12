@@ -163,6 +163,18 @@ namespace EnglishStrike.Editor
                             throw new InvalidDataException("Maul mesh has invalid normal: " +
                                 filter.name + " vertex " + vertex + ".");
                     }
+                    // Reject non-finite UV coordinates even when another triangle
+                    // has positive area. NaN/Infinity UVs can corrupt normal-map
+                    // sampling on otherwise valid geometry.
+                    var uv0 = mesh.uv;
+                    for (int vertex = 0; vertex < uv0.Length; vertex++)
+                    {
+                        Vector2 coord = uv0[vertex];
+                        if (float.IsNaN(coord.x) || float.IsInfinity(coord.x) ||
+                            float.IsNaN(coord.y) || float.IsInfinity(coord.y))
+                            throw new InvalidDataException("Maul mesh has non-finite UV0: " +
+                                filter.name + " vertex " + vertex + ".");
+                    }
                     // Complete UV arrays may still contain collapsed islands.
                     // Require at least one textured triangle with measurable UV area
                     // per mesh, rather than accepting all-(0,0) placeholder UVs.
