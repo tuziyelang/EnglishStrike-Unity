@@ -147,9 +147,22 @@ namespace EnglishStrike.Editor
                     if (mesh.uv == null || mesh.uv.Length != mesh.vertexCount)
                         throw new InvalidDataException("Maul mesh lacks complete UV0: " +
                             filter.name + " (" + mesh.vertexCount + " vertices).");
-                    if (mesh.normals == null || mesh.normals.Length != mesh.vertexCount)
+                    var normals = mesh.normals;
+                    if (normals == null || normals.Length != mesh.vertexCount)
                         throw new InvalidDataException("Maul mesh lacks vertex normals: " +
                             filter.name + ".");
+                    // Normal maps require finite, nonzero vertex normals. Merely
+                    // checking the array length accepts zero/NaN normals and can
+                    // produce undefined lighting even when UVs are valid.
+                    for (int vertex = 0; vertex < normals.Length; vertex++)
+                    {
+                        Vector3 n = normals[vertex];
+                        float lengthSquared = n.sqrMagnitude;
+                        if (float.IsNaN(lengthSquared) || float.IsInfinity(lengthSquared) ||
+                            lengthSquared < 1e-12f)
+                            throw new InvalidDataException("Maul mesh has invalid normal: " +
+                                filter.name + " vertex " + vertex + ".");
+                    }
                     // Complete UV arrays may still contain collapsed islands.
                     // Require at least one textured triangle with measurable UV area
                     // per mesh, rather than accepting all-(0,0) placeholder UVs.
