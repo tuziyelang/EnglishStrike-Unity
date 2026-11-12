@@ -264,7 +264,12 @@ namespace EnglishStrike.Editor
             importer.mipmapEnabled = true;
             importer.maxTextureSize = size;
             importer.isReadable = readable;
-            importer.textureCompression = TextureImporterCompression.Compressed;
+            // Metallic and roughness source pixels feed PackMetalSmoothness.
+            // Keep those readable source maps lossless; compressing them before
+            // GetPixels32 can permanently alter the packed mask's channels.
+            importer.textureCompression = readable
+                ? TextureImporterCompression.Uncompressed
+                : TextureImporterCompression.Compressed;
             // Explicit Android override avoids platform-default texture formats
             // silently changing the normal-map or metallic/smoothness alpha.
             // ASTC 6x6 is intended for modern Android GPUs; device support and
