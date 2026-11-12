@@ -276,9 +276,14 @@ namespace EnglishStrike.Editor
             // visual quality still require Unity Editor and hardware testing.
             var android = importer.GetPlatformTextureSettings("Android");
             android.name = "Android";
-            android.overridden = true;
+            // Source metal/roughness maps are read on the CPU by GetPixels32.
+            // Do not apply an ASTC Android override to those inputs: on an
+            // Android-active Editor the platform override could re-compress
+            // them despite the default Uncompressed importer setting.
+            android.overridden = !readable;
             android.maxTextureSize = size;
-            android.format = TextureImporterFormat.ASTC_6x6;
+            if (!readable)
+                android.format = TextureImporterFormat.ASTC_6x6;
             importer.SetPlatformTextureSettings(android);
             importer.SaveAndReimport();
         }
