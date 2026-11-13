@@ -250,6 +250,10 @@ namespace EnglishStrike.Editor
                 // Otherwise a later missing mesh can leave an updated material behind
                 // even though the experimental prefab installation is rejected.
                 var renderers = root.GetComponentsInChildren<Renderer>(true);
+                // An OBJ with no renderable components must not produce an
+                // empty experimental prefab or mutate the persistent URP material.
+                if (renderers.Length == 0)
+                    throw new InvalidDataException("Maul OBJ has no renderers.");
                 foreach (var renderer in renderers)
                 {
                     var meshRenderer = renderer as MeshRenderer;
