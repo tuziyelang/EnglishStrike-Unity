@@ -186,6 +186,23 @@ namespace EnglishStrike.Editor
                             throw new InvalidDataException("Maul mesh has invalid normal: " +
                                 filter.name + " vertex " + vertex + ".");
                     }
+                    // MikkTSpace must produce a valid tangent basis for URP normal maps.
+                    // A valid normal and UV array alone does not guarantee this.
+                    var tangents = mesh.tangents;
+                    if (tangents == null || tangents.Length != mesh.vertexCount)
+                        throw new InvalidDataException("Maul mesh lacks complete tangents: " +
+                            filter.name + ".");
+                    for (int vertex = 0; vertex < tangents.Length; vertex++)
+                    {
+                        Vector4 t = tangents[vertex];
+                        float tangentLengthSquared = t.x * t.x + t.y * t.y + t.z * t.z;
+                        if (float.IsNaN(tangentLengthSquared) || float.IsInfinity(tangentLengthSquared) ||
+                            tangentLengthSquared < 1e-12f ||
+                            float.IsNaN(t.w) || float.IsInfinity(t.w) ||
+                            Mathf.Abs(Mathf.Abs(t.w) - 1f) > 0.01f)
+                            throw new InvalidDataException("Maul mesh has invalid tangent: " +
+                                filter.name + " vertex " + vertex + ".");
+                    }
                     // Reject non-finite UV coordinates even when another triangle
                     // has positive area. NaN/Infinity UVs can corrupt normal-map
                     // sampling on otherwise valid geometry.
