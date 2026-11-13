@@ -260,7 +260,12 @@ namespace EnglishStrike.Editor
                     var mesh = filter && filter.sharedMesh
                         ? filter.sharedMesh
                         : skinned ? skinned.sharedMesh : null;
-                    int slots = mesh ? mesh.subMeshCount : renderer.sharedMaterials.Length;
+                    // A renderer without mesh geometry is not a valid imported OBJ
+                    // candidate. Falling back to material count hides broken links.
+                    if (!mesh)
+                        throw new InvalidDataException("Maul renderer lacks a mesh: " +
+                            renderer.name + ".");
+                    int slots = mesh.subMeshCount;
                     if (slots < 1)
                         throw new InvalidDataException("Maul renderer has no material slots: " +
                             renderer.name + ".");
