@@ -140,7 +140,16 @@ namespace EnglishStrike.Editor
                 {
                     if (!filter.sharedMesh) continue;
                     for (int i = 0; i < filter.sharedMesh.subMeshCount; i++)
+                    {
+                        // Triangle-count and UV-area checks assume triangle topology.
+                        // Reject lines/points/quads instead of silently truncating
+                        // index counts or calling GetTriangles on non-triangle data.
+                        if (filter.sharedMesh.GetTopology(i) != MeshTopology.Triangles ||
+                            filter.sharedMesh.GetIndexCount(i) % 3 != 0)
+                            throw new InvalidDataException("Maul mesh has non-triangle topology: " +
+                                filter.name + " submesh " + i + ".");
                         totalTriangles += (int)(filter.sharedMesh.GetIndexCount(i) / 3);
+                    }
                 }
                 if (totalTriangles < 24000 || totalTriangles > 26000)
                     throw new InvalidDataException("Unexpected Maul OBJ triangle count " +
