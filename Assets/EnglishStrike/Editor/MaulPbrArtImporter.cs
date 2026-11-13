@@ -196,8 +196,19 @@ namespace EnglishStrike.Editor
                     {
                         Vector4 t = tangents[vertex];
                         float tangentLengthSquared = t.x * t.x + t.y * t.y + t.z * t.z;
+                        // Tangent must also be perpendicular to its vertex normal.
+                        // A finite, nonzero tangent parallel to the normal passes the
+                        // basic checks but cannot form a valid tangent-space basis.
+                        Vector3 tangentDirection = new Vector3(t.x, t.y, t.z);
+                        float normalLengthSquared = normals[vertex].sqrMagnitude;
+                        float tangentNormalDot = Vector3.Dot(tangentDirection, normals[vertex]);
+                        float tangentNormalCosSquared = tangentNormalDot * tangentNormalDot /
+                            (tangentLengthSquared * normalLengthSquared);
                         if (float.IsNaN(tangentLengthSquared) || float.IsInfinity(tangentLengthSquared) ||
                             tangentLengthSquared < 1e-12f ||
+                            float.IsNaN(tangentNormalCosSquared) ||
+                            float.IsInfinity(tangentNormalCosSquared) ||
+                            tangentNormalCosSquared > 0.01f ||
                             float.IsNaN(t.w) || float.IsInfinity(t.w) ||
                             Mathf.Abs(Mathf.Abs(t.w) - 1f) > 0.01f)
                             throw new InvalidDataException("Maul mesh has invalid tangent: " +
