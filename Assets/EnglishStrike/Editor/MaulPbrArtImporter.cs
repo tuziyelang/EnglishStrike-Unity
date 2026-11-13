@@ -256,9 +256,11 @@ namespace EnglishStrike.Editor
                     // no geometry falls back to a missing/default material.
                     var meshRenderer = renderer as MeshRenderer;
                     var filter = meshRenderer ? meshRenderer.GetComponent<MeshFilter>() : null;
-                    int slots = filter && filter.sharedMesh
-                        ? filter.sharedMesh.subMeshCount
-                        : renderer.sharedMaterials.Length;
+                    var skinned = renderer as SkinnedMeshRenderer;
+                    var mesh = filter && filter.sharedMesh
+                        ? filter.sharedMesh
+                        : skinned ? skinned.sharedMesh : null;
+                    int slots = mesh ? mesh.subMeshCount : renderer.sharedMaterials.Length;
                     if (slots < 1)
                         throw new InvalidDataException("Maul renderer has no material slots: " +
                             renderer.name + ".");
