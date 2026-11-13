@@ -246,10 +246,26 @@ namespace EnglishStrike.Editor
                                 filter.name + " submesh " + sub + ".");
                     }
                 }
+                // Preflight every renderer before touching the persistent .mat asset.
+                // Otherwise a later missing mesh can leave an updated material behind
+                // even though the experimental prefab installation is rejected.
+                var renderers = root.GetComponentsInChildren<Renderer>(true);
+                foreach (var renderer in renderers)
+                {
+                    var meshRenderer = renderer as MeshRenderer;
+                    var filter = meshRenderer ? meshRenderer.GetComponent<MeshFilter>() : null;
+                    var skinned = renderer as SkinnedMeshRenderer;
+                    var candidate = filter && filter.sharedMesh
+                        ? filter.sharedMesh
+                        : skinned ? skinned.sharedMesh : null;
+                    if (!candidate || candidate.subMeshCount < 1)
+                        throw new InvalidDataException("Maul renderer has no usable mesh: " +
+                            renderer.name + ".");
+                }
                 Material mat = CreateMaterial(maskPath);
                 foreach (var collider in root.GetComponentsInChildren<Collider>(true))
                     UnityEngine.Object.DestroyImmediate(collider);
-                foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+                foreach (var renderer in renderers)
                 {
                     // The OBJ importer may create fewer material slots than mesh
                     // submeshes. Assign one URP material per actual submesh so
