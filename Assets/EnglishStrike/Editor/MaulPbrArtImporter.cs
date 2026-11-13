@@ -251,8 +251,18 @@ namespace EnglishStrike.Editor
                     UnityEngine.Object.DestroyImmediate(collider);
                 foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
                 {
-                    var existing = renderer.sharedMaterials;
-                    var arr = new Material[Mathf.Max(1, existing.Length)];
+                    // The OBJ importer may create fewer material slots than mesh
+                    // submeshes. Assign one URP material per actual submesh so
+                    // no geometry falls back to a missing/default material.
+                    var meshRenderer = renderer as MeshRenderer;
+                    var filter = meshRenderer ? meshRenderer.GetComponent<MeshFilter>() : null;
+                    int slots = filter && filter.sharedMesh
+                        ? filter.sharedMesh.subMeshCount
+                        : renderer.sharedMaterials.Length;
+                    if (slots < 1)
+                        throw new InvalidDataException("Maul renderer has no material slots: " +
+                            renderer.name + ".");
+                    var arr = new Material[slots];
                     for (int i = 0; i < arr.Length; i++) arr[i] = mat;
                     renderer.sharedMaterials = arr;
                 }
