@@ -25,9 +25,10 @@ def audit(path):
             issues.append("empty geometry")
         if not np.isfinite(vertices).all():
             issues.append("nonfinite vertex positions")
-        if len(faces) and (np.any(faces < 0) or np.any(faces >= len(vertices))):
+        valid_faces = bool(len(faces)) and not (np.any(faces < 0) or np.any(faces >= len(vertices)))
+        if len(faces) and not valid_faces:
             issues.append("out-of-range face indices")
-        if len(faces) and np.isfinite(vertices).all():
+        if valid_faces and np.isfinite(vertices).all():
             tri = vertices[faces]
             twice_area = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1)
             if np.any(twice_area <= 1e-12):
@@ -39,7 +40,7 @@ def audit(path):
             uv = np.asarray(uv)
             if uv.shape != (len(vertices), 2) or not np.isfinite(uv).all():
                 issues.append("invalid UV0 array")
-            elif len(faces):
+            elif valid_faces:
                 t = uv[faces]
                 twice_uv_area = (t[:, 1, 0] - t[:, 0, 0]) * (t[:, 2, 1] - t[:, 0, 1]) - (t[:, 1, 1] - t[:, 0, 1]) * (t[:, 2, 0] - t[:, 0, 0])
                 if np.any(np.abs(twice_uv_area) <= 1e-12):
