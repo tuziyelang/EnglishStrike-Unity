@@ -49,11 +49,11 @@ def audit(path):
                     a = [p[1][j] - p[0][j] for j in range(3)]
                     b = [p[2][j] - p[0][j] for j in range(3)]
                     cross = (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
-                    if sum(x*x for x in cross) <= 1e-20:
+                    if not all(math.isfinite(x) for x in cross) or sum(x*x for x in cross) <= 1e-20:
                         problems.append(f"line {line_number}: degenerate geometry triangle")
                     t = [uvs[c[1]] for c in tri]
                     area = (t[1][0]-t[0][0])*(t[2][1]-t[0][1])-(t[1][1]-t[0][1])*(t[2][0]-t[0][0])
-                    if abs(area) <= 1e-12:
+                    if not math.isfinite(area) or abs(area) <= 1e-12:
                         problems.append(f"line {line_number}: degenerate UV triangle")
                     triangles += 1
         except (ValueError, OverflowError) as exc:
