@@ -27,6 +27,9 @@ class ObjAuditTests(unittest.TestCase):
     def test_nonfinite(self):
         self.assertFalse(self.check(GOOD.replace("v 1 0 0", "v nan 0 0"))["ok"])
 
+    def test_zero_length_normal(self):
+        self.assertFalse(self.check(GOOD.replace("vn 0 0 1", "vn 0 0 0"))["ok"])
+
     def test_invalid_index(self):
         self.assertFalse(self.check(GOOD.replace("3/3/1", "9/3/1"))["ok"])
 
