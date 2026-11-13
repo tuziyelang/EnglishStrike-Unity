@@ -25,6 +25,8 @@ def audit(path):
                 xyz = tuple(float(x) for x in values[:n])
                 if not all(math.isfinite(x) for x in xyz):
                     raise ValueError("non-finite coordinate")
+                if kind == "vn" and sum(x * x for x in xyz) <= 1e-20:
+                    raise ValueError("zero-length vertex normal")
                 {"v": vertices, "vt": uvs, "vn": normals}[kind].append(xyz)
             elif kind == "f":
                 if len(values) < 3:
