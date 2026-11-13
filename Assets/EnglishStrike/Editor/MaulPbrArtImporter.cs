@@ -265,6 +265,19 @@ namespace EnglishStrike.Editor
                     if (!candidate || candidate.subMeshCount < 1)
                         throw new InvalidDataException("Maul renderer has no usable mesh: " +
                             renderer.name + ".");
+                    // A mesh can declare submeshes without containing any triangles.
+                    // Reject empty renderers before mutating the persistent material.
+                    bool hasTriangles = false;
+                    for (int sub = 0; sub < candidate.subMeshCount; sub++)
+                        if (candidate.GetTopology(sub) == MeshTopology.Triangles &&
+                            candidate.GetIndexCount(sub) >= 3)
+                        {
+                            hasTriangles = true;
+                            break;
+                        }
+                    if (!hasTriangles)
+                        throw new InvalidDataException("Maul renderer has no triangle geometry: " +
+                            renderer.name + ".");
                 }
                 Material mat = CreateMaterial(maskPath);
                 foreach (var collider in root.GetComponentsInChildren<Collider>(true))
