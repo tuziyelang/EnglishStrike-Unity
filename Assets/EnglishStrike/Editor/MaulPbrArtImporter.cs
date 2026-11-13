@@ -250,6 +250,8 @@ namespace EnglishStrike.Editor
                 // Otherwise a later missing mesh can leave an updated material behind
                 // even though the experimental prefab installation is rejected.
                 var renderers = root.GetComponentsInChildren<Renderer>(true);
+                if (renderers.Length == 0)
+                    throw new InvalidDataException("Maul imported model has no renderers; refuse empty preview Prefab.");
                 foreach (var renderer in renderers)
                 {
                     var meshRenderer = renderer as MeshRenderer;
