@@ -30,6 +30,14 @@ class ObjAuditTests(unittest.TestCase):
     def test_zero_length_normal(self):
         self.assertFalse(self.check(GOOD.replace("vn 0 0 1", "vn 0 0 0"))["ok"])
 
+    def test_overflowing_geometry_cross_product(self):
+        huge = GOOD.replace("v 1 0 0", "v 1e200 0 0").replace("v 0 1 0", "v 0 1e200 0")
+        self.assertFalse(self.check(huge)["ok"])
+
+    def test_overflowing_uv_area(self):
+        huge = GOOD.replace("vt 1 0", "vt 1e200 0").replace("vt 0 1", "vt 0 1e200")
+        self.assertFalse(self.check(huge)["ok"])
+
     def test_invalid_index(self):
         self.assertFalse(self.check(GOOD.replace("3/3/1", "9/3/1"))["ok"])
 
