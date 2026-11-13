@@ -116,7 +116,15 @@ namespace EnglishStrike.Editor
             BuildMask(maskPath);
             ConfigureImage(maskPath, TextureImporterType.Default, false, 1024);
 
-            AssetDatabase.ImportAsset(ModelPath, ImportAssetOptions.ForceSynchronousImport);
+            // URP normal maps need a tangent basis. Do not rely on Unity's
+            // project-dependent OBJ importer defaults: calculate MikkTSpace
+            // tangents from the verified UV0 and imported vertex normals.
+            var modelImporter = AssetImporter.GetAtPath(ModelPath) as ModelImporter;
+            if (modelImporter == null)
+                throw new InvalidDataException("Maul OBJ has no ModelImporter.");
+            modelImporter.importNormals = ModelImporterNormals.Import;
+            modelImporter.importTangents = ModelImporterTangents.CalculateMikk;
+            modelImporter.SaveAndReimport();
             var imported = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
             if (!imported)
                 throw new InvalidDataException("OBJ did not import into a Unity model asset.");
