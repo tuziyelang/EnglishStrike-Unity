@@ -193,11 +193,15 @@ namespace EnglishStrike.Editor
                     // Complete UV arrays may still contain collapsed islands.
                     // Require at least one textured triangle with measurable UV area
                     // per mesh, rather than accepting all-(0,0) placeholder UVs.
-                    bool hasUvArea = false;
-                    for (int sub = 0; sub < mesh.subMeshCount && !hasUvArea; sub++)
+                    // A valid UV island in one material slot cannot compensate
+                    // for a different submesh with entirely collapsed UVs.
+                    // Check each nonempty submesh independently before material creation.
+                    var uv = mesh.uv;
+                    for (int sub = 0; sub < mesh.subMeshCount; sub++)
                     {
                         var indices = mesh.GetTriangles(sub);
-                        var uv = mesh.uv;
+                        if (indices.Length == 0) continue;
+                        bool hasUvArea = false;
                         for (int t = 0; t + 2 < indices.Length; t += 3)
                         {
                             Vector2 a = uv[indices[t]];
@@ -212,10 +216,10 @@ namespace EnglishStrike.Editor
                                 break;
                             }
                         }
+                        if (!hasUvArea)
+                            throw new InvalidDataException("Maul submesh has no usable UV triangle area: " +
+                                filter.name + " submesh " + sub + ".");
                     }
-                    if (!hasUvArea)
-                        throw new InvalidDataException("Maul mesh has no usable UV triangle area: " +
-                            filter.name + ".");
                 }
                 Material mat = CreateMaterial(maskPath);
                 foreach (var collider in root.GetComponentsInChildren<Collider>(true))
