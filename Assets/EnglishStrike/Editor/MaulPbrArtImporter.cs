@@ -277,6 +277,24 @@ namespace EnglishStrike.Editor
                     if (!candidate || candidate.subMeshCount < 1)
                         throw new InvalidDataException("Maul renderer has no usable mesh: " +
                             renderer.name + ".");
+                    // A non-null mesh with empty submeshes is still invisible.
+                    // Check all renderer types (including skinned meshes) before
+                    // creating or modifying the persistent URP material.
+                    bool hasTriangles = false;
+                    for (int sub = 0; sub < candidate.subMeshCount; sub++)
+                    {
+                        if (candidate.GetTopology(sub) != MeshTopology.Triangles)
+                            throw new InvalidDataException("Maul renderer submesh is not triangles: " +
+                                renderer.name + " submesh " + sub + ".");
+                        long count = (long)candidate.GetIndexCount(sub);
+                        if (count % 3 != 0)
+                            throw new InvalidDataException("Maul renderer has incomplete triangles: " +
+                                renderer.name + " submesh " + sub + ".");
+                        hasTriangles |= count > 0;
+                    }
+                    if (!hasTriangles)
+                        throw new InvalidDataException("Maul renderer has no triangles: " +
+                            renderer.name + ".");
                 }
                 Material mat = CreateMaterial(maskPath);
                 foreach (var collider in root.GetComponentsInChildren<Collider>(true))
