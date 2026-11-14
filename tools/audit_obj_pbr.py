@@ -29,6 +29,9 @@ def inspect_obj(text):
             face_missing_uv = face_missing_normal = False
             for token in vertices:
                 fields = token.split('/')
+                # Reject malformed references beyond v/vt/vn.
+                if len(fields) > 3:
+                    invalid_indices += 1
                 for i, count in ((0, positions), (1, texcoords), (2, normals)):
                     value = fields[i] if i < len(fields) else ''
                     if not value:
