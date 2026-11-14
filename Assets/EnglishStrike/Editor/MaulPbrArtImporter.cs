@@ -457,8 +457,10 @@ namespace EnglishStrike.Editor
                 GeneratedFolder + TextureNames[2]);
             var rough = AssetDatabase.LoadAssetAtPath<Texture2D>(
                 GeneratedFolder + TextureNames[3]);
-            if (!metal || !rough || metal.width != rough.width || metal.height != rough.height)
-                throw new InvalidDataException("Source metal/roughness map sizes do not match.");
+            if (!metal || !rough || metal.width <= 0 || metal.height <= 0 ||
+                rough.width <= 0 || rough.height <= 0 ||
+                metal.width != rough.width || metal.height != rough.height)
+                throw new InvalidDataException("Source metal/roughness maps must have matching positive dimensions.");
             int w = metal.width, h = metal.height;
             var pixels = PackMetalSmoothness(metal.GetPixels32(), rough.GetPixels32());
             var packed = new Texture2D(w, h, TextureFormat.RGBA32, false, true);
