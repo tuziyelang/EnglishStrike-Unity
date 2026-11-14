@@ -136,31 +136,33 @@ namespace EnglishStrike.Editor
             {
                 root.name = "ES_Maul_PBR_Experimental";
                 int totalTriangles = 0;
+                // Count both static and skinned meshes; a skinned-only import
+                // must not bypass the source triangle-count acceptance gate.
+                var sourceMeshes = new System.Collections.Generic.List<Mesh>();
                 foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
-                {
-                    if (!filter.sharedMesh) continue;
-                    for (int i = 0; i < filter.sharedMesh.subMeshCount; i++)
-                        totalTriangles += (int)(filter.sharedMesh.GetIndexCount(i) / 3);
-                }
+                    if (filter.sharedMesh) sourceMeshes.Add(filter.sharedMesh);
+                foreach (var skinned in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    if (skinned.sharedMesh) sourceMeshes.Add(skinned.sharedMesh);
+                foreach (var sourceMesh in sourceMeshes)
+                    for (int i = 0; i < sourceMesh.subMeshCount; i++)
+                        totalTriangles += (int)(sourceMesh.GetIndexCount(i) / 3);
                 if (totalTriangles < 24000 || totalTriangles > 26000)
                     throw new InvalidDataException("Unexpected Maul OBJ triangle count " +
                         totalTriangles + "; refuse to install wrong source.");
                 // A normal-map PBR preview is invalid without a UV channel on every
                 // renderable mesh. Reject the source rather than displaying misleading
                 // flat/garbled shading or saving a broken experimental prefab.
-                foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
+                foreach (var mesh in sourceMeshes)
                 {
-                    var mesh = filter.sharedMesh;
-                    if (!mesh) continue;
                     if (mesh.uv == null || mesh.uv.Length != mesh.vertexCount)
                         throw new InvalidDataException("Maul mesh lacks complete UV0: " +
-                            filter.name + " (" + mesh.vertexCount + " vertices).");
+                            mesh.name + " (" + mesh.vertexCount + " vertices).");
                     // Reject invalid positions before PBR material creation: a single
                     // NaN/Infinity vertex can corrupt bounds, culling and lighting.
                     var positions = mesh.vertices;
                     if (positions == null || positions.Length != mesh.vertexCount)
                         throw new InvalidDataException("Maul mesh lacks vertex positions: " +
-                            filter.name + ".");
+                            mesh.name + ".");
                     for (int vertex = 0; vertex < positions.Length; vertex++)
                     {
                         Vector3 p = positions[vertex];
@@ -168,12 +170,12 @@ namespace EnglishStrike.Editor
                             float.IsNaN(p.y) || float.IsInfinity(p.y) ||
                             float.IsNaN(p.z) || float.IsInfinity(p.z))
                             throw new InvalidDataException("Maul mesh has non-finite position: " +
-                                filter.name + " vertex " + vertex + ".");
+                                mesh.name + " vertex " + vertex + ".");
                     }
                     var normals = mesh.normals;
                     if (normals == null || normals.Length != mesh.vertexCount)
                         throw new InvalidDataException("Maul mesh lacks vertex normals: " +
-                            filter.name + ".");
+                            mesh.name + ".");
                     // Normal maps require finite, nonzero vertex normals. Merely
                     // checking the array length accepts zero/NaN normals and can
                     // produce undefined lighting even when UVs are valid.
@@ -184,14 +186,14 @@ namespace EnglishStrike.Editor
                         if (float.IsNaN(lengthSquared) || float.IsInfinity(lengthSquared) ||
                             lengthSquared < 1e-12f)
                             throw new InvalidDataException("Maul mesh has invalid normal: " +
-                                filter.name + " vertex " + vertex + ".");
+                                mesh.name + " vertex " + vertex + ".");
                     }
                     // MikkTSpace must produce a valid tangent basis for URP normal maps.
                     // A valid normal and UV array alone does not guarantee this.
                     var tangents = mesh.tangents;
                     if (tangents == null || tangents.Length != mesh.vertexCount)
                         throw new InvalidDataException("Maul mesh lacks complete tangents: " +
-                            filter.name + ".");
+                            mesh.name + ".");
                     for (int vertex = 0; vertex < tangents.Length; vertex++)
                     {
                         Vector4 t = tangents[vertex];
@@ -201,7 +203,7 @@ namespace EnglishStrike.Editor
                             float.IsNaN(t.w) || float.IsInfinity(t.w) ||
                             Mathf.Abs(Mathf.Abs(t.w) - 1f) > 0.01f)
                             throw new InvalidDataException("Maul mesh has invalid tangent: " +
-                                filter.name + " vertex " + vertex + ".");
+                                mesh.name + " vertex " + vertex + ".");
                     }
                     // Reject non-finite UV coordinates even when another triangle
                     // has positive area. NaN/Infinity UVs can corrupt normal-map
@@ -213,7 +215,7 @@ namespace EnglishStrike.Editor
                         if (float.IsNaN(coord.x) || float.IsInfinity(coord.x) ||
                             float.IsNaN(coord.y) || float.IsInfinity(coord.y))
                             throw new InvalidDataException("Maul mesh has non-finite UV0: " +
-                                filter.name + " vertex " + vertex + ".");
+                                mesh.name + " vertex " + vertex + ".");
                     }
                     // Complete UV arrays may still contain collapsed islands.
                     // Require at least one textured triangle with measurable UV area
@@ -243,7 +245,7 @@ namespace EnglishStrike.Editor
                         }
                         if (!hasUvArea)
                             throw new InvalidDataException("Maul submesh has no usable UV triangle area: " +
-                                filter.name + " submesh " + sub + ".");
+                                mesh.name + " submesh " + sub + ".");
                     }
                 }
                 // Preflight every renderer before touching the persistent .mat asset.
