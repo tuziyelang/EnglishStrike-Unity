@@ -2,6 +2,7 @@
 """Offline OBJ PBR source gate; stdlib only. Does not modify assets."""
 import argparse
 import json
+import math
 from pathlib import Path
 
 
@@ -9,6 +10,7 @@ def inspect_obj(text):
     positions = texcoords = normals = faces = 0
     missing_uv = missing_normal = invalid_indices = degenerate = 0
     material_faces = {}
+    invalid_geometry = 0
     active_material = '(unset)'
     for raw in text.splitlines():
         line = raw.split('#', 1)[0].strip()
@@ -16,7 +18,13 @@ def inspect_obj(text):
             continue
         parts = line.split()
         op = parts[0]
-        if op == 'v': positions += 1
+        if op == 'v':
+            positions += 1
+            try:
+                if len(parts) < 4 or not all(math.isfinite(float(x)) for x in parts[1:4]):
+                    invalid_geometry += 1
+            except ValueError:
+                invalid_geometry += 1
         elif op == 'vt': texcoords += 1
         elif op == 'vn': normals += 1
         elif op == 'usemtl': active_material = ' '.join(parts[1:]) or '(empty)'
@@ -51,9 +59,10 @@ def inspect_obj(text):
             missing_normal += face_missing_normal
     return dict(positions=positions, texcoords=texcoords, normals=normals, faces=faces,
                 faces_missing_uv=missing_uv, faces_missing_normals=missing_normal,
-                invalid_indices=invalid_indices, degenerate_faces=degenerate,
+                invalid_indices=invalid_indices, invalid_geometry=invalid_geometry,
+                degenerate_faces=degenerate,
                 material_faces=material_faces,
-                uv_ready=faces > 0 and missing_uv == 0 and invalid_indices == 0 and degenerate == 0)
+                uv_ready=faces > 0 and missing_uv == 0 and invalid_indices == 0 and invalid_geometry == 0 and degenerate == 0)
 
 
 def main():
@@ -65,7 +74,7 @@ def main():
     for path in args.obj:
         report = inspect_obj(path.read_text(encoding='utf-8', errors='replace'))
         print(json.dumps({'file': str(path), **report}, ensure_ascii=False, sort_keys=True))
-        failed |= report['invalid_indices'] > 0 or report['degenerate_faces'] > 0
+        failed |= report['invalid_indices'] > 0 or report['invalid_geometry'] > 0 or report['degenerate_faces'] > 0
         failed |= args.fail_on_missing_uv and not report['uv_ready']
     raise SystemExit(1 if failed else 0)
 
