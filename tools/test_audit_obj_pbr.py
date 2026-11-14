@@ -56,6 +56,13 @@ class ObjAuditTests(unittest.TestCase):
         self.assertEqual(r['degenerate_faces'], 0)
         self.assertTrue(r['uv_ready'])
 
+    def test_nonfinite_vertex_position_rejected(self):
+        for bad in ('nan', 'inf', '-inf', 'oops'):
+            source = f'v {bad} 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nf 1/1 2/1 3/1'
+            report = inspect_obj(source)
+            self.assertEqual(report['invalid_geometry'], 1)
+            self.assertFalse(report['uv_ready'])
+
     def test_negative_relative_indices(self):
         r = inspect_obj('v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nf -3/-3 -2/-2 -1/-1')
         self.assertEqual(r['invalid_indices'], 0)
