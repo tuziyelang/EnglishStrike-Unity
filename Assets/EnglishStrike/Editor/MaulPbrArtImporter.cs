@@ -202,6 +202,19 @@ namespace EnglishStrike.Editor
                             Mathf.Abs(Mathf.Abs(t.w) - 1f) > 0.01f)
                             throw new InvalidDataException("Maul mesh has invalid tangent: " +
                                 filter.name + " vertex " + vertex + ".");
+                        // A finite, nonzero tangent can still point along the normal.
+                        // Reject that broken tangent basis before creating URP materials.
+                        // Use a normalized dot product so non-unit imported vectors
+                        // cannot bypass the check.
+                        Vector3 n = normals[vertex];
+                        float normalLengthSquared = n.sqrMagnitude;
+                        float dot = n.x * t.x + n.y * t.y + n.z * t.z;
+                        float cosineSquared = (dot * dot) /
+                            (normalLengthSquared * tangentLengthSquared);
+                        if (float.IsNaN(cosineSquared) || float.IsInfinity(cosineSquared) ||
+                            cosineSquared > 0.01f)
+                            throw new InvalidDataException("Maul tangent is not orthogonal to normal: " +
+                                filter.name + " vertex " + vertex + ".");
                     }
                     // Reject non-finite UV coordinates even when another triangle
                     // has positive area. NaN/Infinity UVs can corrupt normal-map
