@@ -228,7 +228,11 @@ namespace EnglishStrike.Editor
                             throw new InvalidDataException("Maul submesh is not triangles: " +
                                 filter.name + " submesh " + sub + ".");
                         var indices = mesh.GetTriangles(sub);
-                        if (indices.Length == 0) continue;
+                        // Empty submeshes create material slots without renderable faces.
+                        // Reject them before mutating the persistent URP material.
+                        if (indices.Length == 0)
+                            throw new InvalidDataException("Maul submesh has no triangles: " +
+                                filter.name + " submesh " + sub + ".");
                         if (indices.Length % 3 != 0)
                             throw new InvalidDataException("Maul submesh has incomplete triangles: " +
                                 filter.name + " submesh " + sub + ".");
