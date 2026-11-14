@@ -280,6 +280,12 @@ namespace EnglishStrike.Editor
                     var meshRenderer = renderer as MeshRenderer;
                     var filter = meshRenderer ? meshRenderer.GetComponent<MeshFilter>() : null;
                     var skinned = renderer as SkinnedMeshRenderer;
+                    // The detailed UV/normal/tangent/triangle preflight above only
+                    // covers MeshFilter meshes. Do not allow a skinned renderer to
+                    // bypass it and reach persistent material/prefab creation.
+                    if (skinned)
+                        throw new InvalidDataException("Maul OBJ contains unvalidated skinned mesh: " +
+                            renderer.name + ". Static OBJ meshes are required.");
                     var candidate = filter && filter.sharedMesh
                         ? filter.sharedMesh
                         : skinned ? skinned.sharedMesh : null;
