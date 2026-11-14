@@ -277,6 +277,51 @@ namespace EnglishStrike.Editor
                     if (!candidate || candidate.subMeshCount < 1)
                         throw new InvalidDataException("Maul renderer has no usable mesh: " +
                             renderer.name + ".");
+                    // MeshFilter geometry was validated above; a skinned renderer
+                    // needs the same UV0 guarantee before any persistent material
+                    // is created. Otherwise a valid static mesh can mask a broken
+                    // skinned mesh in the same imported model.
+                    if (skinned)
+                    {
+                        var skinnedUv = candidate.uv;
+                        if (skinnedUv == null || skinnedUv.Length != candidate.vertexCount)
+                            throw new InvalidDataException("Maul skinned mesh lacks complete UV0: " +
+                                renderer.name + ".");
+                        for (int vertex = 0; vertex < skinnedUv.Length; vertex++)
+                        {
+                            Vector2 coord = skinnedUv[vertex];
+                            if (float.IsNaN(coord.x) || float.IsInfinity(coord.x) ||
+                                float.IsNaN(coord.y) || float.IsInfinity(coord.y))
+                                throw new InvalidDataException("Maul skinned mesh has non-finite UV0: " +
+                                    renderer.name + " vertex " + vertex + ".");
+                        }
+                        for (int sub = 0; sub < candidate.subMeshCount; sub++)
+                        {
+                            if (candidate.GetTopology(sub) != MeshTopology.Triangles)
+                                throw new InvalidDataException("Maul skinned submesh is not triangles: " +
+                                    renderer.name + " submesh " + sub + ".");
+                            var triangles = candidate.GetTriangles(sub);
+                            if (triangles.Length == 0) continue;
+                            bool validUvTriangle = false;
+                            for (int t = 0; t < triangles.Length; t += 3)
+                            {
+                                if (t + 2 >= triangles.Length)
+                                    throw new InvalidDataException("Maul skinned submesh has incomplete triangles.");
+                                int a = triangles[t], b = triangles[t + 1], c = triangles[t + 2];
+                                if (a < 0 || b < 0 || c < 0 ||
+                                    a >= skinnedUv.Length || b >= skinnedUv.Length || c >= skinnedUv.Length)
+                                    throw new InvalidDataException("Maul skinned UV index out of range.");
+                                Vector2 ab = skinnedUv[b] - skinnedUv[a];
+                                Vector2 ac = skinnedUv[c] - skinnedUv[a];
+                                float area = ab.x * ac.y - ab.y * ac.x;
+                                if (!float.IsNaN(area) && !float.IsInfinity(area) &&
+                                    Mathf.Abs(area) > 1e-10f) validUvTriangle = true;
+                            }
+                            if (!validUvTriangle)
+                                throw new InvalidDataException("Maul skinned submesh lacks usable UV area: " +
+                                    renderer.name + " submesh " + sub + ".");
+                        }
+                    }
                 }
                 Material mat = CreateMaterial(maskPath);
                 foreach (var collider in root.GetComponentsInChildren<Collider>(true))
