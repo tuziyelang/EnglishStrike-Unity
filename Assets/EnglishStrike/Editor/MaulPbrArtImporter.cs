@@ -442,8 +442,9 @@ namespace EnglishStrike.Editor
         /// </summary>
         public static Color32[] PackMetalSmoothness(Color32[] metallic, Color32[] roughness)
         {
-            if (metallic == null || roughness == null || metallic.Length != roughness.Length)
-                throw new ArgumentException("Metal and roughness buffers must match.");
+            if (metallic == null || roughness == null || metallic.Length == 0 ||
+                metallic.Length != roughness.Length)
+                throw new ArgumentException("Metal and roughness buffers must be nonempty and match.");
             var pixels = new Color32[metallic.Length];
             for (int i = 0; i < pixels.Length; i++)
                 pixels[i] = new Color32(metallic[i].r, 255, 255,
