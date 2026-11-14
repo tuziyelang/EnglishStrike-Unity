@@ -224,8 +224,20 @@ namespace EnglishStrike.Editor
                     var uv = mesh.uv;
                     for (int sub = 0; sub < mesh.subMeshCount; sub++)
                     {
+                        if (mesh.GetTopology(sub) != MeshTopology.Triangles)
+                            throw new InvalidDataException("Maul submesh is not triangles: " +
+                                filter.name + " submesh " + sub + ".");
                         var indices = mesh.GetTriangles(sub);
                         if (indices.Length == 0) continue;
+                        if (indices.Length % 3 != 0)
+                            throw new InvalidDataException("Maul submesh has incomplete triangles: " +
+                                filter.name + " submesh " + sub + ".");
+                        // Validate indices before dereferencing UVs. A corrupt mesh must
+                        // fail with a source-specific diagnostic before material mutation.
+                        foreach (int index in indices)
+                            if (index < 0 || index >= uv.Length)
+                                throw new InvalidDataException("Maul submesh UV index out of range: " +
+                                    filter.name + " submesh " + sub + " index " + index + ".");
                         bool hasUvArea = false;
                         for (int t = 0; t + 2 < indices.Length; t += 3)
                         {
