@@ -27,6 +27,18 @@ class ObjAuditTests(unittest.TestCase):
         self.assertEqual(r['invalid_indices'], 1)
         self.assertFalse(r['uv_ready'])
 
+    def test_inline_comments_do_not_become_face_vertices(self):
+        source = ('v 0 0 0\n'
+                  'v 1 0 0\n'
+                  'v 0 1 0\n'
+                  'vt 0 0\n'
+                  'vn 0 0 1\n'
+                  'f 1/1/1 2/1/1 3/1/1 # triangle comment')
+        r = inspect_obj(source)
+        self.assertEqual(r['invalid_indices'], 0)
+        self.assertEqual(r['degenerate_faces'], 0)
+        self.assertTrue(r['uv_ready'])
+
     def test_negative_relative_indices(self):
         r = inspect_obj('v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nf -3/-3 -2/-2 -1/-1')
         self.assertEqual(r['invalid_indices'], 0)
