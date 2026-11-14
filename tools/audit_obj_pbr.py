@@ -11,7 +11,7 @@ def inspect_obj(text):
     material_faces = {}
     active_material = '(unset)'
     for raw in text.splitlines():
-        line = raw.strip()
+        line = raw.split('#', 1)[0].strip()
         if not line or line.startswith('#'):
             continue
         parts = line.split()
