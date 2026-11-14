@@ -1,0 +1,23 @@
+import unittest
+from audit_obj_pbr import inspect_obj
+
+class ObjAuditTests(unittest.TestCase):
+    def test_complete_triangle(self):
+        source = 'v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nvn 0 0 1\nusemtl Steel\nf 1/1/1 2/2/1 3/3/1'
+        r = inspect_obj(source)
+        self.assertTrue(r['uv_ready'])
+        self.assertEqual(r['material_faces'], {'Steel': 1})
+    def test_missing_uv_and_normals(self):
+        r = inspect_obj('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3')
+        self.assertEqual((r['faces_missing_uv'], r['faces_missing_normals']), (1, 1))
+        self.assertFalse(r['uv_ready'])
+    def test_out_of_range_and_duplicate(self):
+        r = inspect_obj('v 0 0 0\nf 1 2 1')
+        self.assertEqual(r['invalid_indices'], 1)
+        self.assertEqual(r['degenerate_faces'], 1)
+    def test_negative_relative_indices(self):
+        r = inspect_obj('v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nf -3/-3 -2/-2 -1/-1')
+        self.assertEqual(r['invalid_indices'], 0)
+        self.assertEqual(r['faces_missing_uv'], 0)
+
+if __name__ == '__main__': unittest.main()
