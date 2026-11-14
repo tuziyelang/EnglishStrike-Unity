@@ -241,6 +241,15 @@ namespace EnglishStrike.Editor
                         bool hasUvArea = false;
                         for (int t = 0; t + 2 < indices.Length; t += 3)
                         {
+                            // A UV island on collapsed 3D geometry is unusable.
+                            Vector3 p0 = positions[indices[t]];
+                            Vector3 p1 = positions[indices[t + 1]];
+                            Vector3 p2 = positions[indices[t + 2]];
+                            float geometryAreaSquared = Vector3.Cross(p1 - p0, p2 - p0).sqrMagnitude;
+                            if (float.IsNaN(geometryAreaSquared) ||
+                                float.IsInfinity(geometryAreaSquared) ||
+                                geometryAreaSquared <= 1e-16f)
+                                continue;
                             Vector2 a = uv[indices[t]];
                             Vector2 b = uv[indices[t + 1]];
                             Vector2 c = uv[indices[t + 2]];
