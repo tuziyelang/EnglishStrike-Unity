@@ -32,6 +32,7 @@ def inspect_obj(text):
                 for i, count in ((0, positions), (1, texcoords), (2, normals)):
                     value = fields[i] if i < len(fields) else ''
                     if not value:
+                        if i == 0: invalid_indices += 1
                         if i == 1: face_missing_uv = True
                         if i == 2: face_missing_normal = True
                         continue
