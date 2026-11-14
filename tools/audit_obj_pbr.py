@@ -43,7 +43,8 @@ def inspect_obj(text):
                         index = int(value)
                         if index == 0 or (index > 0 and index > count) or (index < 0 and -index > count):
                             invalid_indices += 1
-                        if i == 0: ids.append(index)
+                        if i == 0 and index != 0 and ((index > 0 and index <= count) or (index < 0 and -index <= count)):
+                            ids.append(index if index > 0 else count + index + 1)
                     except ValueError: invalid_indices += 1
             if len(ids) != len(set(ids)): degenerate += 1
             missing_uv += face_missing_uv

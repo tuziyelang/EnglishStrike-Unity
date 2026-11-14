@@ -39,6 +39,23 @@ class ObjAuditTests(unittest.TestCase):
         self.assertEqual(r['degenerate_faces'], 0)
         self.assertTrue(r['uv_ready'])
 
+    def test_mixed_absolute_and_relative_duplicate_position(self):
+        source = ('v 0 0 0\nv 1 0 0\nv 0 1 0\n'
+                  'vt 0 0\nvt 1 0\nvt 0 1\n'
+                  'f 1/1 2/2 -3/3')
+        r = inspect_obj(source)
+        self.assertEqual(r['invalid_indices'], 0)
+        self.assertEqual(r['degenerate_faces'], 1)
+        self.assertFalse(r['uv_ready'])
+
+    def test_distinct_relative_positions_are_not_duplicates(self):
+        source = ('v 0 0 0\nv 1 0 0\nv 0 1 0\n'
+                  'vt 0 0\nvt 1 0\nvt 0 1\n'
+                  'f -3/1 -2/2 -1/3')
+        r = inspect_obj(source)
+        self.assertEqual(r['degenerate_faces'], 0)
+        self.assertTrue(r['uv_ready'])
+
     def test_negative_relative_indices(self):
         r = inspect_obj('v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nf -3/-3 -2/-2 -1/-1')
         self.assertEqual(r['invalid_indices'], 0)
