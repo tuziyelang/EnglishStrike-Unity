@@ -3,6 +3,10 @@
 import argparse
 from pathlib import Path
 
+def uncomment(raw: str) -> str:
+    """Remove OBJ/MTL trailing comments before parsing references."""
+    return raw.split('#', 1)[0].strip()
+
 MAP_KEYS = {'map_Kd', 'map_Ks', 'map_Bump', 'bump', 'norm', 'map_Pr', 'map_Pm', 'map_Ke'}
 
 def audit(obj: Path):
@@ -12,7 +16,7 @@ def audit(obj: Path):
         return [f'missing OBJ: {obj}'], notes
     mtls, used = [], set()
     for raw in obj.read_text(encoding='utf-8-sig', errors='replace').splitlines():
-        line = raw.strip()
+        line = uncomment(raw)
         if line.startswith('mtllib '):
             mtls.extend(line.split()[1:])
         elif line.startswith('usemtl '):
@@ -27,7 +31,7 @@ def audit(obj: Path):
             errors.append(f'missing or unsafe MTL: {name}')
             continue
         for raw in path.read_text(encoding='utf-8-sig', errors='replace').splitlines():
-            line = raw.strip()
+            line = uncomment(raw)
             if not line or line.startswith('#'):
                 continue
             parts = line.split(maxsplit=1)
