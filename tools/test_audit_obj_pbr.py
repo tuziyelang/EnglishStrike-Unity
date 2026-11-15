@@ -1,7 +1,27 @@
 import unittest
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
 from audit_obj_pbr import inspect_obj
 
 class ObjAuditTests(unittest.TestCase):
+    def test_normal_cli_gate(self):
+        script = Path(__file__).with_name('audit_obj_pbr.py')
+        with tempfile.TemporaryDirectory() as tmp:
+            obj = Path(tmp) / 'triangle.obj'
+            obj.write_text('v 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf 1 2 3\\n')
+            result = subprocess.run([sys.executable, str(script), '--fail-on-missing-normals', str(obj)],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            result = subprocess.run([sys.executable, str(script), str(obj)],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            obj.write_text('v 0 0 0\\nv 1 0 0\\nv 0 1 0\\nvn 0 0 1\\nf 1//1 2//1 3//1\\n')
+            result = subprocess.run([sys.executable, str(script), '--fail-on-missing-normals', str(obj)],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_complete_triangle(self):
         source = 'v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nvn 0 0 1\nusemtl Steel\nf 1/1/1 2/2/1 3/3/1'
         r = inspect_obj(source)
