@@ -10,14 +10,14 @@ class ObjAuditTests(unittest.TestCase):
         script = Path(__file__).with_name('audit_obj_pbr.py')
         with tempfile.TemporaryDirectory() as tmp:
             obj = Path(tmp) / 'triangle.obj'
-            obj.write_text('v 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf 1 2 3\\n')
+            obj.write_text('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n')
             result = subprocess.run([sys.executable, str(script), '--fail-on-missing-normals', str(obj)],
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
             result = subprocess.run([sys.executable, str(script), str(obj)],
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            obj.write_text('v 0 0 0\\nv 1 0 0\\nv 0 1 0\\nvn 0 0 1\\nf 1//1 2//1 3//1\\n')
+            obj.write_text('v 0 0 0\nv 1 0 0\nv 0 1 0\nvn 0 0 1\nf 1//1 2//1 3//1\n')
             result = subprocess.run([sys.executable, str(script), '--fail-on-missing-normals', str(obj)],
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
