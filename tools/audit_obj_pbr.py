@@ -11,6 +11,7 @@ def inspect_obj(text):
     missing_uv = missing_normal = invalid_indices = degenerate = 0
     material_faces = {}
     invalid_coordinates = 0
+    zero_length_normals = 0
     active_material = '(unset)'
     for raw in text.splitlines():
         line = raw.split('#', 1)[0].strip()
@@ -26,6 +27,13 @@ def inspect_obj(text):
                     invalid_coordinates += 1
             except ValueError:
                 invalid_coordinates += 1
+            if op == 'vn' and len(parts) >= 4:
+                try:
+                    nx, ny, nz = map(float, parts[1:4])
+                    if all(math.isfinite(v) for v in (nx, ny, nz)) and nx * nx + ny * ny + nz * nz == 0:
+                        zero_length_normals += 1
+                except ValueError:
+                    pass
             if op == 'v': positions += 1
             elif op == 'vt': texcoords += 1
             else: normals += 1
@@ -61,9 +69,9 @@ def inspect_obj(text):
             missing_normal += face_missing_normal
     return dict(positions=positions, texcoords=texcoords, normals=normals, faces=faces,
                 faces_missing_uv=missing_uv, faces_missing_normals=missing_normal,
-                invalid_indices=invalid_indices, invalid_coordinates=invalid_coordinates, degenerate_faces=degenerate,
+                invalid_indices=invalid_indices, invalid_coordinates=invalid_coordinates, zero_length_normals=zero_length_normals, degenerate_faces=degenerate,
                 material_faces=material_faces,
-                uv_ready=faces > 0 and missing_uv == 0 and invalid_indices == 0 and invalid_coordinates == 0 and degenerate == 0)
+                uv_ready=faces > 0 and missing_uv == 0 and invalid_indices == 0 and invalid_coordinates == 0 and zero_length_normals == 0 and degenerate == 0)
 
 
 def main():
@@ -77,7 +85,7 @@ def main():
     for path in args.obj:
         report = inspect_obj(path.read_text(encoding='utf-8', errors='replace'))
         print(json.dumps({'file': str(path), **report}, ensure_ascii=False, sort_keys=True))
-        failed |= report['faces'] == 0 or report['invalid_indices'] > 0 or report['invalid_coordinates'] > 0 or report['degenerate_faces'] > 0
+        failed |= report['faces'] == 0 or report['invalid_indices'] > 0 or report['invalid_coordinates'] > 0 or report['zero_length_normals'] > 0 or report['degenerate_faces'] > 0
         failed |= args.fail_on_missing_uv and not report['uv_ready']
         failed |= args.fail_on_missing_normals and (report['faces'] == 0 or report['faces_missing_normals'] > 0)
     raise SystemExit(1 if failed else 0)
