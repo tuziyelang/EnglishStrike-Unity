@@ -37,6 +37,7 @@ def inspect_obj(text):
         op = parts[0]
         if op in ('v', 'vt', 'vn'):
             expected = {'v': 3, 'vt': 1, 'vn': 3}[op]
+            values = []
             try:
                 values = [float(value) for value in parts[1:]]
                 if len(values) < expected or not all(math.isfinite(value) for value in values):
