@@ -7,6 +7,8 @@ import re
 from pathlib import Path
 
 
+FLOAT32_MAX = 3.4028234663852886e38  # IEEE-754 binary32 finite maximum
+
 OBJ_INDEX = re.compile(r'[+-]?[0-9]+\Z')
 OBJ_FLOAT = re.compile(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\Z')
 
@@ -29,7 +31,7 @@ def audit(text):
                     if not all(OBJ_FLOAT.fullmatch(value) for value in fields[1:]):
                         raise ValueError('invalid OBJ numeric token')
                     values = [float(value) for value in fields[1:]]
-                    if not all(math.isfinite(value) for value in values):
+                    if not all(math.isfinite(value) and abs(value) <= FLOAT32_MAX for value in values):
                         raise ValueError('non-finite')
                     if tag == 'vn' and all(value == 0 for value in values):
                         raise ValueError('zero-length vertex normal')
