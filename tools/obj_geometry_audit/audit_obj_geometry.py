@@ -31,6 +31,8 @@ def audit(text):
                     values = [float(value) for value in fields[1:]]
                     if not all(math.isfinite(value) for value in values):
                         raise ValueError('non-finite')
+                    if tag == 'vn' and all(value == 0 for value in values):
+                        raise ValueError('zero-length vertex normal')
                     if tag == 'v' and len(values) == 4 and values[3] == 0:
                         raise ValueError('zero homogeneous vertex weight')
                 except ValueError:
