@@ -67,7 +67,7 @@ def main():
     for path in args.obj:
         report = inspect_obj(path.read_text(encoding='utf-8', errors='replace'))
         print(json.dumps({'file': str(path), **report}, ensure_ascii=False, sort_keys=True))
-        failed |= report['invalid_indices'] > 0 or report['degenerate_faces'] > 0
+        failed |= report['faces'] == 0 or report['invalid_indices'] > 0 or report['degenerate_faces'] > 0
         failed |= args.fail_on_missing_uv and not report['uv_ready']
         failed |= args.fail_on_missing_normals and (report['faces'] == 0 or report['faces_missing_normals'] > 0)
     raise SystemExit(1 if failed else 0)
