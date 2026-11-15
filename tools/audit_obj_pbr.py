@@ -60,6 +60,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('obj', nargs='+', type=Path)
     parser.add_argument('--fail-on-missing-uv', action='store_true')
+    parser.add_argument('--fail-on-missing-normals', action='store_true',
+                        help='Require a normal reference on every face corner')
     args = parser.parse_args()
     failed = False
     for path in args.obj:
@@ -67,6 +69,7 @@ def main():
         print(json.dumps({'file': str(path), **report}, ensure_ascii=False, sort_keys=True))
         failed |= report['invalid_indices'] > 0 or report['degenerate_faces'] > 0
         failed |= args.fail_on_missing_uv and not report['uv_ready']
+        failed |= args.fail_on_missing_normals and (report['faces'] == 0 or report['faces_missing_normals'] > 0)
     raise SystemExit(1 if failed else 0)
 
 
