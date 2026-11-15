@@ -6,10 +6,27 @@ import math
 from pathlib import Path
 
 
+def _zero_area(vertices):
+    """Detect exactly collinear OBJ face corners without scale-dependent tolerance."""
+    if len(vertices) < 3:
+        return True
+    origin = vertices[0]
+    for i in range(1, len(vertices) - 1):
+        a = [vertices[i][j] - origin[j] for j in range(3)]
+        b = [vertices[i + 1][j] - origin[j] for j in range(3)]
+        cross = (a[1]*b[2] - a[2]*b[1],
+                 a[2]*b[0] - a[0]*b[2],
+                 a[0]*b[1] - a[1]*b[0])
+        if any(component != 0 for component in cross):
+            return False
+    return True
+
+
 def inspect_obj(text):
     positions = texcoords = normals = faces = 0
     missing_uv = missing_normal = invalid_indices = degenerate = 0
     material_faces = {}
+    vertex_positions = []
     invalid_coordinates = 0
     active_material = '(unset)'
     for raw in text.splitlines():
@@ -26,7 +43,9 @@ def inspect_obj(text):
                     invalid_coordinates += 1
             except ValueError:
                 invalid_coordinates += 1
-            if op == 'v': positions += 1
+            if op == 'v':
+                positions += 1
+                vertex_positions.append(tuple(values[:3]) if len(values) >= 3 and all(math.isfinite(v) for v in values[:3]) else None)
             elif op == 'vt': texcoords += 1
             else: normals += 1
         elif op == 'usemtl': active_material = ' '.join(parts[1:]) or '(empty)'
@@ -56,7 +75,11 @@ def inspect_obj(text):
                         if i == 0 and index != 0 and ((index > 0 and index <= count) or (index < 0 and -index <= count)):
                             ids.append(index if index > 0 else count + index + 1)
                     except ValueError: invalid_indices += 1
-            if len(ids) != len(set(ids)): degenerate += 1
+            if len(ids) != len(set(ids)):
+                degenerate += 1
+            elif len(ids) >= 3 and all(vertex_positions[idx - 1] is not None for idx in ids):
+                if _zero_area([vertex_positions[idx - 1] for idx in ids]):
+                    degenerate += 1
             missing_uv += face_missing_uv
             missing_normal += face_missing_normal
     return dict(positions=positions, texcoords=texcoords, normals=normals, faces=faces,
