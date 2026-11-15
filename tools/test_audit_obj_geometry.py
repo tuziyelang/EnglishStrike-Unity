@@ -14,6 +14,11 @@ class GeometryTests(unittest.TestCase):
         obj = 'v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 0\nf 1 2 3 4\n'
         self.assertEqual(inspect_obj(obj)['degenerate_faces'], 1)
 
+    def test_nonadjacent_repeated_position(self):
+        # Repeated non-neighbor corners create a self-touching polygon.
+        obj = 'v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 1 4\n'
+        self.assertEqual(inspect_obj(obj)['degenerate_faces'], 1)
+
     def test_valid_triangle(self):
         obj = 'v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'
         self.assertEqual(inspect_obj(obj)['degenerate_faces'], 0)
