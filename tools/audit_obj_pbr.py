@@ -81,7 +81,7 @@ def inspect_obj(text):
             elif len(ids) >= 3 and all(vertex_positions[idx - 1] is not None for idx in ids):
                 corners = [vertex_positions[idx - 1] for idx in ids]
                 # A zero-length polygon edge breaks triangulation even if its total area is nonzero.
-                if any(corners[i] == corners[(i + 1) % len(corners)] for i in range(len(corners))) or _zero_area(corners):
+                if len(set(corners)) != len(corners) or _zero_area(corners):
                     degenerate += 1
             missing_uv += face_missing_uv
             missing_normal += face_missing_normal
