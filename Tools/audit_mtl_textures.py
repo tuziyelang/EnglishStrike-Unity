@@ -21,7 +21,23 @@ def dependency(line):
         opt = args[i]
         if opt not in OPTION_ARITY:
             return None, 'unknown option ' + opt
-        i += 1 + OPTION_ARITY[opt]
+        i += 1
+        if opt in ('-o', '-s', '-t'):
+            count = 0
+            while i < len(args) and count < 3:
+                try:
+                    float(args[i])
+                except ValueError:
+                    break
+                i += 1
+                count += 1
+            if count == 0:
+                return None, 'missing numeric option value for ' + opt
+        else:
+            arity = OPTION_ARITY[opt]
+            if len(args) - i < arity:
+                return None, 'missing option value for ' + opt
+            i += arity
     if i >= len(args):
         return None, 'missing texture path'
     return ' '.join(args[i:]), None
@@ -53,6 +69,10 @@ def selftest():
         (root / 'sample.mtl').write_text('map_Kd ../outside.png\n')
         assert 'unsafe' in audit(root)[0]
         assert dependency('map_Bump -bm 0.4 "normal map.png"')[0] == 'normal map.png'
+        assert dependency('map_Kd -s 1 tex.png')[0] == 'tex.png'
+        assert dependency('map_Kd -o 0 0 tex.png')[0] == 'tex.png'
+        assert dependency('map_Kd -s 1 2 3 tex.png')[0] == 'tex.png'
+        assert dependency('map_Kd -s tex.png')[1] == 'missing numeric option value for -s'
     print('selftest: PASS')
 
 if __name__ == '__main__':
