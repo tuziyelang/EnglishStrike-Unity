@@ -114,6 +114,10 @@ namespace EnglishStrike.Editor
             ConfigureImage(GeneratedFolder + TextureNames[3], TextureImporterType.Default, false, 2048, true);
             string maskPath = GeneratedFolder + "maul_URP_MetallicSmoothness.png";
             BuildMask(maskPath);
+            // CPU readback is only needed while packing the URP mask. Disable it
+            // afterward so the two source textures do not retain CPU copies.
+            ConfigureImage(GeneratedFolder + TextureNames[2], TextureImporterType.Default, false, 2048);
+            ConfigureImage(GeneratedFolder + TextureNames[3], TextureImporterType.Default, false, 2048);
             ConfigureImage(maskPath, TextureImporterType.Default, false, 1024);
 
             AssetDatabase.ImportAsset(ModelPath, ImportAssetOptions.ForceSynchronousImport);
