@@ -1,27 +1,27 @@
 #!/usr/bin/env node
-// Standalone OBJ UV readiness gate; no Unity Editor or paid service required.
+// Offline OBJ UV readiness gate; does not validate rendering or Unity import.
 import fs from 'node:fs';
-const file = process.argv[2];
-if (!file) { console.error('Usage: node check-obj-uv.mjs model.obj'); process.exit(2); }
-const text = fs.readFileSync(file, 'utf8');
-let vertices=0, uvs=0, normals=0, faces=0, corners=0, missingUV=0, missingNormal=0, invalidUV=0;
-for (const raw of text.split(/\r?\n/)) {
-  const s=raw.trim(); if(!s || s.startsWith('#'))continue;
-  const a=s.split(/\s+/);
-  if(a[0]==='v')vertices++;
-  else if(a[0]==='vt')uvs++;
-  else if(a[0]==='vn')normals++;
-  else if(a[0]==='f') {
-    faces++;
-    for(const token of a.slice(1)) {
-      corners++;
-      const parts=token.split('/');
-      if(!parts[1])missingUV++;
-      else {const n=Number(parts[1]); if(!Number.isInteger(n)||n===0||(n>0?n>uvs:-n>uvs))invalidUV++;}
-      if(!parts[2])missingNormal++;
-    }
+const file=process.argv[2];
+if(!file){console.error('Usage: node check-obj-uv.mjs model.obj');process.exit(2);}
+const text=fs.readFileSync(file,'utf8');
+let vertices=0,uvs=0,normals=0,faces=0,corners=0,missingUV=0,missingNormal=0,invalidUV=0,invalidNormal=0,invalidVertex=0,malformedFaces=0;
+const validIndex=(raw,count)=>/^[-+]?\d+$/.test(raw??'')&&(()=>{const n=Number(raw);return Number.isSafeInteger(n)&&n!==0&&(n>0?n<=count:-n<=count);})();
+for(const raw of text.split(/\r?\n/)){
+ const s=raw.split('#',1)[0].trim();if(!s)continue;
+ const a=s.split(/\s+/);
+ if(a[0]==='v')vertices++;
+ else if(a[0]==='vt')uvs++;
+ else if(a[0]==='vn')normals++;
+ else if(a[0]==='f'){
+  faces++;if(a.length<4)malformedFaces++;
+  for(const token of a.slice(1)){
+   corners++;const parts=token.split('/');
+   if(parts.length>3||!validIndex(parts[0],vertices))invalidVertex++;
+   if(!parts[1])missingUV++;else if(!validIndex(parts[1],uvs))invalidUV++;
+   if(!parts[2])missingNormal++;else if(!validIndex(parts[2],normals))invalidNormal++;
   }
+ }
 }
-const report={file,vertices,uvs,normals,faces,corners,missingUV,missingNormal,invalidUV,uvReady:faces>0&&missingUV===0&&invalidUV===0};
-console.log(JSON.stringify(report,null,2));
-if(!report.uvReady)process.exitCode=1;
+const uvReady=faces>0&&malformedFaces===0&&invalidVertex===0&&missingUV===0&&invalidUV===0;
+console.log(JSON.stringify({file,vertices,uvs,normals,faces,corners,missingUV,missingNormal,invalidUV,invalidNormal,invalidVertex,malformedFaces,uvReady},null,2));
+if(!uvReady)process.exitCode=1;
