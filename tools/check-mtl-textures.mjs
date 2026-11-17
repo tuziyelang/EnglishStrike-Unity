@@ -21,7 +21,12 @@ export function auditMtl(file){
   if(ref.error){errors.push(file+':'+(j+1)+': '+ref.error);return;}
   const target=path.resolve(root,ref.name);
   if(!target.startsWith(root+path.sep)&&target!==root)errors.push(file+':'+(j+1)+': texture escapes asset directory: '+ref.name);
-  else if(!fs.existsSync(target)||!fs.statSync(target).isFile())errors.push(file+':'+(j+1)+': missing texture: '+ref.name);
+  else if(!fs.existsSync(target))errors.push(file+':'+(j+1)+': missing texture: '+ref.name);
+  else {
+   const realRoot=fs.realpathSync(root),realTarget=fs.realpathSync(target);
+   if(!realTarget.startsWith(realRoot+path.sep))errors.push(file+':'+(j+1)+': texture symlink escapes asset directory: '+ref.name);
+   else if(!fs.statSync(realTarget).isFile())errors.push(file+':'+(j+1)+': texture is not a file: '+ref.name);
+  }
  });return errors;
 }
 function walk(dir){let out=[];for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isSymbolicLink())continue;if(e.isDirectory())out.push(...walk(p));else if(e.isFile()&&e.name.toLowerCase().endsWith('.mtl'))out.push(p);}return out;}
