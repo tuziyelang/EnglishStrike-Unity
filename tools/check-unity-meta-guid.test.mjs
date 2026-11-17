@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import {strict as assert} from 'node:assert';
+import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {audit} from './check-unity-meta-guid.mjs';
+const withDir=fn=>{const d=mkdtempSync(join(tmpdir(),'es-meta-'));try{fn(d)}finally{rmSync(d,{recursive:true,force:true})}};
+test('unique GUIDs pass',()=>withDir(d=>{writeFileSync(join(d,'a.meta'),'guid: '+'a'.repeat(32)+'\n');writeFileSync(join(d,'b.meta'),'guid: '+'b'.repeat(32)+'\n');assert.equal(audit(d).duplicates.length,0);assert.equal(audit(d).invalid.length,0)}));
+test('duplicate GUID detected',()=>withDir(d=>{for(const n of ['a','b'])writeFileSync(join(d,n+'.meta'),'guid: '+'a'.repeat(32)+'\n');assert.equal(audit(d).duplicates.length,1)}));
+test('missing and malformed GUIDs fail',()=>withDir(d=>{writeFileSync(join(d,'a.meta'),'fileFormatVersion: 2\n');writeFileSync(join(d,'b.meta'),'guid: nothex\n');assert.equal(audit(d).invalid.length,2)}));
+test('generated Library excluded',()=>withDir(d=>{mkdirSync(join(d,'Library'));writeFileSync(join(d,'Library','x.meta'),'bad');assert.equal(audit(d).invalid.length,0)}));
