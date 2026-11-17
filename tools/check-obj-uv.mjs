@@ -4,13 +4,14 @@ import fs from 'node:fs';
 const file=process.argv[2];
 if(!file){console.error('Usage: node check-obj-uv.mjs model.obj');process.exit(2);}
 const text=fs.readFileSync(file,'utf8');
-let vertices=0,uvs=0,normals=0,faces=0,corners=0,missingUV=0,missingNormal=0,invalidUV=0,invalidNormal=0,invalidVertex=0,malformedFaces=0;
+let vertices=0,uvs=0,normals=0,faces=0,corners=0,missingUV=0,missingNormal=0,invalidUV=0,invalidNormal=0,invalidVertex=0,malformedFaces=0,invalidUVCoordinates=0;
 const validIndex=(raw,count)=>/^[-+]?\d+$/.test(raw??'')&&(()=>{const n=Number(raw);return Number.isSafeInteger(n)&&n!==0&&(n>0?n<=count:-n<=count);})();
+const finiteUV=(components)=>components.length>=2&&components.length<=3&&components.every(v=>v!==''&&Number.isFinite(Number(v))&&Math.abs(Number(v))<=3.4028234663852886e38);
 for(const raw of text.split(/\r?\n/)){
  const s=raw.split('#',1)[0].trim();if(!s)continue;
  const a=s.split(/\s+/);
  if(a[0]==='v')vertices++;
- else if(a[0]==='vt')uvs++;
+ else if(a[0]==='vt'){uvs++;if(!finiteUV(a.slice(1)))invalidUVCoordinates++;}
  else if(a[0]==='vn')normals++;
  else if(a[0]==='f'){
   faces++;if(a.length<4)malformedFaces++;
@@ -22,6 +23,6 @@ for(const raw of text.split(/\r?\n/)){
   }
  }
 }
-const uvReady=faces>0&&malformedFaces===0&&invalidVertex===0&&missingUV===0&&invalidUV===0;
-console.log(JSON.stringify({file,vertices,uvs,normals,faces,corners,missingUV,missingNormal,invalidUV,invalidNormal,invalidVertex,malformedFaces,uvReady},null,2));
+const uvReady=faces>0&&malformedFaces===0&&invalidVertex===0&&missingUV===0&&invalidUV===0&&invalidUVCoordinates===0;
+console.log(JSON.stringify({file,vertices,uvs,normals,faces,corners,missingUV,missingNormal,invalidUV,invalidNormal,invalidVertex,malformedFaces,invalidUVCoordinates,uvReady},null,2));
 if(!uvReady)process.exitCode=1;
