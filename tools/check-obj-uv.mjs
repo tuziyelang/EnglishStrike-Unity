@@ -7,7 +7,7 @@ const text=fs.readFileSync(file,'utf8');
 let vertices=0,uvs=0,normals=0,faces=0,corners=0,missingUV=0,missingNormal=0,invalidUV=0,invalidNormal=0,invalidVertex=0,malformedFaces=0,invalidUVCoordinates=0,invalidVertexCoordinates=0,degenerateFaces=0;
 const validIndex=(raw,count)=>/^[-+]?\d+$/.test(raw??'')&&(()=>{const n=Number(raw);return Number.isSafeInteger(n)&&n!==0&&(n>0?n<=count:-n<=count);})();
 const resolveIndex=(raw,count)=>{const n=Number(raw);return n>0?n:count+n+1;};
-const finiteFloat=(v)=>v!==''&&Number.isFinite(Number(v))&&Math.abs(Number(v))<=3.4028234663852886e38;
+const finiteFloat=(v)=>/^[+-]?(?:(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)$/.test(v??'')&&Number.isFinite(Number(v))&&Math.abs(Number(v))<=3.4028234663852886e38;
 const finiteUV=(components)=>components.length>=2&&components.length<=3&&components.every(finiteFloat);
 // OBJ positions require xyz; optional homogeneous w must also be finite.
 const finiteVertex=(components)=>components.length>=3&&components.length<=4&&components.every(finiteFloat);
