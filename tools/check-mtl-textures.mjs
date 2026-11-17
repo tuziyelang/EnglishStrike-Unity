@@ -14,14 +14,17 @@ export function textureReference(line){
  const name=t.slice(i).join(' ');return name?{name}:{error:'missing texture filename'};
 }
 export function auditMtl(file){
- const root=path.dirname(path.resolve(file)),errors=[];
+ const root=path.dirname(path.resolve(file)),realRoot=fs.realpathSync(root),errors=[];
  fs.readFileSync(file,'utf8').split(/\r?\n/).forEach((line,j)=>{
   if(!line.trim()||line.trim().startsWith('#'))return;
   const ref=textureReference(line);if(!ref)return;
   if(ref.error){errors.push(file+':'+(j+1)+': '+ref.error);return;}
   const target=path.resolve(root,ref.name);
-  if(!target.startsWith(root+path.sep)&&target!==root)errors.push(file+':'+(j+1)+': texture escapes asset directory: '+ref.name);
-  else if(!fs.existsSync(target)||!fs.statSync(target).isFile())errors.push(file+':'+(j+1)+': missing texture: '+ref.name);
+  if(!target.startsWith(root+path.sep)&&target!==root){errors.push(file+':'+(j+1)+': texture escapes asset directory: '+ref.name);return;}
+  if(!fs.existsSync(target)){errors.push(file+':'+(j+1)+': missing texture: '+ref.name);return;}
+  const realTarget=fs.realpathSync(target);
+  if(!realTarget.startsWith(realRoot+path.sep)){errors.push(file+':'+(j+1)+': texture escapes asset directory via symlink: '+ref.name);return;}
+  if(!fs.statSync(target).isFile())errors.push(file+':'+(j+1)+': missing texture: '+ref.name);
  });return errors;
 }
 function walk(dir){let out=[];for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isSymbolicLink())continue;if(e.isDirectory())out.push(...walk(p));else if(e.isFile()&&e.name.toLowerCase().endsWith('.mtl'))out.push(p);}return out;}
