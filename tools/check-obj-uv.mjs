@@ -34,4 +34,4 @@ for(const raw of text.split(/\r?\n/)){
 const uvReady=faces>0&&malformedFaces===0&&invalidVertex===0&&invalidVertexCoordinates===0&&missingUV===0&&invalidUV===0&&invalidUVCoordinates===0&&degenerateFaces===0;
 const normalReady=uvReady&&missingNormal===0&&invalidNormal===0&&invalidNormalCoordinates===0;
 console.log(JSON.stringify({file,vertices,uvs,normals,faces,corners,missingUV,missingNormal,invalidUV,invalidNormal,invalidVertex,malformedFaces,invalidUVCoordinates,invalidVertexCoordinates,degenerateFaces,invalidNormalCoordinates,uvReady,normalReady},null,2));
-if(!uvReady||invalidNormalCoordinates>0)process.exitCode=1;
+if(!uvReady||invalidNormal>0||invalidNormalCoordinates>0)process.exitCode=1;
