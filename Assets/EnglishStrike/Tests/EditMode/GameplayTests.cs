@@ -11,6 +11,12 @@ namespace EnglishStrike.Tests
         [TearDown] public void Cleanup() { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
         [Test] public void ShotConsumesExactlyOneRound()
         { var ammo = new AmmoState(24, 24, 40); Assert.That(ammo.Fire(), Is.True); Assert.That(ammo.Magazine, Is.EqualTo(23)); Assert.That(ammo.Reserve, Is.EqualTo(40)); }
+        [TestCase(true, false, false)]
+        [TestCase(true, true, false)]
+        [TestCase(false, false, true)]
+        [TestCase(false, true, false)]
+        public void FocusChangesPauseOnlyDesktop(bool mobile, bool focus, bool expected)
+        { Assert.That(GameSession.ShouldPauseForFocusChange(mobile, focus), Is.EqualTo(expected)); }
         [Test] public void EmptyMagazineCannotFireOrBecomeNegative()
         { var ammo = new AmmoState(24, 0, 0); for (int i = 0; i < 20; i++) Assert.That(ammo.Fire(), Is.False); Assert.That(ammo.Magazine, Is.Zero); }
         [Test] public void PartialReloadConservesTotalAmmo()

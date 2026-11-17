@@ -1,0 +1,38 @@
+{
+  "issue": 3,
+  "branch": "fix/issue-3-pause-muse-ui",
+  "checks": {
+    "noConflictMarkers": true,
+    "assemblyDefinitionJson": {
+      "passed": true,
+      "files": 4
+    },
+    "guidUniqueness": {
+      "passed": true,
+      "existing": 68,
+      "new": 4,
+      "totalUnique": 72
+    },
+    "gitDiffWhitespace": {
+      "passed": true,
+      "command": "git diff --no-index --check base work",
+      "exitCode": 1,
+      "note": "No whitespace warnings; --no-index returns 1 for differing trees"
+    }
+  },
+  "unityCompilation": "NOT_RUN",
+  "unityEditModeTests": "NOT_RUN",
+  "unityPlayModeTests": "NOT_RUN",
+  "apkBuild": "NOT_TRIGGERED",
+  "physicalDevice": "NOT_TESTED",
+  "csharpSyntaxParser": "UNAVAILABLE; installation failed; no syntax-parser pass claimed",
+  "preparedTestCases": {
+    "editMode": 24,
+    "playMode": 8
+  },
+  "missingAttachments": [
+    "base-textures.zip",
+    "detail-textures.zip"
+  ],
+  "optional3DAssets": "NOT_PRESENT_OR_IMPORTED"
+}

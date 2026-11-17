@@ -8,5 +8,6 @@
     <Compile Include="CoreModelProbe.cs" />
     <Compile Include="../Assets/EnglishStrike/Runtime/AmmoState.cs" />
     <Compile Include="../Assets/EnglishStrike/Runtime/SaveData.cs" />
+    <Compile Include="../Assets/EnglishStrike/Runtime/ListeningCombatModel.cs" />
   </ItemGroup>
 </Project>

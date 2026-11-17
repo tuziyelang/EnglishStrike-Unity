@@ -17,13 +17,21 @@ namespace EnglishStrike
         public int enemyCount = 6;
         public SaveData Data { get; private set; }
         public bool Paused { get; private set; }
-        public bool Won => Data.extracted;
+        public bool Won => listening && listening.Complete;
         public string SaveError { get; private set; }
+        public EnglishDialogue dialogue;
+        public VoicePlayer voice;
+        public ListeningCombatDirector listening;
         SaveRepository repository;
         UniversalRenderPipelineAsset runtimePipeline;
         RenderPipelineAsset originalPipeline;
         float saveAt;
         bool changingScene;
+        // A user-requested new run reloads the same scene. Skip the title exactly
+        // once so tapping START NEW RUN reaches gameplay on mobile.
+        static bool skipCoverOnNextScene;
+        public static bool ShouldShowCoverOnBoot(bool mobile, bool complete, bool bypass)
+            => mobile && !complete && !bypass;
         void Awake()
         {
             Current = this;
@@ -36,31 +44,41 @@ namespace EnglishStrike
             originalPipeline = GraphicsSettings.defaultRenderPipeline;
             if (originalPipeline is UniversalRenderPipelineAsset urp)
             { runtimePipeline = Instantiate(urp); GraphicsSettings.defaultRenderPipeline = runtimePipeline; QualitySettings.renderPipeline = runtimePipeline; }
+            dialogue = gameObject.AddComponent<EnglishDialogue>();
+            voice = gameObject.AddComponent<VoicePlayer>(); voice.dialogue = dialogue;
+            listening = gameObject.AddComponent<ListeningCombatDirector>();
         }
         void Start()
         {
             var position = new Vector3(Data.x, Data.y, Data.z);
+            // First entry from an old combat save starts beside the listening robots.
+            // Historical XP, defeated IDs and English records remain in the save.
+            bool firstListeningEntry = string.IsNullOrEmpty(Data.listening.deckId);
+            if (firstListeningEntry) position = new Vector3(0, .1f, -16);
             // Protect against an old/corrupt position outside this prototype's arena.
             if (Mathf.Abs(position.x) > 17 || Mathf.Abs(position.z) > 23 || position.y < -.2f || position.y > 3)
                 position = new Vector3(0, .1f, -16);
-            player.Teleport(position, Data.yaw);
+            player.Teleport(position, firstListeningEntry ? 0 : Data.yaw);
             player.GetComponent<Health>().Restore(Data.health);
             weapon.Restore(Data.magazine, Data.reserve);
             player.GetComponent<Health>().Died += OnPlayerDied;
             ApplySettings();
-            SetPause(true);
-            hud.ShowMenu(Won ? "COMBAT LAB COMPLETE" : "ENGLISH STRIKE / MILESTONE A");
+            listening.Initialize(this);
+            Debug.Log("ES_START: completedSave=" + Won + " frame=" + Time.frameCount);
+            bool bypass = skipCoverOnNextScene;
+            skipCoverOnNextScene = false;
+            if (Won) { SetPause(true, "completed-save"); hud.ShowMenu("LISTENING TRAINING COMPLETE"); }
+            else if (ShouldShowCoverOnBoot(Application.isMobilePlatform, Won, bypass))
+            {
+                SetPause(true, "mobile-title");
+                hud.ShowCover();
+            }
+            else Continue();
             saveAt = Time.unscaledTime + 15;
         }
         void Update()
         {
-            if (input.PausePressed && !Won && !player.GetComponent<Health>().Dead) TogglePause();
-            if (!Paused && !Won && Data.defeated.Count >= enemyCount &&
-                Vector3.Distance(player.transform.position, extraction.position) < 2.4f)
-            {
-                Data.extracted = true; Data.experience += 100;
-                Save(); SetPause(true); hud.ShowMenu("COMBAT LAB COMPLETE / +100 XP");
-            }
+            if (input.PausePressed && !Won && !player.GetComponent<Health>().Dead) TogglePause("desktop-input");
             if (Time.unscaledTime >= saveAt)
             {
                 if (!player.GetComponent<Health>().Dead) Save();
@@ -69,6 +87,7 @@ namespace EnglishStrike
         }
         public void Defeated(string id, Vector3 position)
         {
+            if (listening) return; // Combat deaths never award English correctness or kill XP.
             if (Data.defeated.Contains(id)) return;
             Data.defeated.Add(id); Data.experience += 25;
             // Prototype resupply keeps the six-enemy test from becoming unwinnable.
@@ -95,7 +114,7 @@ namespace EnglishStrike
             weapon.Restore(weapon.Ammo.Magazine, weapon.Ammo.Reserve);
             Data.health = 100; Data.x = 0; Data.y = .1f; Data.z = -16; Data.yaw = 0;
             if (weapon.Ammo.Magazine + weapon.Ammo.Reserve < 24) weapon.Ammo.AddReserve(72);
-            Save(); SetPause(true); hud.ShowMenu("SUIT OFFLINE / RETRY CHECKPOINT");
+            Save(); SetPause(true, "player-death"); hud.ShowMenu("SUIT OFFLINE / RETRY CHECKPOINT");
         }
         public void Respawn()
         {
@@ -110,24 +129,36 @@ namespace EnglishStrike
             if (Won) { NewRun(); return; }
             if (player.GetComponent<Health>().Dead) { Respawn(); return; }
             SetPause(false); hud.HideMenu();
+            listening.Resume();
         }
-        public void TogglePause()
+        public void FinishListening()
+        {
+            if (!Won) return;
+            hud.HideRadio(); SetPause(true, "listening-complete"); hud.ShowMenu("LISTENING TRAINING COMPLETE");
+        }
+        public void TogglePause(string reason = "pause-button")
         {
             if (Paused) Continue();
-            else { Save(); SetPause(true); hud.ShowMenu("MISSION PAUSED"); }
+            else { Save(); SetPause(true, reason); hud.ShowMenu("MISSION PAUSED"); }
         }
-        public void SetPause(bool value)
+        public void SetPause(bool value, string reason = "gameplay")
         {
+            if (Paused != value)
+                Debug.Log("ES_PAUSE: paused=" + value + " reason=" + reason + " frame=" + Time.frameCount);
             Paused = value; Time.timeScale = value ? 0 : 1;
             input.Block(value);
+            if (voice) voice.SetPaused(value);
             foreach (var control in FindObjectsByType<TouchControl>(FindObjectsSortMode.None)) control.ResetControl();
             if (!Application.isMobilePlatform)
             { Cursor.lockState = value ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = value; }
         }
         public void NewRun()
         {
-            var fresh = new SaveData { settings = Data.settings };
+            // Explicit new training attempt resets this run, retaining learning history.
+            var fresh = new SaveData { settings = Data.settings, english = Data.english, experience = Data.experience };
+            fresh.listening.bestStreak = Data.listening.bestStreak;
             if (!repository.Write(fresh)) { SaveError = repository.LastError; return; }
+            skipCoverOnNextScene = true;
             changingScene = true;
             Time.timeScale = 1;
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
@@ -136,6 +167,7 @@ namespace EnglishStrike
         {
             Data.Validate();
             var settings = Data.settings;
+            if (voice) voice.SetVolume(settings.voiceVolume);
             Application.targetFrameRate = settings.targetFps;
             QualitySettings.vSyncCount = 0;
             if (runtimePipeline)
@@ -148,13 +180,18 @@ namespace EnglishStrike
         }
         void OnApplicationPause(bool paused)
         {
+            Debug.Log("ES_APPLICATION_PAUSE: " + paused + " frame=" + Time.frameCount);
             if (paused && Data != null && weapon && weapon.Ammo != null)
-            { Save(); SetPause(true); if (hud) hud.ShowMenu("MISSION PAUSED"); }
+            { Save(); SetPause(true, "application-background"); if (hud) hud.ShowMenu("MISSION PAUSED"); }
         }
+        // Android window/keyboard focus can change while the activity remains foreground.
+        // Actual backgrounding is handled by OnApplicationPause on every platform.
+        public static bool ShouldPauseForFocusChange(bool mobile, bool focus) => !mobile && !focus;
         void OnApplicationFocus(bool focus)
         {
-            if (!focus && Data != null && weapon && weapon.Ammo != null)
-            { Save(); SetPause(true); if (hud) hud.ShowMenu("MISSION PAUSED"); }
+            Debug.Log("ES_FOCUS: focused=" + focus + " mobile=" + Application.isMobilePlatform + " frame=" + Time.frameCount);
+            if (ShouldPauseForFocusChange(Application.isMobilePlatform, focus) && Data != null && weapon && weapon.Ammo != null)
+            { Save(); SetPause(true, "desktop-focus-loss"); if (hud) hud.ShowMenu("MISSION PAUSED"); }
         }
         void OnApplicationQuit() => Save();
         void OnDestroy()

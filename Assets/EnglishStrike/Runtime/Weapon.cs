@@ -17,12 +17,16 @@ namespace EnglishStrike
         Quaternion hipRotation;
         float nextShot, reloadStart, dryUntil;
         Coroutine reloadRoutine;
+        public long LastShotId { get; private set; }
         public float ReloadProgress => Ammo != null && Ammo.Reloading ? Mathf.Clamp01((Time.time - reloadStart) / reloadSeconds) : 0;
         void Awake()
         {
             Ammo = new AmmoState(24, 24, 144);
             hipPosition = model.localPosition;
             hipRotation = model.localRotation;
+            var mount = GetComponent<UI.WeaponMountPoint>();
+            if (!mount) mount = gameObject.AddComponent<UI.WeaponMountPoint>();
+            mount.Initialize(model, muzzle);
         }
         public void Restore(int magazine, int reserve)
         {
@@ -52,6 +56,7 @@ namespace EnglishStrike
         }
         void Fire()
         {
+            if (Time.timeScale == 0 || input.Blocked || motor.GetComponent<Health>().Dead) return;
             if (Ammo.Reloading) return;
             if (!Ammo.Fire())
             {
@@ -60,6 +65,7 @@ namespace EnglishStrike
                 return;
             }
             nextShot = Time.time + fireInterval;
+            LastShotId++;
             Play(shotClip, 1);
             if (muzzleFlash) muzzleFlash.Play();
             motor.Recoil(input.Aim ? .65f : 1.1f);
@@ -68,6 +74,9 @@ namespace EnglishStrike
             float spread = input.Aim ? .001f : motor.Moving ? .014f : .007f;
             var cam = motor.viewCamera.transform;
             Vector3 direction = (cam.forward + cam.right * Random.Range(-spread, spread) + cam.up * Random.Range(-spread, spread)).normalized;
+            // Aim assist: if crosshair is near an enemy, gently pull the shot toward them.
+            // This helps young players on touch screens without feeling like auto-aim.
+            direction = ApplyAimAssist(origin, direction);
             Vector3 end = origin + direction * range;
             int mask = (1 << 0) | (1 << 10);
             bool hasHit = Physics.Raycast(origin, direction, out var hit, range, mask, QueryTriggerInteraction.Ignore);
@@ -79,9 +88,22 @@ namespace EnglishStrike
             if (blocked) end = obstruction.point;
             if (hasHit && !blocked)
             {
-                var target = hit.collider.GetComponentInParent<Health>();
-                if (target && target.Hit(damage)) GameSession.Current?.hud?.HitMarker(target.Dead);
-                CombatFx.Current?.Impact(hit.point, hit.normal);
+                var english = hit.collider.GetComponentInParent<EnglishTarget>();
+                if (english)
+                {
+                    var result = english.ReceiveShot(LastShotId);
+                    if (result == ListeningCombatModel.HitResult.Correct)
+                    {
+                        GameSession.Current?.hud?.HitMarker(true);
+                        CombatFx.Current?.Impact(hit.point, hit.normal);
+                    }
+                }
+                else
+                {
+                    var target = hit.collider.GetComponentInParent<Health>();
+                    if (target && target.Hit(damage)) GameSession.Current?.hud?.HitMarker(target.Dead);
+                    CombatFx.Current?.Impact(hit.point, hit.normal);
+                }
             }
             CombatFx.Current?.Trace(barrel, end, new Color(.25f, .85f, 1));
         }
@@ -99,6 +121,41 @@ namespace EnglishStrike
             GameSession.Current?.Save();
         }
         void Play(AudioClip clip, float volume) { if (sound && clip) sound.PlayOneShot(clip, FpsMotor.EffectsVolume * volume); }
+
+        /// <summary>
+        /// Gentle aim assist for touch screens. If an enemy is within a small angular
+        /// threshold of the crosshair, blend the shot direction toward their center mass.
+        /// Strength is deliberately mild so skilled play still matters.
+        /// </summary>
+        Vector3 ApplyAimAssist(Vector3 origin, Vector3 direction)
+        {
+            const float maxAngle = 6f;      // degrees: only assist when already close
+            const float blend = 0.55f;      // how strongly to pull toward the target
+            const float maxDist = 60f;      // ignore far-away enemies
+
+            Transform best = null;
+            float bestAngle = maxAngle;
+            // Check both regular enemies (Health) and listening targets (EnglishTarget).
+            var hits = Physics.SphereCastAll(origin, 1.2f, direction, maxDist,
+                (1 << 0) | (1 << 10), QueryTriggerInteraction.Ignore);
+            foreach (var h in hits)
+            {
+                var t = h.collider.GetComponentInParent<Health>();
+                var e = h.collider.GetComponentInParent<EnglishTarget>();
+                if (t == null && e == null) continue;
+                if (t != null && t.Dead) continue;
+                Vector3 toTarget = (h.collider.bounds.center - origin).normalized;
+                float angle = Vector3.Angle(direction, toTarget);
+                if (angle < bestAngle)
+                {
+                    bestAngle = angle;
+                    best = h.collider.transform;
+                }
+            }
+            if (best == null) return direction;
+            Vector3 targetDir = (best.GetComponent<Collider>().bounds.center - origin).normalized;
+            return Vector3.Slerp(direction, targetDir, blend * (1 - bestAngle / maxAngle)).normalized;
+        }
         void OnDisable()
         {
             if (reloadRoutine != null) StopCoroutine(reloadRoutine);
