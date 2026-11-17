@@ -4,8 +4,9 @@ import fs from 'node:fs';
 const file=process.argv[2];
 if(!file){console.error('Usage: node check-obj-uv.mjs model.obj');process.exit(2);}
 const text=fs.readFileSync(file,'utf8');
-let vertices=0,uvs=0,normals=0,faces=0,corners=0,missingUV=0,missingNormal=0,invalidUV=0,invalidNormal=0,invalidVertex=0,malformedFaces=0,invalidUVCoordinates=0;
+let vertices=0,uvs=0,normals=0,faces=0,corners=0,missingUV=0,missingNormal=0,invalidUV=0,invalidNormal=0,invalidVertex=0,malformedFaces=0,invalidUVCoordinates=0,degenerateFaces=0;
 const validIndex=(raw,count)=>/^[-+]?\d+$/.test(raw??'')&&(()=>{const n=Number(raw);return Number.isSafeInteger(n)&&n!==0&&(n>0?n<=count:-n<=count);})();
+const resolveIndex=(raw,count)=>{const n=Number(raw);return n>0?n:count+n+1;};
 const finiteUV=(components)=>components.length>=2&&components.length<=3&&components.every(v=>v!==''&&Number.isFinite(Number(v))&&Math.abs(Number(v))<=3.4028234663852886e38);
 for(const raw of text.split(/\r?\n/)){
  const s=raw.split('#',1)[0].trim();if(!s)continue;
@@ -15,14 +16,18 @@ for(const raw of text.split(/\r?\n/)){
  else if(a[0]==='vn')normals++;
  else if(a[0]==='f'){
   faces++;if(a.length<4)malformedFaces++;
+  const faceVertices=[];
   for(const token of a.slice(1)){
    corners++;const parts=token.split('/');
    if(parts.length>3||!validIndex(parts[0],vertices))invalidVertex++;
+   else faceVertices.push(resolveIndex(parts[0],vertices));
    if(!parts[1])missingUV++;else if(!validIndex(parts[1],uvs))invalidUV++;
    if(!parts[2])missingNormal++;else if(!validIndex(parts[2],normals))invalidNormal++;
   }
+  // Resolve positive and negative OBJ indices before checking repeated corners.
+  if(faceVertices.length===a.length-1&&new Set(faceVertices).size!==faceVertices.length)degenerateFaces++;
  }
 }
-const uvReady=faces>0&&malformedFaces===0&&invalidVertex===0&&missingUV===0&&invalidUV===0&&invalidUVCoordinates===0;
-console.log(JSON.stringify({file,vertices,uvs,normals,faces,corners,missingUV,missingNormal,invalidUV,invalidNormal,invalidVertex,malformedFaces,invalidUVCoordinates,uvReady},null,2));
+const uvReady=faces>0&&malformedFaces===0&&invalidVertex===0&&missingUV===0&&invalidUV===0&&invalidUVCoordinates===0&&degenerateFaces===0;
+console.log(JSON.stringify({file,vertices,uvs,normals,faces,corners,missingUV,missingNormal,invalidUV,invalidNormal,invalidVertex,malformedFaces,invalidUVCoordinates,degenerateFaces,uvReady},null,2));
 if(!uvReady)process.exitCode=1;
