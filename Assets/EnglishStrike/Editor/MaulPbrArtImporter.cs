@@ -289,6 +289,14 @@ namespace EnglishStrike.Editor
             AssetDatabase.ImportAsset(targetPath, ImportAssetOptions.ForceSynchronousImport);
         }
 
+        static Texture2D RequireTexture(string path)
+        {
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (!texture)
+                throw new InvalidDataException("Required PBR texture missing or invalid: " + path);
+            return texture;
+        }
+
         static Material CreateMaterial(string maskPath)
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit");
@@ -299,13 +307,14 @@ namespace EnglishStrike.Editor
                 material = new Material(shader) { name = "ES_Maul_PBR_URP" };
                 AssetDatabase.CreateAsset(material, MtlPath);
             }
+            // Reject incomplete imports rather than saving a visually broken PBR prefab.
+            var baseMap = RequireTexture(GeneratedFolder + TextureNames[0]);
+            var normalMap = RequireTexture(GeneratedFolder + TextureNames[1]);
+            var metalSmoothMap = RequireTexture(maskPath);
             material.shader = shader;
-            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(
-                GeneratedFolder + TextureNames[0]));
-            material.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(
-                GeneratedFolder + TextureNames[1]));
-            material.SetTexture("_MetallicGlossMap",
-                AssetDatabase.LoadAssetAtPath<Texture2D>(maskPath));
+            material.SetTexture("_BaseMap", baseMap);
+            material.SetTexture("_BumpMap", normalMap);
+            material.SetTexture("_MetallicGlossMap", metalSmoothMap);
             material.SetFloat("_Metallic", 1f);
             material.SetFloat("_Smoothness", 1f);
             material.EnableKeyword("_NORMALMAP");
