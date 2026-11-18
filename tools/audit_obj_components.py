@@ -7,7 +7,7 @@ from pathlib import Path
 
 def audit(text):
     parent = {}
-    vertices = faces = 0
+    vertices = faces = degenerate_faces = 0
     used = set()
     def root(x):
         parent.setdefault(x, x)
@@ -38,6 +38,8 @@ def audit(text):
                 if raw == 0 or not 1 <= idx <= vertices:
                     raise ValueError(f'line {line_no}: vertex index out of range')
                 ids.append(idx)
+            if len(set(ids)) != len(ids):
+                degenerate_faces += 1
             for idx in ids[1:]:
                 union(ids[0], idx)
             used.update(ids)
@@ -45,7 +47,7 @@ def audit(text):
     groups = defaultdict(set)
     for v in used:
         groups[root(v)].add(v)
-    return {'vertices': vertices, 'faces': faces, 'used_vertices': len(used),
+    return {'vertices': vertices, 'faces': faces, 'degenerate_faces': degenerate_faces, 'used_vertices': len(used),
             'unused_vertices': vertices - len(used), 'islands': len(groups),
             'island_vertex_counts': sorted((len(g) for g in groups.values()), reverse=True)}
 
