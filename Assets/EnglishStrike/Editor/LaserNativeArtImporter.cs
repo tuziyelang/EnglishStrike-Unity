@@ -180,6 +180,10 @@ namespace EnglishStrike.Editor
                     // UV-bearing mesh can silently leave rifle parts untextured.
                     if (mesh.uv == null || mesh.uv.Length != mesh.vertexCount || mesh.vertexCount == 0)
                         throw new InvalidDataException("Laser OBJ missing UV0 on renderable mesh: " + filter.name);
+                    // OBJ shading depends on complete imported vertex normals.
+                    // Reject incomplete meshes instead of accepting flat/undefined shading.
+                    if (mesh.normals == null || mesh.normals.Length != mesh.vertexCount)
+                        throw new InvalidDataException("Laser OBJ missing normals on renderable mesh: " + filter.name);
                 }
                 if (triangles != Faces || renderableMeshes == 0)
                     throw new InvalidDataException("Laser OBJ geometry mismatch: " +
