@@ -18,13 +18,13 @@ class TestObjEdgeAudit(unittest.TestCase):
         self.assertEqual(len(audit('v 0 0 0\nf 1 2 3')['invalid_faces']), 1)
 
     def test_same_direction_shared_edge(self):
-        obj = '\\n'.join(['v 0 0 0']*4 + ['f 1 2 3', 'f 1 2 4'])
+        obj = '\n'.join(['v 0 0 0']*4 + ['f 1 2 3', 'f 1 2 4'])
         self.assertEqual(audit(obj)['winding_conflict_edges'], 1)
     def test_opposite_direction_shared_edge(self):
-        obj = '\\n'.join(['v 0 0 0']*4 + ['f 1 2 3', 'f 2 1 4'])
+        obj = '\n'.join(['v 0 0 0']*4 + ['f 1 2 3', 'f 2 1 4'])
         self.assertEqual(audit(obj)['winding_conflict_edges'], 0)
     def test_quad_internal_diagonal(self):
-        obj = '\\n'.join(['v 0 0 0']*4 + ['f 1 2 3 4'])
+        obj = '\n'.join(['v 0 0 0']*4 + ['f 1 2 3 4'])
         self.assertEqual(audit(obj)['winding_conflict_edges'], 0)
 
 if __name__ == '__main__':
