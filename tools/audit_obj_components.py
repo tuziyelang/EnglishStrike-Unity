@@ -2,12 +2,14 @@
 """Report disconnected OBJ vertex islands; multiple islands are not automatically errors."""
 import argparse
 import json
+import math
 from collections import defaultdict
 from pathlib import Path
 
 def audit(text):
     parent = {}
-    vertices = faces = degenerate_faces = 0
+    coords = []
+    vertices = faces = degenerate_faces = zero_length_edges = 0
     used = set()
     def root(x):
         parent.setdefault(x, x)
@@ -24,6 +26,15 @@ def audit(text):
         if not s:
             continue
         if s[0] == 'v':
+            if len(s) < 4:
+                raise ValueError(f'line {line_no}: vertex needs three coordinates')
+            try:
+                xyz = tuple(float(x) for x in s[1:4])
+            except ValueError as e:
+                raise ValueError(f'line {line_no}: invalid vertex coordinates') from e
+            if not all(math.isfinite(x) for x in xyz):
+                raise ValueError(f'line {line_no}: non-finite vertex coordinates')
+            coords.append(xyz)
             vertices += 1
         elif s[0] == 'f':
             if len(s) < 4:
@@ -40,6 +51,7 @@ def audit(text):
                 ids.append(idx)
             if len(set(ids)) != len(ids):
                 degenerate_faces += 1
+            zero_length_edges += sum(coords[a - 1] == coords[b - 1] for a, b in zip(ids, ids[1:] + ids[:1]))
             for idx in ids[1:]:
                 union(ids[0], idx)
             used.update(ids)
@@ -47,7 +59,7 @@ def audit(text):
     groups = defaultdict(set)
     for v in used:
         groups[root(v)].add(v)
-    return {'vertices': vertices, 'faces': faces, 'degenerate_faces': degenerate_faces, 'used_vertices': len(used),
+    return {'vertices': vertices, 'faces': faces, 'degenerate_faces': degenerate_faces, 'zero_length_face_edges': zero_length_edges, 'used_vertices': len(used),
             'unused_vertices': vertices - len(used), 'islands': len(groups),
             'island_vertex_counts': sorted((len(g) for g in groups.values()), reverse=True)}
 
