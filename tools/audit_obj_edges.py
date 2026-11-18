@@ -8,6 +8,7 @@ from pathlib import Path
 def audit(text):
     vertices = 0
     edges = collections.Counter()
+    directed = collections.Counter()
     triangles = 0
     invalid = []
     for line_no, raw in enumerate(text.splitlines(), 1):
@@ -33,11 +34,18 @@ def audit(text):
             for i in range(1, len(corners) - 1):
                 tri = (corners[0], corners[i], corners[i + 1])
                 for j in range(3):
-                    edges[tuple(sorted((tri[j], tri[(j + 1) % 3])))] += 1
+                    a, b = tri[j], tri[(j + 1) % 3]
+                    edges[tuple(sorted((a, b)))] += 1
+                    directed[(a, b)] += 1
                 triangles += 1
+    winding_conflicts = sum(
+        n == 2 and (directed[(a, b)] == 2 or directed[(b, a)] == 2)
+        for (a, b), n in edges.items()
+    )
     return {'vertices': vertices, 'triangles': triangles,
             'boundary_edges': sum(n == 1 for n in edges.values()),
             'nonmanifold_edges': sum(n > 2 for n in edges.values()),
+            'winding_conflict_edges': winding_conflicts,
             'invalid_faces': invalid}
 
 def main():
@@ -46,7 +54,7 @@ def main():
     args = parser.parse_args()
     result = audit(args.obj.read_text(encoding='utf-8-sig', errors='replace'))
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    raise SystemExit(2 if result['invalid_faces'] or result['nonmanifold_edges'] else 0)
+    raise SystemExit(2 if result['invalid_faces'] or result['nonmanifold_edges'] or result['winding_conflict_edges'] else 0)
 
 if __name__ == '__main__':
     main()
