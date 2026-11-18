@@ -184,6 +184,15 @@ namespace EnglishStrike.Editor
                     // Reject incomplete meshes instead of accepting flat/undefined shading.
                     if (mesh.normals == null || mesh.normals.Length != mesh.vertexCount)
                         throw new InvalidDataException("Laser OBJ missing normals on renderable mesh: " + filter.name);
+                    // A complete normal array can still contain NaN/Infinity or zero vectors.
+                    // Such values cause unstable lighting despite passing the length gate.
+                    foreach (var normal in mesh.normals)
+                    {
+                        if (float.IsNaN(normal.x) || float.IsNaN(normal.y) || float.IsNaN(normal.z) ||
+                            float.IsInfinity(normal.x) || float.IsInfinity(normal.y) || float.IsInfinity(normal.z) ||
+                            normal.sqrMagnitude < 0.000001f)
+                            throw new InvalidDataException("Laser OBJ invalid normal on renderable mesh: " + filter.name);
+                    }
                 }
                 if (triangles != Faces || renderableMeshes == 0)
                     throw new InvalidDataException("Laser OBJ geometry mismatch: " +
