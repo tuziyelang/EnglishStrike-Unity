@@ -20,6 +20,17 @@ def inspect(path):
                     issues.append(f"{line_number}: face has fewer than three vertices")
                     continue
                 counts["triangles"] += len(parts) - 3
+                # Normalize OBJ negative indices to detect repeated positions.
+                seen_positions = set()
+                for corner in parts[1:]:
+                    try:
+                        raw = int(corner.split("/", 1)[0])
+                    except ValueError:
+                        continue  # Invalid indices are reported below.
+                    position = raw if raw > 0 else counts["v"] + raw + 1
+                    if position in seen_positions:
+                        issues.append(f"{line_number}: repeated vertex position {position} in face")
+                    seen_positions.add(position)
                 for token in parts[1:]:
                     fields = token.split("/")
                     if len(fields) > 3:
