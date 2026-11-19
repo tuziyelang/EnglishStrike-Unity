@@ -22,11 +22,16 @@ def inspect(path, require_uv=False, require_normal=False):
                 if len(vals) < 3: raise ValueError('vertex needs 3 coordinates')
                 p = tuple(map(float, vals[:3]))
                 if not all(map(math.isfinite, p)): raise ValueError('nonfinite vertex')
+                if len(vals) >= 4:
+                    w = float(vals[3])
+                    if not math.isfinite(w) or w == 0: raise ValueError('invalid homogeneous vertex weight')
                 vertices.append(p)
             elif kind == 'vt':
                 if len(vals) < 2: raise ValueError('UV needs 2 coordinates')
                 uv = tuple(map(float, vals[:2]))
                 if not all(map(math.isfinite, uv)): raise ValueError('nonfinite UV')
+                if len(vals) >= 3 and not math.isfinite(float(vals[2])):
+                    raise ValueError('nonfinite UV depth')
                 uvs.append(uv)
             elif kind == 'vn':
                 if len(vals) < 3: raise ValueError('normal needs 3 coordinates')
