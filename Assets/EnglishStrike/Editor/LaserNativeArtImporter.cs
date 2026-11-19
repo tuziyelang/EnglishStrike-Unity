@@ -146,10 +146,14 @@ namespace EnglishStrike.Editor
                 AssetDatabase.CreateAsset(mat, path);
             }
             mat.shader = shader;
-            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(
-                GeneratedFolder + "ES_Laser_BaseColor.jpg"));
-            mat.SetTexture("_MetallicGlossMap", AssetDatabase.LoadAssetAtPath<Texture2D>(
-                GeneratedFolder + "ES_Laser_MetallicSmoothness.png"));
+            var baseColor = AssetDatabase.LoadAssetAtPath<Texture2D>(
+                GeneratedFolder + "ES_Laser_BaseColor.jpg");
+            var metallicSmoothness = AssetDatabase.LoadAssetAtPath<Texture2D>(
+                GeneratedFolder + "ES_Laser_MetallicSmoothness.png");
+            if (!baseColor || !metallicSmoothness)
+                throw new InvalidDataException("Laser PBR textures failed Unity import.");
+            mat.SetTexture("_BaseMap", baseColor);
+            mat.SetTexture("_MetallicGlossMap", metallicSmoothness);
             mat.SetColor("_BaseColor", Color.white);
             mat.SetFloat("_Metallic", 1f);
             mat.SetFloat("_Smoothness", 1f);
@@ -172,8 +176,13 @@ namespace EnglishStrike.Editor
                     if (!mesh) continue;
                     for (int i = 0; i < mesh.subMeshCount; i++)
                         triangles += (int)(mesh.GetIndexCount(i) / 3);
-                    if (mesh.uv != null && mesh.uv.Length == mesh.vertexCount)
-                        uvMeshes++;
+                    // Every mesh needs a complete UV0 set; accepting one UV mesh
+                    // could silently leave other rifle parts without PBR mapping.
+                    if (mesh.vertexCount == 0 || mesh.uv == null ||
+                        mesh.uv.Length != mesh.vertexCount)
+                        throw new InvalidDataException("Laser OBJ mesh missing UV0: " +
+                            filter.name);
+                    uvMeshes++;
                 }
                 if (triangles != Faces || uvMeshes == 0)
                     throw new InvalidDataException("Laser OBJ geometry / UV mismatch: " +
