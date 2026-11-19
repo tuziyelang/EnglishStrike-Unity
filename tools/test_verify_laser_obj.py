@@ -49,6 +49,17 @@ class ObjGateTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "face count"):
                 validate_obj(path, 8000)
 
+    def test_face_before_material(self):
+        with self.assertRaisesRegex(ValueError, "face without material"):
+            self.check(VALID.replace("usemtl Laser\\n", ""))
+
+    def test_late_material_does_not_retroactively_assign(self):
+        with self.assertRaisesRegex(ValueError, "face without material"):
+            self.check(VALID.replace("usemtl Laser\\n", "") + "usemtl Laser\\n")
+
+    def test_unused_material_not_counted(self):
+        self.assertEqual(self.check(VALID + "usemtl Unused\\n")["materials"], ["Laser"])
+
 
 if __name__ == "__main__":
     unittest.main()
