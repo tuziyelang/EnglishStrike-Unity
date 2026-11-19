@@ -8,7 +8,7 @@ def inspect(path):
     issues = []
     with Path(path).open(encoding="utf-8-sig", errors="replace") as stream:
         for line_number, line in enumerate(stream, 1):
-            parts = line.split()
+            parts = line.split('#', 1)[0].split()
             if not parts or parts[0] == "#":
                 continue
             kind = parts[0]
@@ -22,8 +22,12 @@ def inspect(path):
                 counts["triangles"] += len(parts) - 3
                 for token in parts[1:]:
                     fields = token.split("/")
+                    if len(fields) > 3:
+                        issues.append(f"{line_number}: malformed face corner {token}")
+                        continue
                     for index, key in enumerate(("v", "vt", "vn")):
                         if index >= len(fields) or not fields[index]:
+                            issues.append(f"{line_number}: missing {key} index")
                             continue
                         try:
                             value = int(fields[index])
