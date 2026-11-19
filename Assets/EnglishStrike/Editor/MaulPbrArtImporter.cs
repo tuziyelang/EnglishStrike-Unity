@@ -249,7 +249,12 @@ namespace EnglishStrike.Editor
             importer.mipmapEnabled = true;
             importer.maxTextureSize = size;
             importer.isReadable = readable;
-            importer.textureCompression = TextureImporterCompression.Compressed;
+            // Packing metallic R and roughness R into smoothness alpha must use
+            // uncompressed source pixels; lossy texture compression can alter
+            // the authored PBR values before the mask is generated.
+            importer.textureCompression = readable
+                ? TextureImporterCompression.Uncompressed
+                : TextureImporterCompression.Compressed;
             importer.SaveAndReimport();
         }
 
