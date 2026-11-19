@@ -15,6 +15,7 @@ def validate_obj(path: Path, expected_faces: int = EXPECTED_FACES):
     positions, uvs, normals = [], [], []
     faces = 0
     materials = set()
+    active_material = None
     with path.open("r", encoding="utf-8-sig") as stream:
         for line_number, raw in enumerate(stream, 1):
             line = raw.strip()
@@ -34,8 +35,10 @@ def validate_obj(path: Path, expected_faces: int = EXPECTED_FACES):
                 material = " ".join(args)
                 if not material:
                     raise ValueError(f"line {line_number}: empty material")
-                materials.add(material)
+                active_material = material
             elif tag == "f":
+                if active_material is None:
+                    raise ValueError(f"line {line_number}: face without material assignment")
                 if len(args) != 3:
                     raise ValueError(f"line {line_number}: expected triangle")
                 for corner in args:
@@ -46,6 +49,7 @@ def validate_obj(path: Path, expected_faces: int = EXPECTED_FACES):
                         value = int(idx)
                         if value <= 0 or value > len(collection):
                             raise ValueError(f"line {line_number}: invalid index {value}")
+                materials.add(active_material)
                 faces += 1
     if faces != expected_faces:
         raise ValueError(f"face count {faces}, expected {expected_faces}")
