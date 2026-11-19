@@ -27,5 +27,21 @@ class ObjAuditTests(unittest.TestCase):
         _, issues = self.check("v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nf 1/1 2/1 3/1\n")
         self.assertIn("no vertex normals", issues)
 
+    def test_missing_corner_uv(self):
+        _, issues = self.check("v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\nf 1//1 2/1/1 3/1/1\n")
+        self.assertTrue(any("missing vt" in issue for issue in issues))
+
+    def test_missing_corner_normal(self):
+        _, issues = self.check("v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\nf 1/1 2/1 3/1\n")
+        self.assertTrue(any("missing vn" in issue for issue in issues))
+
+    def test_extra_corner_fields(self):
+        _, issues = self.check("v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\nf 1/1/1/1 2/1/1 3/1/1\n")
+        self.assertTrue(any("malformed face corner" in issue for issue in issues))
+
+    def test_inline_comment(self):
+        _, issues = self.check("v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\nf 1/1/1 2/1/1 3/1/1 # comment\n")
+        self.assertFalse(issues)
+
 if __name__ == "__main__":
     unittest.main()
