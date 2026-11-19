@@ -132,6 +132,8 @@ namespace EnglishStrike.Editor
                     pair.Key.gameObject.layer = 0;
                     pair.Key.gameObject.isStatic = true;
                 }
+                // Hide legacy geometry only after all potentially throwing work.
+                // An inactive legacy renderer stays inactive during this pass.
                 foreach (var renderer in tower.GetComponentsInChildren<MeshRenderer>(true))
                     if (renderer && !renderer.transform.IsChildOf(instance.transform))
                         renderer.enabled = false;
@@ -146,8 +148,9 @@ namespace EnglishStrike.Editor
                 // assignments and physics stripping complete. Undo any partial
                 // renderer changes and retain the original generated tower.
                 UnityEngine.Object.DestroyImmediate(instance);
-                foreach (var renderer in tower.GetComponentsInChildren<MeshRenderer>(true))
-                    if (renderer) renderer.enabled = true;
+                // A failure before the legacy-hide phase must not enable
+                // renderers deliberately disabled by another visual pass.
+                // The imported instance is removed; legacy states are untouched.
                 Debug.LogError("ES_HHL_A2: import rolled back. " + ex.Message);
                 return false;
             }
