@@ -181,6 +181,21 @@ namespace EnglishStrike.Editor
                         if (float.IsNaN(coordinate.x) || float.IsInfinity(coordinate.x) ||
                             float.IsNaN(coordinate.y) || float.IsInfinity(coordinate.y))
                             throw new InvalidDataException("Laser OBJ non-finite UV0 on mesh: " + mesh.name);
+                    // Reject malformed normals before staging a lit PBR prefab.
+                    // A normal can have finite components but an overflowing magnitude.
+                    var normals = mesh.normals;
+                    if (normals == null || normals.Length != mesh.vertexCount || normals.Length == 0)
+                        throw new InvalidDataException("Laser OBJ missing normals on mesh: " + mesh.name);
+                    foreach (var normal in normals)
+                    {
+                        float lengthSquared = normal.sqrMagnitude;
+                        if (float.IsNaN(normal.x) || float.IsInfinity(normal.x) ||
+                            float.IsNaN(normal.y) || float.IsInfinity(normal.y) ||
+                            float.IsNaN(normal.z) || float.IsInfinity(normal.z) ||
+                            float.IsNaN(lengthSquared) || float.IsInfinity(lengthSquared) ||
+                            lengthSquared < 1e-12f)
+                            throw new InvalidDataException("Laser OBJ invalid normal on mesh: " + mesh.name);
+                    }
                     uvMeshes++;
                 }
                 if (triangles != Faces || uvMeshes == 0)
