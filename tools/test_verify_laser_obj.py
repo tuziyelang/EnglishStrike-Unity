@@ -38,6 +38,18 @@ class ObjGateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "nonfinite"):
             self.check(VALID.replace("v 1 0 0", "v nan 0 0"))
 
+    def test_collinear_triangle(self):
+        with self.assertRaisesRegex(ValueError, "degenerate triangle"):
+            self.check(VALID.replace("v 0 1 0", "v 2 0 0"))
+
+    def test_repeated_position_corner(self):
+        with self.assertRaisesRegex(ValueError, "degenerate triangle"):
+            self.check(VALID.replace("3/3/1", "1/3/1"))
+
+    def test_tiny_valid_triangle(self):
+        tiny = VALID.replace("v 1 0 0", "v 0.00000001 0 0").replace("v 0 1 0", "v 0 0.00000001 0")
+        self.assertEqual(self.check(tiny)["faces"], 1)
+
     def test_quad(self):
         with self.assertRaisesRegex(ValueError, "expected triangle"):
             self.check(VALID.replace("3/3/1\n", "3/3/1 1/1/1\n"))
