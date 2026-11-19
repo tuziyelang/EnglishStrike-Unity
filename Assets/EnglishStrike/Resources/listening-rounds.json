@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "deckId": "welcome-unit1-listening-v1",
+  "rounds": [
+    { "questionId": "listen-morning", "voicePhraseId": "morning", "correctAnswerId": "morning", "answerIds": ["hello", "morning", "goodbye"] },
+    { "questionId": "listen-afternoon", "voicePhraseId": "afternoon", "correctAnswerId": "afternoon", "answerIds": ["morning", "goodbye", "afternoon"] },
+    { "questionId": "listen-goodbye", "voicePhraseId": "goodbye", "correctAnswerId": "goodbye", "answerIds": ["goodbye", "hello", "afternoon"] },
+    { "questionId": "listen-hello", "voicePhraseId": "hello", "correctAnswerId": "hello", "answerIds": ["afternoon", "hello", "goodbye"] },
+    { "questionId": "reply-name", "voicePhraseId": "name_question", "correctAnswerId": "name_tutu", "answerIds": ["fine", "goodbye", "name_tutu"] }
+  ]
+}

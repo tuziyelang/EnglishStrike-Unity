@@ -1,0 +1,574 @@
+{
+  "commit": "e6b5aa4bde997fa43546b45b29af46df714080a9",
+  "note": "Read-only GitHub tree; inventory checks do not load or play audio.",
+  "files": [
+    {
+      "path": "Assets/EnglishStrike.meta",
+      "sha": "a69c28313a753f11e201732cf9b6078fba8899c4"
+    },
+    {
+      "path": "Assets/EnglishStrike/Audio.meta",
+      "sha": "d80fe6c2bd8b4ba62bb73f46077595ab01ee481d"
+    },
+    {
+      "path": "Assets/EnglishStrike/Audio/dry.wav",
+      "sha": "f580629f0de2767ac216e17690c8b6147f3b26b6"
+    },
+    {
+      "path": "Assets/EnglishStrike/Audio/dry.wav.meta",
+      "sha": "fcc82fda65fd011d7fa9319e8f7735554f03c59c"
+    },
+    {
+      "path": "Assets/EnglishStrike/Audio/reload.wav",
+      "sha": "88da65223feb02ee453467a0fa8fdf34d93ee998"
+    },
+    {
+      "path": "Assets/EnglishStrike/Audio/reload.wav.meta",
+      "sha": "e65f7fa1c0ad57e3c2ff2e9f39be8166ec999610"
+    },
+    {
+      "path": "Assets/EnglishStrike/Audio/shot.wav",
+      "sha": "0b69003057147c4c9a94adcbe0910203004f00d2"
+    },
+    {
+      "path": "Assets/EnglishStrike/Audio/shot.wav.meta",
+      "sha": "c80130477602feceea08c3bf77535e9df4b4fd0e"
+    },
+    {
+      "path": "Assets/EnglishStrike/Audio/step.wav",
+      "sha": "ad98bc27df06277e34151d5b6327bde2c358fb46"
+    },
+    {
+      "path": "Assets/EnglishStrike/Audio/step.wav.meta",
+      "sha": "746a52fbaecc4beff2722069543c9b9108b68014"
+    },
+    {
+      "path": "Assets/EnglishStrike/Content.meta",
+      "sha": "2eb013c7c89dffc875b09855ebc4d216ee65285c"
+    },
+    {
+      "path": "Assets/EnglishStrike/Editor.meta",
+      "sha": "45ad90820785ae2398ff3252547e3dce37667eb3"
+    },
+    {
+      "path": "Assets/EnglishStrike/Editor/CloudBuildPrepare.cs",
+      "sha": "d7053e2c03759bdab69b19c122458eff067ae4c1"
+    },
+    {
+      "path": "Assets/EnglishStrike/Editor/CloudBuildPrepare.cs.meta",
+      "sha": "4676f66a0dba63c5bf4009b1f0eb41b76c5d66ec"
+    },
+    {
+      "path": "Assets/EnglishStrike/Editor/EnglishStrike.Editor.asmdef",
+      "sha": "0d234701931f23b6324e66bd5e9397f358d00404"
+    },
+    {
+      "path": "Assets/EnglishStrike/Editor/EnglishStrike.Editor.asmdef.meta",
+      "sha": "3b9be40d65d911de96f4deda4682405ceac1e1a0"
+    },
+    {
+      "path": "Assets/EnglishStrike/Editor/FirstImport.cs",
+      "sha": "75a588aaad7b5c248598956ad61e0b3bec0cc7f7"
+    },
+    {
+      "path": "Assets/EnglishStrike/Editor/FirstImport.cs.meta",
+      "sha": "ba811d56f41493f933b2e7e2ddcac5a9fdbd89c0"
+    },
+    {
+      "path": "Assets/EnglishStrike/Editor/ProjectBuilder.cs",
+      "sha": "e0c35d4bd59298a1b462f2915e6cca9115c08a4c"
+    },
+    {
+      "path": "Assets/EnglishStrike/Editor/ProjectBuilder.cs.meta",
+      "sha": "048cb9dfd441b45e17e3a066b8c55ebb1cec923e"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources.meta",
+      "sha": "c726820c15e21fe4ea4631426400a98e48dcfeda"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice.meta",
+      "sha": "b2938dc07e49710eea5fefc9bdcadc4cf04f5936"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/afternoon.wav",
+      "sha": "17964fcdae7fa9a49a70efb1c311c2c037bb6222"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/afternoon.wav.meta",
+      "sha": "4307a4a843f432ef358a151cc43f639d7c85a8bf"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/are_you_ready.wav",
+      "sha": "df1a0b4c4cbd6488c0cd8d6ae099ad22b6f6eb0a"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/are_you_ready.wav.meta",
+      "sha": "aba540a528d785ed4f27da3c12503a39dbdcd459"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/bye.wav",
+      "sha": "72c70bb41ad71ce1a9ba8229858b1a37520260dc"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/bye.wav.meta",
+      "sha": "338de60fd521e134cf6cf114b6b2da261f0ee084"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/come_on_join.wav",
+      "sha": "aa713542a7e36a5945113ba8a46a4fc6317757bf"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/come_on_join.wav.meta",
+      "sha": "6fee204be977b48c090cda652cbb44ca2f51ef58"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/english_is_easy.wav",
+      "sha": "a18319cfd7d9b10f547e4b9b51dacb95cbc17c57"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/english_is_easy.wav.meta",
+      "sha": "c9999e3afd46b3e4733a15a665b20d6999cc5d99"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/fine.wav",
+      "sha": "12582142664b88f38f2718879b66595e5b44cd1a"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/fine.wav.meta",
+      "sha": "0263e995570595db0fd0cb76d9b320beaf24e36f"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/good_morning_peck.wav",
+      "sha": "0befdfc9375e47f1a7ad5b65f5c09a7b19285b06"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/good_morning_peck.wav.meta",
+      "sha": "c61152b2ffe212073ef83678b170ee3eb6d8274c"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/good_night_peck.wav",
+      "sha": "c3b64f24c1b31e79e1831be68c2fe93d1a0fd994"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/good_night_peck.wav.meta",
+      "sha": "aad234e36825b960b57e1c6298f15c9df792b22e"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/goodbye.wav",
+      "sha": "aefbcdf3a223f247e3ecae9f0fec719935c2e6f6"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/goodbye.wav.meta",
+      "sha": "8d19c7cb4c31bbcb6456bc6caaeb712125c95082"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/goodbye_peck.wav",
+      "sha": "0a75345d530289faacd41b5f6aaeabf3ca3cfc47"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/goodbye_peck.wav.meta",
+      "sha": "2c0c3dcfe41df7e3edb4ccc9fa1941b0d6f2ac51"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/happy_birthday_peck.wav",
+      "sha": "5a5441ebb4b6fa6af0c3e28ecb953cd219a8f1dc"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/happy_birthday_peck.wav.meta",
+      "sha": "38dafa8a42e3c89c4ac022c5e0d6e6c8a6221203"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/hello.wav",
+      "sha": "a5b80178fc6a2e27763934a7c21b08303f787abd"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/hello.wav.meta",
+      "sha": "93643555142ac40bcbf105d8be0ba730acd1b8d8"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/hello_peck.wav",
+      "sha": "b2ef3ae8e56e95fc97588e633a3ac49487599132"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/hello_peck.wav.meta",
+      "sha": "d51a7f968ebfd47666b81c6b4e2cdf1c7ea7f4ad"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/how_are_you.wav",
+      "sha": "1e1ee04c2835939997fe7a88e7afd65eecef0d9b"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/how_are_you.wav.meta",
+      "sha": "74816559df98aab617168a78044a57340b97e4bf"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/i_am_toby.wav",
+      "sha": "bdd608f7b0775abc5754bd960172c79f8300c0a9"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/i_am_toby.wav.meta",
+      "sha": "53c929abbac9767a1a6a01be51ca36e2db67a7c1"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/lets_begin.wav",
+      "sha": "aeaa5da4600d011967f234dd44416a954ff7c98e"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/lets_begin.wav.meta",
+      "sha": "1819aa14b5f82f50a9e719a286b0b4877b8de9c6"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/morning.wav",
+      "sha": "a521221a3297e5e7cdbfa580c42d1259e4cd86d6"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/morning.wav.meta",
+      "sha": "0ea8a17c0ffb32259b070fa6dc1bf17c929b081d"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/morning_short.wav",
+      "sha": "5694de103236b70a2a6724d5574b2c219c19888b"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/morning_short.wav.meta",
+      "sha": "adee7b942c9dd11670adc79288efefeb10bb5b8a"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/name_question.wav",
+      "sha": "2cdd0fcc6fc5ec346a59a0269a5e3866a0b67944"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/name_question.wav.meta",
+      "sha": "c6c873c4d78f613b7667546d3b4f26c674204219"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/name_tutu.wav",
+      "sha": "1924ff1f53c517f478e437032bc98f83962c9ca6"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/name_tutu.wav.meta",
+      "sha": "280f0a3437240af99029c1a964703c707622d59e"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/nice_to_meet.wav",
+      "sha": "94f6b9866f50b16cd71dff56c0ee75c0d60bfdf9"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/nice_to_meet.wav.meta",
+      "sha": "55c5b126aa692a121180c674c31315a12dad9856"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/nice_to_meet_too.wav",
+      "sha": "b31954c1d7b3343434292d6c12efb5ef39d973c0"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/nice_to_meet_too.wav.meta",
+      "sha": "fea34d596c1ddffe7aa14b7bad7470f7477bde90"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/ok.wav",
+      "sha": "104a4c992dffd62ba6291e8b8c5a21a10ce8ddf2"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/ok.wav.meta",
+      "sha": "7562e687319bcaa44fa73669d4268ea8150808a3"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/ok_join_in.wav",
+      "sha": "f62519e1759af9cd4ebac14ab2679eb2991a00ff"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/ok_join_in.wav.meta",
+      "sha": "d77a6bc047333554afb37d0f1df70aa361b2d2a0"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/this_is_peck.wav",
+      "sha": "ffa812e07fa41d7845b961f61ca50b6ed9fc1357"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/this_is_peck.wav.meta",
+      "sha": "ec4c83083713b7c0447370ff9b1c226403c55eb4"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/yeah.wav",
+      "sha": "ab978466febfd814e8f44aa7ae4ef834aa23fba1"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/Voice/yeah.wav.meta",
+      "sha": "0024bc074a78a05dd8ea2bba54c670228872014f"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/listening-rounds.json",
+      "sha": "d3afed33d61a3bd567ad7594693b35829b1c4844"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/listening-rounds.json.meta",
+      "sha": "9360f073b555b65dd433fd425e87d3db4f9c1651"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/welcome-unit1.json",
+      "sha": "f963de1c6dbaf4f94c45cf8e125622719f3be705"
+    },
+    {
+      "path": "Assets/EnglishStrike/Resources/welcome-unit1.json.meta",
+      "sha": "132f7dacd7ee44d62f1568dab0d6280ce87e4705"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime.meta",
+      "sha": "e6f916d0e8e3725cbb5c6cc877c1cf0f238ac463"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/AmmoState.cs",
+      "sha": "79be4f126768364d39eebb6b7f38272e043f373e"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/AmmoState.cs.meta",
+      "sha": "0bf82ad21c212a7b8844d60e5f3931b0eb75f0a4"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/ButtonLayout.cs",
+      "sha": "46f587c74b20909600c6c79102a6d37d6e9ba09c"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/ButtonLayout.cs.meta",
+      "sha": "07a08610cbb015e7f7ee0032727ea043c78d3399"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/ButtonLayoutDragHandle.cs",
+      "sha": "bc43f0fd64a488ef69284a4f13210f0cbdc36f02"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/ButtonLayoutDragHandle.cs.meta",
+      "sha": "85d9cd9ea932c2e53183043f3711c6fe2d103322"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/ButtonLayoutEditor.cs",
+      "sha": "ace6faabe93d8a3fcb056f30e07847cadb8ee1c9"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/ButtonLayoutEditor.cs.meta",
+      "sha": "814bb3253fe37d885020a0f5d236168c0cddda83"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/CombatFx.cs",
+      "sha": "e06fe752d6371c1c85ddd1a6a1d93067eee0776e"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/CombatFx.cs.meta",
+      "sha": "fcc6ed3ad417787cdf02ccbd83bb8b31b391e892"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/EnemyBrain.cs",
+      "sha": "83d7f30020e50a09b7f4c4a5c0e6a90712e452b2"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/EnemyBrain.cs.meta",
+      "sha": "6c8dc7d828b3e6ff66076430c93f02f3889fff1c"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/EnglishDialogue.cs",
+      "sha": "2e78c8304c0916dcc771ef6ba9e44be891a7192f"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/EnglishDialogue.cs.meta",
+      "sha": "171d9864e9426a46f0e35415d695ea3b41376fc9"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/EnglishStrike.Runtime.asmdef",
+      "sha": "68db07ae726d78ff158ee881fa77f2ae13115e96"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/EnglishStrike.Runtime.asmdef.meta",
+      "sha": "904ed175ff7e66b402022499450b93dfc3cb51ec"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/EnglishTarget.cs",
+      "sha": "d69da978f39bd2d2a9cbf1e50d9be37184c6bba3"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/EnglishTarget.cs.meta",
+      "sha": "845a2c69f5ef860edc9214b54b2471e61297b2a8"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/FpsMotor.cs",
+      "sha": "78f4265dea6c2c657b3b4ba16f3606d97e3776d9"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/FpsMotor.cs.meta",
+      "sha": "fb7fa304fc58b30fee11c4e6ac35b3d23792a24c"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/GameHud.cs",
+      "sha": "fc8cd3180c7eb8155806d1fddb0d815c82a497b5"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/GameHud.cs.meta",
+      "sha": "213dbc4aca3cd9eb27a809e2d6a894e65da4095e"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/GameSession.cs",
+      "sha": "ea1f5ae754bbb6df827ba6c9510bc33e32752133"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/GameSession.cs.meta",
+      "sha": "7b1b1c7888fafd1dcb5e9acf6f56a7883a553b08"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/Health.cs",
+      "sha": "860e66eaac6b4d015c0709d37e9b1349f76e3338"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/Health.cs.meta",
+      "sha": "ec71e9114ac80c4093cd635148277b6250ab0b5b"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/InputRouter.cs",
+      "sha": "2c498fa931aa1ab453b03c35702de249f072e315"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/InputRouter.cs.meta",
+      "sha": "8d2e8f1e75d22a04f854457d3b2c03ff93fac7da"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/ListeningCombatDirector.cs",
+      "sha": "f18a3c0a37d67c09d6be1ca2bd57ae6f192da90c"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/ListeningCombatDirector.cs.meta",
+      "sha": "447a8618e20efe26bcf5818ede64aa7b234f8b6e"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/ListeningCombatModel.cs",
+      "sha": "967fda656f18df957266c510fae3ba70cb9323e8"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/ListeningCombatModel.cs.meta",
+      "sha": "eb5263dbcd76035de5709dd66207f5ccae134831"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/MissionDirector.cs",
+      "sha": "f3b4f9167abe9cc36fe5e66861748be0a31ab9b7"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/MissionDirector.cs.meta",
+      "sha": "52b784b508624a17bd81590ecff1b35bc7aee30a"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/SaveData.cs",
+      "sha": "6b94e7738909b8809d036949d36ef26b2bc1e41a"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/SaveData.cs.meta",
+      "sha": "6d21517cb263ce036f8b9ca98d5a2edea7322e6f"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/SaveRepository.cs",
+      "sha": "d692459f4200fe3c36420cfce9b505566313a6be"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/SaveRepository.cs.meta",
+      "sha": "ea05cfb5efdd8c44266b91cd94494179ab3530e4"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/TouchControl.cs",
+      "sha": "25fedea2fd8139c58a4d570a3203318b3444e8b7"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/TouchControl.cs.meta",
+      "sha": "5928d1728efc7bcf69123886efe75a56e6f631e1"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/VoicePlayer.cs",
+      "sha": "6f8eb5089200b4a15f30e458f24956752a1f4608"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/VoicePlayer.cs.meta",
+      "sha": "43075ae159944c553b0c153bd2c7d85fe1946de3"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/Weapon.cs",
+      "sha": "eb3fc04dd90d74cc16ab16d20325e79161338f5b"
+    },
+    {
+      "path": "Assets/EnglishStrike/Runtime/Weapon.cs.meta",
+      "sha": "a77d21c1783332806706f3cf3575e9bdb6142c45"
+    },
+    {
+      "path": "Assets/EnglishStrike/Tests.meta",
+      "sha": "57cd1fc957940abaca01c20d78699d339b012ebe"
+    },
+    {
+      "path": "Assets/EnglishStrike/Tests/EditMode.meta",
+      "sha": "d23313038f52e183221170e2767c1365fd99e8f9"
+    },
+    {
+      "path": "Assets/EnglishStrike/Tests/EditMode/ButtonLayoutTests.cs",
+      "sha": "3469698ae105930dba432b7f3ccea58b18315772"
+    },
+    {
+      "path": "Assets/EnglishStrike/Tests/EditMode/ButtonLayoutTests.cs.meta",
+      "sha": "bd1725aeb655629cb1ac1cb74419673bb575f9be"
+    },
+    {
+      "path": "Assets/EnglishStrike/Tests/EditMode/CombatSceneBuildSetup.cs",
+      "sha": "9ce202f68d36b1a6cfd581eabc11357c15831120"
+    },
+    {
+      "path": "Assets/EnglishStrike/Tests/EditMode/CombatSceneBuildSetup.cs.meta",
+      "sha": "92a74f50f3b2ed1100adba619135d511b2dc49ee"
+    },
+    {
+      "path": "Assets/EnglishStrike/Tests/EditMode/EnglishDialogueTests.cs",
+      "sha": "8889d55e9f41f05877b643657bb0d43cbde340d1"
+    },
+    {
+      "path": "Assets/EnglishStrike/Tests/EditMode/EnglishDialogueTests.cs.meta",
+      "sha": "c3948f1f196ba47b3e0bcc4a6cbe78c1658e1843"
+    },
+    {
+      "path": "Assets/EnglishStrike/Tests/EditMode/EnglishStrike.EditTests.asmdef",
+      "sha": "97986266de9e14b299842eddcc9f3d7ea46ddc46"
+    },
+    {
+      "path": "Assets/EnglishStrike/Tests/EditMode/EnglishStrike.EditTests.asmdef.meta",
+      "sha": "1d66054183b64be0b39aa8a01607a8bacb11fb7a"
+    },
+    {
+      "path": "Assets/EnglishStrike/Tests/EditMode/GameplayTests.cs",
+      "sha": "ee9f2d3dc3d079451cd89acda91b318e9c22ac31"
+    },
+    {
+      "path": "Assets/EnglishStrike/Tests/EditMode/GameplayTests.cs.meta",
+      "sha": "334cb9e28b7863e74853f137e59e7b73b7bd4816"
+    },
+    {
+      "path": "Assets/EnglishStrike/Tests/EditMode/ListeningCombatTests.cs",
+      "sha": "05ce0cf59561cc15383d2069ee05905aca82f68f"
+    },
+    {
+      "path": "Assets/EnglishStrike/Tests/EditMode/ListeningCombatTests.cs.meta",
+      "sha": "48d39669eecfd6bd61ea8d71d55aa45f734174f0"
+    },
+    {
+      "path": "Assets/EnglishStrike/Tests/PlayMode.meta",
+      "sha": "84c3033744d4438bc34219af2846500bb7e2395e"
+    },
+    {
+      "path": "Assets/EnglishStrike/Tests/PlayMode/CombatIntegrationTests.cs",
+      "sha": "665106b63a4c4d0d1403a0620d725c859fb3210b"
+    },
+    {
+      "path": "Assets/EnglishStrike/Tests/PlayMode/CombatIntegrationTests.cs.meta",
+      "sha": "49ccb9eb70e7a803a45bf80556bd3f33654bd11d"
+    },
+    {
+      "path": "Assets/EnglishStrike/Tests/PlayMode/EnglishStrike.PlayTests.asmdef",
+      "sha": "1fcce139558a521bfcbe6ffbb55c1165093e733f"
+    },
+    {
+      "path": "Assets/EnglishStrike/Tests/PlayMode/EnglishStrike.PlayTests.asmdef.meta",
+      "sha": "d76065e752e392d421bb156fbdb58fa72a7e0540"
+    }
+  ]
+}

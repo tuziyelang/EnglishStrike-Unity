@@ -1,0 +1,51 @@
+{
+  "issue": 4,
+  "branch": "feature/issue-4-listening-combat",
+  "baseCommit": "c5ca621352a57223640db737096cf5054b3b3db7",
+  "checks": {
+    "contentVerification": "PASS: five rounds and seven referenced WAV files",
+    "assemblyJson": {
+      "passed": true,
+      "files": 4
+    },
+    "projectXml": {
+      "passed": true,
+      "files": 2
+    },
+    "noConflictMarkers": true,
+    "guidUniqueness": {
+      "passed": true,
+      "existing": 72,
+      "new": 5,
+      "total": 77
+    },
+    "csharpDelimiterBalance": {
+      "passed": true,
+      "files": 32,
+      "scope": "Delimiter balance only; not syntax parsing or compilation"
+    },
+    "gitDiffWhitespace": {
+      "passed": true,
+      "exitCode": 1,
+      "note": "No whitespace warnings; --no-index reports differing trees with status 1"
+    }
+  },
+  "preparedTestCases": {
+    "editMode": 41,
+    "playMode": 14,
+    "dotnetModelAssertions": 24
+  },
+  "dotnetProbe": {
+    "status": "BLOCKED",
+    "attemptExitCode": 127,
+    "reason": "dotnet: command not found"
+  },
+  "csharpSyntaxParser": "UNAVAILABLE; installation failed",
+  "unityCompilation": "NOT_RUN",
+  "unityEditModeTests": "NOT_RUN",
+  "unityPlayModeTests": "NOT_RUN",
+  "physicalDevice": "NOT_TESTED",
+  "recordedGameplayVideo": "NOT_CREATED; no Unity runtime available",
+  "apkBuild": "NOT_TRIGGERED",
+  "automaticCloudBuildConfiguration": "NOT_CHANGED"
+}

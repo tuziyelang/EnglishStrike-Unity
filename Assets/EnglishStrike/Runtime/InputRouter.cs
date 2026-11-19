@@ -16,6 +16,7 @@ namespace EnglishStrike
         public bool ReloadPressed { get; private set; }
         public bool PausePressed { get; private set; }
         public bool Blocked { get; private set; }
+        public event System.Action TouchCleared;
         Vector2 touchMove, touchLook;
         bool touchFire, touchAim, touchSprint, touchCrouch, touchJump, touchReload;
         InputActionMap actions;
@@ -42,7 +43,9 @@ namespace EnglishStrike
         void OnDestroy() => actions?.Dispose();
         void Update()
         {
-            PausePressed = pause.WasPressedThisFrame();
+            // Mobile pause comes only from the dedicated HUD button. Do not consume
+            // keyboard/Android Back emulation as a gameplay pause request.
+            PausePressed = !Application.isMobilePlatform && pause.WasPressedThisFrame();
             bool desktop = !Application.isMobilePlatform;
             Move = Blocked ? Vector2.zero : Vector2.ClampMagnitude(touchMove + (desktop ? move.ReadValue<Vector2>() : Vector2.zero), 1);
             Look = Blocked ? Vector2.zero : touchLook + (desktop && Cursor.lockState == CursorLockMode.Locked ? look.ReadValue<Vector2>() : Vector2.zero);
@@ -55,10 +58,11 @@ namespace EnglishStrike
             touchLook = Vector2.zero; touchJump = touchReload = false;
         }
         public void Block(bool value) { Blocked = value; ClearTouch(); }
-        public void SetMove(Vector2 value) => touchMove = value;
-        public void AddLook(Vector2 delta) => touchLook += delta * (1080f / Mathf.Max(1, Screen.height));
+        public void SetMove(Vector2 value) => touchMove = Blocked ? Vector2.zero : Vector2.ClampMagnitude(value, 1);
+        public void AddLook(Vector2 delta) { if (!Blocked) touchLook += delta * (1080f / Mathf.Max(1, Screen.height)); }
         public void SetButton(string id, bool held)
         {
+            if (Blocked && held) return;
             switch (id)
             {
                 case "Fire": touchFire = held; break;
@@ -73,7 +77,11 @@ namespace EnglishStrike
         {
             touchMove = touchLook = Vector2.zero;
             touchFire = touchAim = touchSprint = touchCrouch = touchJump = touchReload = false;
+            Move = Look = Vector2.zero;
+            Fire = Aim = Sprint = Crouch = JumpPressed = ReloadPressed = PausePressed = false;
+            TouchCleared?.Invoke();
         }
         void OnApplicationFocus(bool focus) { if (!focus) ClearTouch(); }
+        void OnApplicationPause(bool paused) { if (paused) ClearTouch(); }
     }
 }

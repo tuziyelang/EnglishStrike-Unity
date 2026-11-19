@@ -1,0 +1,420 @@
+{
+  "characters": [
+    {
+      "chinese": "托比",
+      "description": "老虎吉祥物，游戏指挥官",
+      "id": "toby",
+      "name": "Toby",
+      "role": "tiger mascot, AI commander"
+    },
+    {
+      "chinese": "图图",
+      "id": "tutu",
+      "name": "Tutu",
+      "role": "student"
+    },
+    {
+      "chinese": "皮特",
+      "id": "pit",
+      "name": "Pit",
+      "role": "student"
+    },
+    {
+      "chinese": "帕特",
+      "id": "pat",
+      "name": "Pat",
+      "role": "student"
+    },
+    {
+      "chinese": "娜娜",
+      "id": "nana",
+      "name": "Nana",
+      "role": "student"
+    },
+    {
+      "chinese": "佩克",
+      "description": "聪明的鸟",
+      "id": "peck",
+      "name": "Peck",
+      "role": "clever bird"
+    },
+    {
+      "chinese": "王老师",
+      "id": "ms_wang",
+      "name": "Ms Wang",
+      "role": "teacher"
+    }
+  ],
+  "commands": [
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "听",
+      "english": "Listen",
+      "id": "listen"
+    },
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "唱歌",
+      "english": "Sing",
+      "id": "sing"
+    },
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "说",
+      "english": "Speak",
+      "id": "speak"
+    },
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "看",
+      "english": "Look",
+      "id": "look"
+    },
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "猜",
+      "english": "Guess",
+      "id": "guess"
+    },
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "表演",
+      "english": "Act",
+      "id": "act"
+    },
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "写",
+      "english": "Write",
+      "id": "write"
+    },
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "画画",
+      "english": "Draw",
+      "id": "draw"
+    },
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "想",
+      "english": "Think",
+      "id": "think"
+    },
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "读",
+      "english": "Read",
+      "id": "read"
+    },
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "涂色",
+      "english": "Colour",
+      "id": "colour"
+    },
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "玩",
+      "english": "Play",
+      "id": "play"
+    },
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "看和听。",
+      "english": "Look and listen.",
+      "id": "look_and_listen"
+    },
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "听和唱。",
+      "english": "Listen and sing.",
+      "id": "listen_and_sing"
+    },
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "听和涂色。",
+      "english": "Listen and colour.",
+      "id": "listen_and_colour"
+    },
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "让我们玩吧。",
+      "english": "Let's play.",
+      "id": "lets_play"
+    },
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "听和写。",
+      "english": "Listen and write.",
+      "id": "listen_and_write"
+    },
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "听和表演。",
+      "english": "Listen and act.",
+      "id": "listen_and_act"
+    },
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "听和指。",
+      "english": "Listen and point.",
+      "id": "listen_and_point"
+    },
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "起立",
+      "english": "Stand up",
+      "id": "stand_up"
+    },
+    {
+      "audioStatus": "NOT_RECORDED",
+      "chinese": "坐下",
+      "english": "Sit down",
+      "id": "sit_down"
+    }
+  ],
+  "letters": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z"
+  ],
+  "notes": "Content transcribed from user's textbook photos (2026-10-19). Welcome Unit: p.2-3. Unit 1: p.6-11. Toby the tiger is the mascot character, designated as the game's AI commander.",
+  "phrases": [
+    {
+      "audioPath": "Voice/hello.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "你好！",
+      "english": "Hello!",
+      "id": "hello",
+      "unit": "Unit 1"
+    },
+    {
+      "audioPath": "Voice/morning.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "早上好！",
+      "english": "Good morning!",
+      "id": "morning",
+      "unit": "Unit 1"
+    },
+    {
+      "audioPath": "Voice/morning_short.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "早上好！",
+      "english": "Morning!",
+      "id": "morning_short",
+      "unit": "Unit 1"
+    },
+    {
+      "audioPath": "Voice/afternoon.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "下午好！",
+      "english": "Good afternoon!",
+      "id": "afternoon",
+      "unit": "Unit 1"
+    },
+    {
+      "audioPath": "Voice/goodbye.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "再见！",
+      "english": "Goodbye!",
+      "id": "goodbye",
+      "unit": "Unit 1"
+    },
+    {
+      "audioPath": "Voice/bye.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "拜拜！",
+      "english": "Bye!",
+      "id": "bye",
+      "unit": "Unit 1"
+    },
+    {
+      "audioPath": "Voice/how_are_you.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "你今天好吗？",
+      "english": "How are you today?",
+      "id": "how_are_you",
+      "unit": "Unit 1"
+    },
+    {
+      "audioPath": "Voice/fine.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "我很好。",
+      "english": "I'm fine.",
+      "id": "fine",
+      "unit": "Unit 1"
+    },
+    {
+      "audioPath": "Voice/ok.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "我还好。",
+      "english": "I'm OK.",
+      "id": "ok",
+      "unit": "Unit 1"
+    },
+    {
+      "audioPath": "Voice/name_question.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "你叫什么名字？",
+      "english": "What's your name?",
+      "id": "name_question",
+      "unit": "Unit 1"
+    },
+    {
+      "audioPath": "Voice/i_am_toby.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "我是托比。",
+      "english": "I'm Toby.",
+      "id": "i_am_toby",
+      "unit": "Unit 1"
+    },
+    {
+      "audioPath": "Voice/name_tutu.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "我的名字是图图。",
+      "english": "My name is Tutu.",
+      "id": "name_tutu",
+      "unit": "Unit 1"
+    },
+    {
+      "audioPath": "Voice/nice_to_meet.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "很高兴见到你！",
+      "english": "Nice to meet you!",
+      "id": "nice_to_meet",
+      "unit": "Unit 1"
+    },
+    {
+      "audioPath": "Voice/nice_to_meet_too.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "我也很高兴见到你！",
+      "english": "Nice to meet you, too!",
+      "id": "nice_to_meet_too",
+      "unit": "Unit 1"
+    },
+    {
+      "audioPath": "Voice/this_is_peck.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "这是佩克。",
+      "english": "This is Peck.",
+      "id": "this_is_peck",
+      "unit": "Unit 1"
+    },
+    {
+      "audioPath": "Voice/english_is_easy.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "英语很简单。",
+      "english": "English is easy.",
+      "id": "english_is_easy",
+      "unit": "Welcome"
+    },
+    {
+      "audioPath": "Voice/come_on_join.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "来加入我们吧。",
+      "english": "Come on and join in.",
+      "id": "come_on_join",
+      "unit": "Welcome"
+    },
+    {
+      "audioPath": "Voice/lets_begin.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "让我们开始吧。",
+      "english": "Let's begin.",
+      "id": "lets_begin",
+      "unit": "Welcome"
+    },
+    {
+      "audioPath": "Voice/are_you_ready.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "孩子们，你们准备好了吗？",
+      "english": "Are you ready, kids?",
+      "id": "are_you_ready",
+      "unit": "Welcome"
+    },
+    {
+      "audioPath": "Voice/yeah.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "好！",
+      "english": "Yeah!",
+      "id": "yeah",
+      "unit": "Welcome"
+    },
+    {
+      "audioPath": "Voice/ok_join_in.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "好的，加入吧。",
+      "english": "OK. Join in.",
+      "id": "ok_join_in",
+      "unit": "Welcome"
+    },
+    {
+      "audioPath": "Voice/hello_peck.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "你好，佩克！",
+      "english": "Hello, Peck!",
+      "id": "hello_peck",
+      "unit": "Unit 1"
+    },
+    {
+      "audioPath": "Voice/goodbye_peck.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "再见，佩克！",
+      "english": "Goodbye, Peck!",
+      "id": "goodbye_peck",
+      "unit": "Unit 1"
+    },
+    {
+      "audioPath": "Voice/good_morning_peck.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "早上好，佩克！",
+      "english": "Good morning, Peck!",
+      "id": "good_morning_peck",
+      "unit": "Unit 1"
+    },
+    {
+      "audioPath": "Voice/good_night_peck.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "晚安，佩克！",
+      "english": "Good night, Peck!",
+      "id": "good_night_peck",
+      "unit": "Unit 1"
+    },
+    {
+      "audioPath": "Voice/happy_birthday_peck.wav",
+      "audioStatus": "RECORDED",
+      "chinese": "生日快乐，佩克！",
+      "english": "Happy birthday, Peck!",
+      "id": "happy_birthday_peck",
+      "unit": "Unit 1"
+    }
+  ],
+  "runtimeIntegrated": true,
+  "schemaVersion": 1,
+  "scope": "Welcome Unit + Unit 1, transcribed from user-supplied textbook photos (Join in, Grade 3)",
+  "voiceRecognition": "NOT_IMPLEMENTED",
+  "wrongAnswerRule": "explicit correction, replay, retry; no correct credit"
+}

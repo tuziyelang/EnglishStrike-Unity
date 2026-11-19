@@ -7,3 +7,15 @@
 *.sln
 *.keystore
 *.jks
+
+# Generated only after verified editor-side G03 source assembly
+/Assets/EnglishStrike/Generated/HighDetailG03/
+
+# Reproducible generated third-party PBR import, fetched only on developer request
+/Assets/EnglishStrike/Generated/HighFidelityMaul/
+
+# Only staged from the verified source pack on request
+/Assets/EnglishStrike/Generated/HighFidelityLaser/
+
+# Editor-generated native OBJ / textures from committed verified Git source parts
+/Assets/EnglishStrike/Generated/HighFidelityLaserNative/
