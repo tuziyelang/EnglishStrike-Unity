@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline OBJ face/UV/normal index audit; no third-party dependencies."""
 import argparse
+import math
 from pathlib import Path
 
 def inspect(path):
@@ -14,6 +15,18 @@ def inspect(path):
             kind = parts[0]
             if kind in ("v", "vt", "vn"):
                 counts[kind] += 1
+                required = {"v": 3, "vt": 2, "vn": 3}[kind]
+                if len(parts) - 1 < required:
+                    issues.append(f"{line_number}: {kind} has fewer than {required} components")
+                    continue
+                try:
+                    values = [float(value) for value in parts[1:]]
+                    if not all(math.isfinite(value) for value in values):
+                        raise ValueError("non-finite component")
+                    if kind == "v" and len(values) == 4 and values[3] == 0:
+                        raise ValueError("zero homogeneous weight")
+                except ValueError as error:
+                    issues.append(f"{line_number}: invalid {kind} components ({error})")
             elif kind == "f":
                 counts["f"] += 1
                 if len(parts) < 4:
