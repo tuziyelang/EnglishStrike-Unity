@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Offline OBJ face/UV/normal index audit; no third-party dependencies."""
+import argparse
+from pathlib import Path
+
+def inspect(path):
+    counts = {"v": 0, "vt": 0, "vn": 0, "f": 0, "triangles": 0}
+    issues = []
+    with Path(path).open(encoding="utf-8-sig", errors="replace") as stream:
+        for line_number, line in enumerate(stream, 1):
+            parts = line.split('#', 1)[0].split()
+            if not parts or parts[0] == "#":
+                continue
+            kind = parts[0]
+            if kind in ("v", "vt", "vn"):
+                counts[kind] += 1
+            elif kind == "f":
+                counts["f"] += 1
+                if len(parts) < 4:
+                    issues.append(f"{line_number}: face has fewer than three vertices")
+                    continue
+                counts["triangles"] += len(parts) - 3
+                for token in parts[1:]:
+                    fields = token.split("/")
+                    if len(fields) > 3:
+                        issues.append(f"{line_number}: malformed face corner {token}")
+                        continue
+                    for index, key in enumerate(("v", "vt", "vn")):
+                        if index >= len(fields) or not fields[index]:
+                            issues.append(f"{line_number}: missing {key} index")
+                            continue
+                        try:
+                            value = int(fields[index])
+                        except ValueError:
+                            issues.append(f"{line_number}: invalid {key} index")
+                            continue
+                        if value == 0 or (value > 0 and value > counts[key]) or (value < 0 and -value > counts[key]):
+                            issues.append(f"{line_number}: out-of-range {key} index {value}")
+    if not counts["f"]:
+        issues.append("no faces")
+    if not counts["vt"]:
+        issues.append("no UV coordinates")
+    if not counts["vn"]:
+        issues.append("no vertex normals")
+    return counts, issues
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("models", nargs="+", type=Path)
+    args = parser.parse_args()
+    failed = False
+    for path in args.models:
+        try:
+            counts, issues = inspect(path)
+        except OSError as error:
+            print(f"{path}: ERROR {error}")
+            failed = True
+            continue
+        print(f"{path}: {counts}")
+        for issue in issues:
+            print(f"  ERROR {issue}")
+        failed |= bool(issues)
+    return int(failed)
+
+if __name__ == "__main__":
+    raise SystemExit(main())
