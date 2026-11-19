@@ -10,6 +10,14 @@ class ObjAuditTests(unittest.TestCase):
             path.write_text(source)
             return inspect(path)
 
+    def test_repeated_vertex_absolute(self):
+        _, issues = self.check("v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\nf 1/1/1 2/1/1 1/1/1\n")
+        self.assertTrue(any("repeated vertex position" in issue for issue in issues))
+
+    def test_repeated_vertex_mixed_relative(self):
+        _, issues = self.check("v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\nf 2/1/1 -2/1/1 3/1/1\n")
+        self.assertTrue(any("repeated vertex position" in issue for issue in issues))
+
     def test_valid(self):
         counts, issues = self.check("v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\nf 1/1/1 2/1/1 3/1/1\n")
         self.assertEqual(counts["triangles"], 1)
