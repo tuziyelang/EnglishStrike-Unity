@@ -11,6 +11,19 @@ from pathlib import Path
 EXPECTED_FACES = 8000
 
 
+
+def triangle_has_area(positions, indices):
+    """Scale-relative cross-product test; works for tiny and large OBJ units."""
+    a, b, c = (positions[i - 1] for i in indices)
+    u = [b[k] - a[k] for k in range(3)]
+    v = [c[k] - a[k] for k in range(3)]
+    cross = (u[1] * v[2] - u[2] * v[1],
+             u[2] * v[0] - u[0] * v[2],
+             u[0] * v[1] - u[1] * v[0])
+    scale = max(sum(t * t for t in u), sum(t * t for t in v),
+                sum((c[k] - b[k]) ** 2 for k in range(3)))
+    return scale > 0 and sum(x * x for x in cross) > 1e-20 * scale * scale
+
 def validate_obj(path: Path, expected_faces: int = EXPECTED_FACES):
     positions, uvs, normals = [], [], []
     faces = 0
@@ -41,14 +54,18 @@ def validate_obj(path: Path, expected_faces: int = EXPECTED_FACES):
                     raise ValueError(f"line {line_number}: face without material assignment")
                 if len(args) != 3:
                     raise ValueError(f"line {line_number}: expected triangle")
+                position_indices = []
                 for corner in args:
                     fields = corner.split("/")
                     if len(fields) != 3 or not all(fields):
                         raise ValueError(f"line {line_number}: missing position/UV/normal")
+                    position_indices.append(int(fields[0]))
                     for idx, collection in zip(fields, (positions, uvs, normals)):
                         value = int(idx)
                         if value <= 0 or value > len(collection):
                             raise ValueError(f"line {line_number}: invalid index {value}")
+                if not triangle_has_area(positions, position_indices):
+                    raise ValueError(f"line {line_number}: zero-area or degenerate triangle")
                 materials.add(active_material)
                 faces += 1
     if faces != expected_faces:
