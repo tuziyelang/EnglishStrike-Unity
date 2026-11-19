@@ -55,7 +55,10 @@ def inspect(path, require_uv=False, require_normal=False):
                     ab = [b[k]-a[k] for k in range(3)]
                     ac = [c[k]-a[k] for k in range(3)]
                     cross = (ab[1]*ac[2]-ab[2]*ac[1], ab[2]*ac[0]-ab[0]*ac[2], ab[0]*ac[1]-ab[1]*ac[0])
-                    if sum(x*x for x in cross) <= 1e-20: raise ValueError('degenerate triangle')
+                    if not all(math.isfinite(x) for x in cross): raise ValueError('triangle area overflow')
+                    area_sq = sum(x*x for x in cross)
+                    if not math.isfinite(area_sq): raise ValueError('triangle area overflow')
+                    if area_sq <= 1e-20: raise ValueError('degenerate triangle')
                     triangles += 1
                 faces += 1
         except (ValueError, OverflowError) as exc:
