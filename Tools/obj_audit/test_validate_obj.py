@@ -1,0 +1,31 @@
+import tempfile
+import unittest
+from pathlib import Path
+from validate_obj import inspect
+
+class ObjAuditTests(unittest.TestCase):
+    def check(self, source):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "mesh.obj"
+            path.write_text(source)
+            return inspect(path)
+
+    def test_valid(self):
+        counts, issues = self.check("v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\nf 1/1/1 2/1/1 3/1/1\n")
+        self.assertEqual(counts["triangles"], 1)
+        self.assertFalse(issues)
+
+    def test_invalid_uv(self):
+        _, issues = self.check("v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\nf 1/2/1 2/1/1 3/1/1\n")
+        self.assertTrue(any("out-of-range vt" in item for item in issues))
+
+    def test_relative_indices(self):
+        _, issues = self.check("v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\nf -3/-1/-1 -2/-1/-1 -1/-1/-1\n")
+        self.assertFalse(issues)
+
+    def test_missing_normals(self):
+        _, issues = self.check("v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nf 1/1 2/1 3/1\n")
+        self.assertIn("no vertex normals", issues)
+
+if __name__ == "__main__":
+    unittest.main()
