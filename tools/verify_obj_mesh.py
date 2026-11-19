@@ -31,7 +31,7 @@ def inspect(path, require_uv=False, require_normal=False):
             elif kind == 'vn':
                 if len(vals) < 3: raise ValueError('normal needs 3 coordinates')
                 n = tuple(map(float, vals[:3]))
-                if not all(map(math.isfinite, n)) or sum(t*t for t in n) < 1e-16:
+                if not all(map(math.isfinite, n)) or not math.isfinite(sum(t*t for t in n)) or sum(t*t for t in n) < 1e-16:
                     raise ValueError('invalid normal')
                 normals.append(n)
             elif kind == 'f':
