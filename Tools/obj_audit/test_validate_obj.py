@@ -63,5 +63,21 @@ class ObjAuditTests(unittest.TestCase):
         _, issues = self.check("v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\nf 1/1/1 2/1/1 3/1/1 # comment\n")
         self.assertFalse(issues)
 
+    def test_extra_position_component(self):
+        _, issues = self.check("v 0 0 0 1 9\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\nf 1/1/1 2/1/1 3/1/1\n")
+        self.assertTrue(any("v has more than 4 components" in issue for issue in issues))
+
+    def test_extra_uv_component(self):
+        _, issues = self.check("v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0 0 8\nvn 0 0 1\nf 1/1/1 2/1/1 3/1/1\n")
+        self.assertTrue(any("vt has more than 3 components" in issue for issue in issues))
+
+    def test_extra_normal_component(self):
+        _, issues = self.check("v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1 8\nf 1/1/1 2/1/1 3/1/1\n")
+        self.assertTrue(any("vn has more than 3 components" in issue for issue in issues))
+
+    def test_valid_optional_position_weight_and_uv_depth(self):
+        _, issues = self.check("v 0 0 0 1\nv 1 0 0 1\nv 0 1 0 1\nvt 0 0 0\nvn 0 0 1\nf 1/1/1 2/1/1 3/1/1\n")
+        self.assertFalse(issues)
+
 if __name__ == "__main__":
     unittest.main()

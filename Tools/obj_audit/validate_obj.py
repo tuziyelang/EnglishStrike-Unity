@@ -16,6 +16,10 @@ def inspect(path):
             if kind in ("v", "vt", "vn"):
                 counts[kind] += 1
                 required = {"v": 3, "vt": 2, "vn": 3}[kind]
+                maximum = {"v": 4, "vt": 3, "vn": 3}[kind]
+                if len(parts) - 1 > maximum:
+                    issues.append(f"{line_number}: {kind} has more than {maximum} components")
+                    continue
                 if len(parts) - 1 < required:
                     issues.append(f"{line_number}: {kind} has fewer than {required} components")
                     continue
