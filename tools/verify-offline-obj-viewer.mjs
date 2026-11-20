@@ -36,6 +36,32 @@ for (const model of models) {
   assert.equal(gitBlobSha(obj), model.sourceSha, model.name + " Git blob fingerprint mismatch");
   assert.ok(mtl.includes("newmtl"), model.name + " material file incomplete");
 
+
+  // Prevent silently falling back to default colors for unresolved OBJ materials.
+  const definedMaterials = new Set();
+  for (const line of mtl.split(/\r?\n/)) {
+    const match = /^\s*newmtl\s+(\S+)\s*(?:#.*)?$/.exec(line);
+    if (match) {
+      assert.ok(!definedMaterials.has(match[1]), model.name + " duplicate MTL definition: " + match[1]);
+      definedMaterials.add(match[1]);
+    }
+  }
+  assert.ok(definedMaterials.size > 0, model.name + " no material definitions");
+  const usedMaterials = new Set();
+  const referencedLibraries = new Set();
+  for (const line of obj.split(/\r?\n/)) {
+    const use = /^\s*usemtl\s+(\S+)\s*(?:#.*)?$/.exec(line);
+    if (use) usedMaterials.add(use[1]);
+    const lib = /^\s*mtllib\s+(\S+)\s*(?:#.*)?$/.exec(line);
+    if (lib) referencedLibraries.add(lib[1]);
+  }
+  assert.deepEqual([...referencedLibraries], [model.name + ".mtl"],
+    model.name + " must reference its bundled MTL");
+  assert.ok(usedMaterials.size > 0, model.name + " no usemtl bindings");
+  for (const name of usedMaterials) {
+    assert.ok(definedMaterials.has(name), model.name + " missing material: " + name);
+  }
+
   let vertices = [];
   let count = 0;
   let degenerate = 0;
