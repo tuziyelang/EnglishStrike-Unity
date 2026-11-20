@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline OBJ/MTL integrity audit; no Unity Editor required."""
 import argparse
+import math
 from pathlib import Path
 
 def audit(path):
@@ -14,6 +15,15 @@ def audit(path):
         tag, *args = parts
         if tag in ('v', 'vt', 'vn'):
             counts[tag] += 1
+            required = {'v': 3, 'vt': 1, 'vn': 3}[tag]
+            if len(args) < required:
+                errors.append(f'line {number}: {tag} has too few components')
+            else:
+                try:
+                    if any(not math.isfinite(float(value)) for value in args):
+                        errors.append(f'line {number}: non-finite {tag} coordinate')
+                except ValueError:
+                    errors.append(f'line {number}: invalid {tag} coordinate')
         elif tag == 'mtllib':
             libraries.update(args)
         elif tag == 'usemtl' and args:
