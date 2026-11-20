@@ -24,7 +24,9 @@ def audit(path):
                 errors.append(f'line {number}: face has fewer than three corners')
             for corner in args:
                 indices = corner.split('/')
-                if len(indices) > 3 or not indices[0]:
+                if (len(indices) > 3 or not indices[0]
+                        or (len(indices) == 2 and not indices[1])
+                        or (len(indices) == 3 and not indices[2])):
                     errors.append(f'line {number}: malformed corner {corner}')
                     continue
                 for value, key in zip(indices, ('v', 'vt', 'vn')):
