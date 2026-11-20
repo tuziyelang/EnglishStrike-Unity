@@ -33,7 +33,7 @@ class ObjAuditTests(unittest.TestCase):
                 ('vt oops', 'invalid vt'),
                 ('v 0 1', 'too few components'),
             ):
-                path.write_text('v 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf 1 2 3\\n' + declaration + '\\n')
+                path.write_text('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n' + declaration + '\n')
                 self.assertTrue(any(fragment in e for e in audit(path)[0]), declaration)
 
     def test_missing_material(self):
