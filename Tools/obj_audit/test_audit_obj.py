@@ -12,6 +12,17 @@ class ObjAuditTests(unittest.TestCase):
             path.write_text(path.read_text().replace('3/1/1', '4/2/1'))
             self.assertTrue(any('out-of-range' in e for e in audit(path)[0]))
 
+    def test_empty_corner_fields(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'test.obj'
+            vertices = 'v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\n'
+            for corner in ('1', '1/1', '1//1', '1/1/1'):
+                path.write_text(vertices + f'f {corner} {corner} {corner}\n')
+                self.assertEqual(audit(path)[0], [], corner)
+            for corner in ('1/', '1//', '1/1/', '1///1'):
+                path.write_text(vertices + f'f {corner} {corner} {corner}\n')
+                self.assertTrue(any('malformed corner' in e for e in audit(path)[0]), corner)
+
     def test_missing_material(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'test.obj'
