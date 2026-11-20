@@ -145,11 +145,19 @@ namespace EnglishStrike.Editor
                 mat = new Material(shader) { name = "ES_Laser_Rifle_URP" };
                 AssetDatabase.CreateAsset(mat, path);
             }
+            // Fail closed if either source texture failed to import. A prefab with
+            // silent null PBR maps looks valid in Git but renders incorrectly.
+            var baseMap = AssetDatabase.LoadAssetAtPath<Texture2D>(
+                GeneratedFolder + "ES_Laser_BaseColor.jpg");
+            var metallicMap = AssetDatabase.LoadAssetAtPath<Texture2D>(
+                GeneratedFolder + "ES_Laser_MetallicSmoothness.png");
+            if (!baseMap || !metallicMap)
+                throw new InvalidDataException("Laser native PBR texture import failed: " +
+                    (!baseMap ? "BaseColor " : "") +
+                    (!metallicMap ? "MetallicSmoothness" : ""));
             mat.shader = shader;
-            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(
-                GeneratedFolder + "ES_Laser_BaseColor.jpg"));
-            mat.SetTexture("_MetallicGlossMap", AssetDatabase.LoadAssetAtPath<Texture2D>(
-                GeneratedFolder + "ES_Laser_MetallicSmoothness.png"));
+            mat.SetTexture("_BaseMap", baseMap);
+            mat.SetTexture("_MetallicGlossMap", metallicMap);
             mat.SetColor("_BaseColor", Color.white);
             mat.SetFloat("_Metallic", 1f);
             mat.SetFloat("_Smoothness", 1f);
