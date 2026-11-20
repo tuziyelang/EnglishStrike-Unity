@@ -63,14 +63,23 @@ for (const model of models) {
   }
 
   let vertices = [];
+  let activeMaterial = null;
+  const facesByMaterial = new Map();
   let count = 0;
   let degenerate = 0;
   for (const line of obj.split(/\r?\n/)) {
+    const materialDirective = /^\s*usemtl\s+(\S+)\s*(?:#.*)?$/.exec(line);
+    if (materialDirective) {
+      activeMaterial = materialDirective[1];
+      assert.ok(definedMaterials.has(activeMaterial), model.name + " undefined active face material");
+    }
     if (line.startsWith("v ")) {
       const v = line.trim().split(/\s+/).slice(1, 4).map(Number);
       assert.ok(v.length === 3 && v.every(Number.isFinite), model.name + " invalid vertex");
       vertices.push(v);
     } else if (line.startsWith("f ")) {
+      assert.ok(activeMaterial, model.name + " face without assigned material");
+      facesByMaterial.set(activeMaterial, (facesByMaterial.get(activeMaterial) || 0) + 1);
       const ids = line.trim().split(/\s+/).slice(1).map(v => Number(v.split("/")[0]) - 1);
       assert.equal(ids.length, 3, model.name + " unexpected non-triangle face");
       assert.ok(ids.every(id => Number.isInteger(id) && id >= 0 && id < vertices.length),
@@ -87,6 +96,8 @@ for (const model of models) {
     }
   }
   assert.equal(degenerate, 0, model.name + " zero-area triangles");
+  assert.equal([...facesByMaterial.values()].reduce((a, b) => a + b, 0), count,
+    model.name + " incomplete per-face material coverage");
   assert.ok(count > 500, model.name + " unexpectedly empty");
   process.stdout.write(model.name + ": " + vertices.length +
     " vertices, " + count + " valid triangles; embedded SHA OK\n");
