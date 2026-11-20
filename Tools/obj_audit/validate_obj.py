@@ -29,6 +29,8 @@ def inspect(path):
                         raise ValueError("non-finite component")
                     if kind == "v" and len(values) == 4 and values[3] == 0:
                         raise ValueError("zero homogeneous weight")
+                    if kind == "vn" and all(component == 0 for component in values):
+                        raise ValueError("zero-length normal")
                 except ValueError as error:
                     issues.append(f"{line_number}: invalid {kind} components ({error})")
             elif kind == "f":
