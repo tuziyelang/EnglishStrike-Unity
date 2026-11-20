@@ -79,5 +79,13 @@ class ObjAuditTests(unittest.TestCase):
         _, issues = self.check("v 0 0 0 1\nv 1 0 0 1\nv 0 1 0 1\nvt 0 0 0\nvn 0 0 1\nf 1/1/1 2/1/1 3/1/1\n")
         self.assertFalse(issues)
 
+    def test_zero_normal(self):
+        _, issues = self.check("v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 0\nf 1/1/1 2/1/1 3/1/1\n")
+        self.assertTrue(any("zero-length normal" in issue for issue in issues))
+
+    def test_nonzero_small_normal(self):
+        _, issues = self.check("v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 1e-20 0 0\nf 1/1/1 2/1/1 3/1/1\n")
+        self.assertFalse(issues)
+
 if __name__ == "__main__":
     unittest.main()
