@@ -173,19 +173,24 @@ namespace EnglishStrike.Editor
             {
                 preview.name = "ES_Laser_Rifle_PBR_Experimental";
                 int triangles = 0;
+                int meshCount = 0;
                 int uvMeshes = 0;
                 foreach (var filter in preview.GetComponentsInChildren<MeshFilter>(true))
                 {
                     var mesh = filter.sharedMesh;
                     if (!mesh) continue;
+                    meshCount++;
                     for (int i = 0; i < mesh.subMeshCount; i++)
                         triangles += (int)(mesh.GetIndexCount(i) / 3);
-                    if (mesh.uv != null && mesh.uv.Length == mesh.vertexCount)
+                    // Every imported mesh needs UV0 for the PBR maps. A single
+                    // valid mesh must not conceal an untextured sibling mesh.
+                    if (mesh.vertexCount > 0 && mesh.uv != null &&
+                        mesh.uv.Length == mesh.vertexCount)
                         uvMeshes++;
                 }
-                if (triangles != Faces || uvMeshes == 0)
+                if (triangles != Faces || meshCount == 0 || uvMeshes != meshCount)
                     throw new InvalidDataException("Laser OBJ geometry / UV mismatch: " +
-                        triangles + " triangles / " + uvMeshes + " UV meshes.");
+                        triangles + " triangles / " + uvMeshes + "/" + meshCount + " UV meshes.");
                 foreach (var col in preview.GetComponentsInChildren<Collider>(true))
                     UnityEngine.Object.DestroyImmediate(col);
                 foreach (var renderer in preview.GetComponentsInChildren<Renderer>(true))
