@@ -45,14 +45,27 @@ def audit(path, tolerance=1e-4):
                 b = [p[j+1][k]-base[k] for k in range(3)]
                 n = (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
                 mag = math.sqrt(sum(x*x for x in n))
+                if not math.isfinite(mag):
+                    findings.append((line_no, "nonfinite polygon geometry"))
+                    normal = "invalid"
+                    break
                 if mag > 1e-12:
                     normal = tuple(x/mag for x in n)
                     break
+            if normal == "invalid":
+                continue
             if normal is None:
                 findings.append((line_no, "degenerate polygon"))
                 continue
             scale = max(math.dist(base, point) for point in p)
-            if scale and max(abs(sum(normal[k]*(point[k]-base[k]) for k in range(3))) for point in p) > tolerance*scale:
+            if not math.isfinite(scale):
+                findings.append((line_no, "nonfinite polygon geometry"))
+                continue
+            distances = [abs(sum(normal[k]*(point[k]-base[k]) for k in range(3))) for point in p]
+            if not all(math.isfinite(d) for d in distances):
+                findings.append((line_no, "nonfinite polygon geometry"))
+                continue
+            if scale and max(distances) > tolerance*scale:
                 findings.append((line_no, "nonplanar polygon"))
     return findings
 
