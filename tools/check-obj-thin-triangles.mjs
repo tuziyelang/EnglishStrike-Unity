@@ -48,6 +48,7 @@ if(process.argv.includes('--self-test')) {
   assert.equal(inspectObj('v 0 0 0\nv 1 0 0\nv 0 0.00000001 0\nf 1 2 3').skinny,1);
   assert.equal(inspectObj('v 0 0 0\nv 1 0 0\nf 1 2 9').invalid,1);
   assert.equal(inspectObj('v 0 0 0\nv 1 0 0\nv 0 1 0\nf -3 -2 -1').invalid,0);
-  assert.equal(inspectObj('v 0 0 0\\nv 1e200 0 0\\nv 0 1e200 0\\nf 1 2 3'.replaceAll('\\n','\n')).invalid,0);
-  console.log('5 self-tests passed');
+  assert.equal(inspectObj('v 0 0 0\nv 1e200 0 0\nv 0 1e200 0\nf 1 2 3').invalid,0);
+  assert.equal(inspectObj('v 0 0 0\nv 1e200 0 0\nv 0 1e190 0\nf 1 2 3').skinny,1);
+  console.log('6 self-tests passed');
 }
