@@ -145,11 +145,16 @@ namespace EnglishStrike.Editor
                 mat = new Material(shader) { name = "ES_Laser_Rifle_URP" };
                 AssetDatabase.CreateAsset(mat, path);
             }
+            // Never save a seemingly valid URP material with silently missing maps.
+            var baseMap = AssetDatabase.LoadAssetAtPath<Texture2D>(
+                GeneratedFolder + "ES_Laser_BaseColor.jpg");
+            var metallicMap = AssetDatabase.LoadAssetAtPath<Texture2D>(
+                GeneratedFolder + "ES_Laser_MetallicSmoothness.png");
+            if (!baseMap || !metallicMap)
+                throw new InvalidDataException("Laser PBR texture import missing BaseColor or MetallicSmoothness.");
             mat.shader = shader;
-            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(
-                GeneratedFolder + "ES_Laser_BaseColor.jpg"));
-            mat.SetTexture("_MetallicGlossMap", AssetDatabase.LoadAssetAtPath<Texture2D>(
-                GeneratedFolder + "ES_Laser_MetallicSmoothness.png"));
+            mat.SetTexture("_BaseMap", baseMap);
+            mat.SetTexture("_MetallicGlossMap", metallicMap);
             mat.SetColor("_BaseColor", Color.white);
             mat.SetFloat("_Metallic", 1f);
             mat.SetFloat("_Smoothness", 1f);
@@ -172,8 +177,16 @@ namespace EnglishStrike.Editor
                     if (!mesh) continue;
                     for (int i = 0; i < mesh.subMeshCount; i++)
                         triangles += (int)(mesh.GetIndexCount(i) / 3);
-                    if (mesh.uv != null && mesh.uv.Length == mesh.vertexCount)
-                        uvMeshes++;
+                    // Reject partial UV imports: one valid submesh must not hide
+                    // another mesh with absent or non-finite texture coordinates.
+                    var uvs = mesh.uv;
+                    if (uvs == null || uvs.Length != mesh.vertexCount || uvs.Length == 0)
+                        throw new InvalidDataException("Laser OBJ mesh missing complete UVs: " + mesh.name);
+                    foreach (var uv in uvs)
+                        if (float.IsNaN(uv.x) || float.IsInfinity(uv.x) ||
+                            float.IsNaN(uv.y) || float.IsInfinity(uv.y))
+                            throw new InvalidDataException("Laser OBJ mesh has non-finite UVs: " + mesh.name);
+                    uvMeshes++;
                 }
                 if (triangles != Faces || uvMeshes == 0)
                     throw new InvalidDataException("Laser OBJ geometry / UV mismatch: " +
