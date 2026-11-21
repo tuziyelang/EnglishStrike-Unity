@@ -15,14 +15,29 @@ def audit(path, tolerance=1e-4):
         parts = raw.split("#", 1)[0].split()
         if not parts:
             continue
-        if parts[0] == "v" and len(parts) >= 4:
-            vertices.append(tuple(map(float, parts[1:4])))
+        if parts[0] == "v":
+            try:
+                point = tuple(float(x) for x in parts[1:4])
+                if len(point) != 3 or not all(math.isfinite(x) for x in point):
+                    raise ValueError("invalid vertex")
+            except ValueError:
+                findings.append((line_no, "invalid vertex"))
+                vertices.append(None)
+            else:
+                vertices.append(point)
         elif parts[0] == "f" and len(parts) >= 5:
-            ids = [int(token.split("/")[0]) for token in parts[1:]]
+            try:
+                ids = [int(token.split("/")[0]) for token in parts[1:]]
+            except ValueError:
+                findings.append((line_no, "invalid vertex index"))
+                continue
             if any(i == 0 or abs(i) > len(vertices) for i in ids):
                 findings.append((line_no, "invalid vertex index"))
                 continue
             p = [vertices[i - 1 if i > 0 else len(vertices) + i] for i in ids]
+            if any(point is None for point in p):
+                findings.append((line_no, "face references invalid vertex"))
+                continue
             base = p[0]
             normal = None
             for j in range(1, len(p)-1):
