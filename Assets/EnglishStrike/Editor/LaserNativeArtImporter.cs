@@ -172,8 +172,16 @@ namespace EnglishStrike.Editor
                     if (!mesh) continue;
                     for (int i = 0; i < mesh.subMeshCount; i++)
                         triangles += (int)(mesh.GetIndexCount(i) / 3);
-                    if (mesh.uv != null && mesh.uv.Length == mesh.vertexCount)
-                        uvMeshes++;
+                    // Reject partial UV imports: one valid submesh must not hide
+                    // another mesh with absent or non-finite texture coordinates.
+                    var uvs = mesh.uv;
+                    if (uvs == null || uvs.Length != mesh.vertexCount || uvs.Length == 0)
+                        throw new InvalidDataException("Laser OBJ mesh missing complete UVs: " + mesh.name);
+                    foreach (var uv in uvs)
+                        if (float.IsNaN(uv.x) || float.IsInfinity(uv.x) ||
+                            float.IsNaN(uv.y) || float.IsInfinity(uv.y))
+                            throw new InvalidDataException("Laser OBJ mesh has non-finite UVs: " + mesh.name);
+                    uvMeshes++;
                 }
                 if (triangles != Faces || uvMeshes == 0)
                     throw new InvalidDataException("Laser OBJ geometry / UV mismatch: " +
