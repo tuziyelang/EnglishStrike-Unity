@@ -15,7 +15,9 @@ export function inspectObj(text, threshold = 1e-4) {
       faces++;
       const indices = s.split(/\s+/).slice(1).map(token => {
         const n = Number(token.split('/')[0]);
-        return Number.isInteger(n) && n !== 0 ? (n < 0 ? vertices.length + n : n) : -1;
+        const index = n < 0 ? vertices.length + n : n;
+        // OBJ indices must resolve against vertices defined at this face, not later lines.
+        return Number.isInteger(n) && n !== 0 && index > 0 && index < vertices.length ? index : -1;
       });
       if (indices.length < 3) { invalid++; continue; }
       for (let i = 1; i < indices.length - 1; i++) {
@@ -46,5 +48,7 @@ if(process.argv.includes('--self-test')) {
   assert.equal(inspectObj('v 0 0 0\nv 1 0 0\nv 0 0.00000001 0\nf 1 2 3').skinny,1);
   assert.equal(inspectObj('v 0 0 0\nv 1 0 0\nf 1 2 9').invalid,1);
   assert.equal(inspectObj('v 0 0 0\nv 1 0 0\nv 0 1 0\nf -3 -2 -1').invalid,0);
-  console.log('4 self-tests passed');
+  assert.equal(inspectObj('v 0 0 0\nv 1 0 0\nf 1 2 3\nv 0 1 0').invalid,1);
+  assert.equal(inspectObj('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3').invalid,0);
+  console.log('6 self-tests passed');
 }
