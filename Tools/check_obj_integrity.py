@@ -31,10 +31,11 @@ def audit(path, include_coverage=False):
                         index = int(indices[i])
                         if index == 0 or abs(index) > counts[key]:
                             errors.append(f"{number}: invalid {key} index {index}")
-                        if i == 1:
-                            uv += 1
-                        if i == 2:
-                            normals += 1
+                        if index != 0 and abs(index) <= counts[key]:
+                            if i == 1:
+                                uv += 1
+                            if i == 2:
+                                normals += 1
                     except ValueError:
                         errors.append(f"{number}: nonnumeric {key} index")
     if include_coverage:
