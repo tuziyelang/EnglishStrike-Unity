@@ -28,6 +28,24 @@ class ObjIntegrityTests(unittest.TestCase):
         self.assertEqual((uv, normals), (3, 3))
         self.assertFalse(errors)
 
+    def test_invalid_references_not_counted_as_coverage(self):
+        source = "v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\nf 1/1/1 2/2/0 3/1/1\n"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "test.obj"
+            path.write_text(source)
+            _, uv, normals, corners, errors = audit(path, include_coverage=True)
+        self.assertEqual((uv, normals, corners), (2, 2, 3))
+        self.assertEqual(len(errors), 2)
+
+    def test_missing_references_stay_uncovered(self):
+        source = "v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\nf 1/1/1 2//1 3/1\n"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "test.obj"
+            path.write_text(source)
+            _, uv, normals, corners, errors = audit(path, include_coverage=True)
+        self.assertEqual((uv, normals, corners), (2, 2, 3))
+        self.assertEqual(errors, [])
+
 
 if __name__ == "__main__":
     unittest.main()
