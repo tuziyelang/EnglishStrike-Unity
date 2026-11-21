@@ -3,10 +3,10 @@ import argparse
 from pathlib import Path
 
 
-def audit(path):
+def audit(path, include_coverage=False):
     counts = {"v": 0, "vt": 0, "vn": 0, "f": 0}
     errors = []
-    uv = normals = 0
+    uv = normals = corners = 0
     for number, line in enumerate(Path(path).read_text(encoding="utf-8-sig").splitlines(), 1):
         parts = line.split()
         if not parts or parts[0].startswith("#"):
@@ -16,6 +16,7 @@ def audit(path):
             counts[kind] += 1
         elif kind == "f":
             counts["f"] += 1
+            corners += len(parts) - 1
             if len(parts) < 4:
                 errors.append(f"{number}: face has fewer than three corners")
             for corner in parts[1:]:
@@ -36,6 +37,8 @@ def audit(path):
                             normals += 1
                     except ValueError:
                         errors.append(f"{number}: nonnumeric {key} index")
+    if include_coverage:
+        return counts, uv, normals, corners, errors
     return counts, uv, normals, errors
 
 
@@ -45,12 +48,12 @@ def main():
     args = parser.parse_args()
     invalid = False
     for path in args.objs:
-        counts, uv, normals, errors = audit(path)
-        print(f"{path}: {counts}, UV corners={uv}, normal corners={normals}, errors={len(errors)}")
-        if not uv:
-            print("  WARNING: no UV corners; textured PBR mapping not established")
-        if not normals:
-            print("  WARNING: no explicit normals; importer must generate normals")
+        counts, uv, normals, corners, errors = audit(path, include_coverage=True)
+        print(f"{path}: {counts}, UV corners={uv}/{corners}, normal corners={normals}/{corners}, errors={len(errors)}")
+        if uv < corners:
+            print(f"  WARNING: {corners - uv} face corners lack UVs; textured PBR mapping is incomplete")
+        if normals < corners:
+            print(f"  WARNING: {corners - normals} face corners lack explicit normals; importer must generate normals")
         for error in errors[:20]:
             print("  ERROR:", error)
         invalid |= bool(errors) or not counts["f"]
