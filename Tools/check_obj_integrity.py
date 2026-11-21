@@ -24,6 +24,7 @@ def audit(path, include_coverage=False):
                 if len(indices) > 3:
                     errors.append(f"{number}: malformed corner {corner}")
                     continue
+                valid = [False, False, False]
                 for i, key in enumerate(("v", "vt", "vn")):
                     if i >= len(indices) or not indices[i]:
                         continue
@@ -32,12 +33,14 @@ def audit(path, include_coverage=False):
                         if index == 0 or abs(index) > counts[key]:
                             errors.append(f"{number}: invalid {key} index {index}")
                             continue
-                        if i == 1:
-                            uv += 1
-                        if i == 2:
-                            normals += 1
+                        valid[i] = True
                     except ValueError:
                         errors.append(f"{number}: nonnumeric {key} index")
+                # UV/normal coverage requires a usable position vertex too.
+                if valid[0] and valid[1]:
+                    uv += 1
+                if valid[0] and valid[2]:
+                    normals += 1
     if include_coverage:
         return counts, uv, normals, corners, errors
     return counts, uv, normals, errors
