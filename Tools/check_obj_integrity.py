@@ -31,6 +31,7 @@ def audit(path, include_coverage=False):
                         index = int(indices[i])
                         if index == 0 or abs(index) > counts[key]:
                             errors.append(f"{number}: invalid {key} index {index}")
+                            continue
                         if i == 1:
                             uv += 1
                         if i == 2:
@@ -49,11 +50,11 @@ def main():
     invalid = False
     for path in args.objs:
         counts, uv, normals, corners, errors = audit(path, include_coverage=True)
-        print(f"{path}: {counts}, UV corners={uv}/{corners}, normal corners={normals}/{corners}, errors={len(errors)}")
+        print(f"{path}: {counts}, valid UV corners={uv}/{corners}, valid normal corners={normals}/{corners}, errors={len(errors)}")
         if uv < corners:
-            print(f"  WARNING: {corners - uv} face corners lack UVs; textured PBR mapping is incomplete")
+            print(f"  WARNING: {corners - uv} face corners lack valid UVs; textured PBR mapping is incomplete")
         if normals < corners:
-            print(f"  WARNING: {corners - normals} face corners lack explicit normals; importer must generate normals")
+            print(f"  WARNING: {corners - normals} face corners lack valid explicit normals; importer must generate normals")
         for error in errors[:20]:
             print("  ERROR:", error)
         invalid |= bool(errors) or not counts["f"]
