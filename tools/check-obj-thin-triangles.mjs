@@ -18,7 +18,7 @@ export function inspectObj(text, threshold = 1e-4) {
         const n = /^[+-]?\d+$/.test(rawIndex) ? Number(rawIndex) : NaN;
         return Number.isSafeInteger(n) && n !== 0 ? (n < 0 ? vertices.length + n : n) : -1;
       });
-      if (indices.length < 3) { invalid++; continue; }
+      if (indices.length < 3 || new Set(indices).size !== indices.length) { invalid++; continue; }
       for (let i = 1; i < indices.length - 1; i++) {
         triangles++;
         const p = [indices[0], indices[i], indices[i+1]].map(j => vertices[j]);
@@ -54,5 +54,5 @@ if(process.argv.includes('--self-test')) {
   assert.deepEqual(inspectObj('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3 # face annotation'), inspectObj('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3'));
   assert.equal(inspectObj('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3.5').invalid, 1);
   assert.equal(inspectObj('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 9007199254740993').invalid, 1);
-  console.log('9 self-tests passed');
+  assert.equal(inspectObj('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 1').invalid,1);\n  assert.equal(inspectObj('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3 2').invalid,1);\n  console.log('11 self-tests passed');
 }
