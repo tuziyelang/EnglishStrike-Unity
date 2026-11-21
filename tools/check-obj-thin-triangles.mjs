@@ -7,15 +7,16 @@ export function inspectObj(text, threshold = 1e-4) {
   const vertices = [null];
   let faces = 0, triangles = 0, skinny = 0, invalid = 0;
   for (const raw of text.split(/\r?\n/)) {
-    const s = raw.trim();
+    const s = raw.split('#', 1)[0].trim();
     if (s.startsWith('v ')) {
       const p = s.split(/\s+/).slice(1,4).map(Number);
       vertices.push(p.length === 3 && p.every(Number.isFinite) ? p : null);
     } else if (s.startsWith('f ')) {
       faces++;
       const indices = s.split(/\s+/).slice(1).map(token => {
-        const n = Number(token.split('/')[0]);
-        return Number.isInteger(n) && n !== 0 ? (n < 0 ? vertices.length + n : n) : -1;
+        const rawIndex = token.split('/')[0];
+        const n = /^[+-]?\d+$/.test(rawIndex) ? Number(rawIndex) : NaN;
+        return Number.isSafeInteger(n) && n !== 0 ? (n < 0 ? vertices.length + n : n) : -1;
       });
       if (indices.length < 3) { invalid++; continue; }
       for (let i = 1; i < indices.length - 1; i++) {
@@ -50,5 +51,8 @@ if(process.argv.includes('--self-test')) {
   assert.equal(inspectObj('v 0 0 0\nv 1 0 0\nv 0 1 0\nf -3 -2 -1').invalid,0);
   assert.equal(inspectObj('v 0 0 0\nv 1e200 0 0\nv 0 1e200 0\nf 1 2 3').invalid,0);
   assert.equal(inspectObj('v 0 0 0\nv 1e200 0 0\nv 0 1e190 0\nf 1 2 3').skinny,1);
-  console.log('6 self-tests passed');
+  assert.deepEqual(inspectObj('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3 # face annotation'), inspectObj('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3'));
+  assert.equal(inspectObj('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3.5').invalid, 1);
+  assert.equal(inspectObj('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 9007199254740993').invalid, 1);
+  console.log('9 self-tests passed');
 }
