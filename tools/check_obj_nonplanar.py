@@ -44,7 +44,7 @@ def audit(path, tolerance=1e-4):
                 a = [p[j][k]-base[k] for k in range(3)]
                 b = [p[j+1][k]-base[k] for k in range(3)]
                 n = (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
-                mag = math.sqrt(sum(x*x for x in n))
+                mag = math.hypot(*n)
                 if not math.isfinite(mag):
                     findings.append((line_no, "nonfinite polygon geometry"))
                     normal = "invalid"
