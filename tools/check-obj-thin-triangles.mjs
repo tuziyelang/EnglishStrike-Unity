@@ -23,12 +23,14 @@ export function inspectObj(text, threshold = 1e-4) {
         const p = [indices[0], indices[i], indices[i+1]].map(j => vertices[j]);
         if (p.some(x => !x)) { invalid++; continue; }
         const [a,b,c] = p;
-        const d = (x,y) => x.reduce((sum,v,k) => sum + (v-y[k])**2,0);
-        const max=Math.max(d(a,b),d(b,c),d(c,a));
-        if (!Number.isFinite(max) || max === 0) {invalid++;continue;}
-        const u=b.map((v,k)=>v-a[k]), v=c.map((x,k)=>x-a[k]);
-        const cross=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
-        const quality=Math.sqrt(cross.reduce((sum,x)=>sum+x*x,0))/max;
+        // Scale edges to avoid overflow in squared distances and cross products.
+        const u=b.map((value,k)=>value-a[k]), v=c.map((value,k)=>value-a[k]);
+        const scale=Math.max(...u.map(Math.abs),...v.map(Math.abs));
+        if (!Number.isFinite(scale) || scale === 0) {invalid++;continue;}
+        const x=u.map(value=>value/scale), y=v.map(value=>value/scale);
+        const cross=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];
+        const max=Math.max(Math.hypot(...x),Math.hypot(...y),Math.hypot(...x.map((value,k)=>value-y[k])));
+        const quality=Math.hypot(...cross)/(max*max);
         if (!Number.isFinite(quality)) invalid++;
         else if (quality < threshold) skinny++;
       }
@@ -46,5 +48,6 @@ if(process.argv.includes('--self-test')) {
   assert.equal(inspectObj('v 0 0 0\nv 1 0 0\nv 0 0.00000001 0\nf 1 2 3').skinny,1);
   assert.equal(inspectObj('v 0 0 0\nv 1 0 0\nf 1 2 9').invalid,1);
   assert.equal(inspectObj('v 0 0 0\nv 1 0 0\nv 0 1 0\nf -3 -2 -1').invalid,0);
-  console.log('4 self-tests passed');
+  assert.equal(inspectObj('v 0 0 0\\nv 1e200 0 0\\nv 0 1e200 0\\nf 1 2 3'.replaceAll('\\n','\n')).invalid,0);
+  console.log('5 self-tests passed');
 }
