@@ -29,7 +29,14 @@ def verify(root):
         names = z.namelist()
         if len(names) != len(set(names)) or set(names) != set(manifest["files"]):
             raise ValueError("ZIP members differ from manifest (or duplicate names)")
+        # Bound total expansion and reject extreme compression ratios before extraction.
+        total_expanded = 0
         for item in z.infolist():
+            total_expanded += item.file_size
+            if total_expanded > 128 * 1024 * 1024:
+                raise ValueError("Total expanded ZIP size exceeds limit")
+            if item.file_size > 1000 * max(item.compress_size, 1):
+                raise ValueError("Suspicious ZIP compression ratio")
             if item.is_dir() or item.flag_bits & 1 or item.file_size > 100_000_000:
                 raise ValueError("Unsupported directory, encrypted, or oversized member")
             name = item.filename
