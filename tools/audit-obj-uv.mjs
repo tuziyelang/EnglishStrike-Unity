@@ -16,10 +16,10 @@ export function auditObjUv(source) {
       assert.ok(corners.length>=3, `line ${index+1}: face has fewer than 3 corners`);
       for (const corner of corners) {
         const parts=corner.split('/'), vertex=Number(parts[0]);
-        assert.ok(parts[0] && Number.isInteger(vertex) && vertex!==0 && (vertex>0 ? vertex<=vertices : -vertex<=vertices), `line ${index+1}: invalid vertex reference`);
+        assert.ok(parts.length<=3 && parts[0] && /^[-+]?\d+$/.test(parts[0]) && Number.isInteger(vertex) && vertex!==0 && (vertex>0 ? vertex<=vertices : -vertex<=vertices), `line ${index+1}: invalid vertex reference`);
         if (parts.length<2 || parts[1]==='') { missingUvCorners++; continue; }
         const uv=Number(parts[1]);
-        if (!Number.isInteger(uv) || uv===0 || (uv>0 ? uv>uvs : -uv>uvs)) invalidUvCorners++;
+        if (!/^[-+]?\d+$/.test(parts[1]) || !Number.isInteger(uv) || uv===0 || (uv>0 ? uv>uvs : -uv>uvs)) invalidUvCorners++;
       }
       faces++;
     }
