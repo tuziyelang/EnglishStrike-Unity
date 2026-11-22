@@ -13,8 +13,15 @@ def audit(path):
                 continue
             if parts[0] == "v":
                 try:
-                    xyz = tuple(float(x) for x in parts[1:4])
-                    if len(xyz) != 3 or not all(math.isfinite(x) for x in xyz):
+                    coords = [float(x) for x in parts[1:]]
+                    if len(coords) not in (3, 4) or not all(math.isfinite(x) for x in coords):
+                        raise ValueError()
+                    # OBJ homogeneous vertices use x/w, y/w, z/w; w=0 is invalid.
+                    w = coords[3] if len(coords) == 4 else 1.0
+                    if w == 0.0:
+                        raise ValueError()
+                    xyz = tuple(v / w for v in coords[:3])
+                    if not all(math.isfinite(x) for x in xyz):
                         raise ValueError()
                     vertices.append(xyz)
                 except ValueError:
