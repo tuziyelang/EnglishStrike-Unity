@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {auditObjNormals} from './audit-obj-normals.mjs';
+const b='v 0 0 0\nv 1 0 0\nv 0 1 0\nvn 0 0 1\n';
+assert.equal(auditObjNormals(b+'f 1//1 2//1 3//1').readyForNormalPreview,true);
+assert.equal(auditObjNormals(b+'f 1//-1 2//-1 3//-1').readyForNormalPreview,true);
+assert.equal(auditObjNormals(b+'f 1/1 2/2 3/3').missingNormalCorners,3);
+assert.equal(auditObjNormals(b+'f 1//2 2//1 3//1').invalidNormalCorners,1);
+assert.equal(auditObjNormals(b+'f 1//1.0 2//1 3//1').invalidNormalCorners,1);
+assert.throws(()=>auditObjNormals(b+'vn 0 0 0'),/zero normal/);
+assert.throws(()=>auditObjNormals(b+'vn NaN 0 1'),/invalid normal/);
+assert.throws(()=>auditObjNormals(b+'f 1//1/2 2//1 3//1'),/invalid face corner/);
+console.log('8 normal fixtures passed');
