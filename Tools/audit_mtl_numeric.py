@@ -38,10 +38,14 @@ def audit_mtl(text):
                 continue
             if not all(math.isfinite(n) for n in numbers):
                 errors.append(f"{line_no}: {tag} contains nonfinite value")
+            if not all(math.isfinite(n) for n in numbers):
+                continue
             if tag in {"Ka", "Kd", "Ks", "Ke", "d", "Tr"} and any(n < 0 or n > 1 for n in numbers):
                 errors.append(f"{line_no}: {tag} outside [0,1]")
-            if tag in {"Ns", "Ni"} and any(n < 0 for n in numbers):
-                errors.append(f"{line_no}: {tag} must be nonnegative")
+            if tag == "Ns" and not 0 <= numbers[0] <= 1000:
+                errors.append(f"{line_no}: Ns outside Wavefront [0,1000]")
+            if tag == "Ni" and numbers[0] <= 0:
+                errors.append(f"{line_no}: Ni must be positive")
     if not seen:
         errors.append("no materials declared")
     return errors
