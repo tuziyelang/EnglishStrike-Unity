@@ -212,7 +212,19 @@ namespace EnglishStrike.Editor
             using (var input = item.Open())
             using (var output = new MemoryStream())
             {
-                input.CopyTo(output);
+                // A pinned digest does not prevent a ZIP bomb from exhausting memory
+                // before hashing. Bound expanded bytes while reading, not afterward.
+                const long MaxExpandedEntryBytes = 512L * 1024 * 1024;
+                var buffer = new byte[65536];
+                long expanded = 0;
+                int count;
+                while ((count = input.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    if (count > MaxExpandedEntryBytes - expanded)
+                        throw new InvalidDataException("ZIP entry exceeds expanded-size limit: " + entry);
+                    output.Write(buffer, 0, count);
+                    expanded += count;
+                }
                 byte[] bytes = output.ToArray();
                 if (ByteDigest(bytes) != sha256)
                     throw new InvalidDataException("Entry SHA256 mismatch: " + entry);
