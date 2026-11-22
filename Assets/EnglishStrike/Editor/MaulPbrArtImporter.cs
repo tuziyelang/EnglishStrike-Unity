@@ -209,12 +209,16 @@ namespace EnglishStrike.Editor
         {
             var item = zip.GetEntry(entry);
             if (item == null) throw new InvalidDataException("Missing fixed archive entry: " + entry);
+            // Reject a declared oversized entry before opening its decompression stream.
+            // The streaming limit below remains authoritative if metadata is inaccurate.
+            const long MaxExpandedEntryBytes = 512L * 1024 * 1024;
+            if (item.Length > MaxExpandedEntryBytes)
+                throw new InvalidDataException("ZIP entry declared size exceeds limit: " + entry);
             using (var input = item.Open())
             using (var output = new MemoryStream())
             {
                 // A pinned digest does not prevent a ZIP bomb from exhausting memory
                 // before hashing. Bound expanded bytes while reading, not afterward.
-                const long MaxExpandedEntryBytes = 512L * 1024 * 1024;
                 var buffer = new byte[65536];
                 long expanded = 0;
                 int count;
