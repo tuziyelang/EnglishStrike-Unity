@@ -178,6 +178,10 @@ namespace EnglishStrike.Editor
                     int n;
                     while ((n = input.Read(buffer, 0, buffer.Length)) > 0)
                     {
+                        // Reject an oversized response before writing more data to disk.
+                        // The verified provider archive has a fixed, pinned byte length.
+                        if (n > ArchiveBytes - bytes)
+                            throw new InvalidDataException("Provider ZIP exceeded expected byte length.");
                         output.Write(buffer, 0, n);
                         bytes += n;
                         if (EditorUtility.DisplayCancelableProgressBar(
