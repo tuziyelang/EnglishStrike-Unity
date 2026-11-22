@@ -18,6 +18,7 @@ def audit(path):
                         raise ValueError()
                     vertices.append(xyz)
                 except ValueError:
+                    vertices.append(None)  # Preserve OBJ vertex numbering after a malformed v record.
                     issues.append(f"{lineno}: invalid vertex")
             elif parts[0] == "f":
                 faces += 1
@@ -29,6 +30,8 @@ def audit(path):
                             raise ValueError()
                         indices.append(i - 1 if i > 0 else len(vertices) + i)
                     if len(indices) < 3 or len(set(indices)) < 3:
+                        raise ValueError()
+                    if any(vertices[i] is None for i in indices):
                         raise ValueError()
                     a = vertices[indices[0]]
                     for j in range(1, len(indices) - 1):
