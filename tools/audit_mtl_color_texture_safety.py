@@ -36,8 +36,14 @@ def audit(path):
             ref = Path(texture)
             if ref.is_absolute() or ".." in ref.parts or ":" in texture or texture.startswith("//"):
                 issues.append(f"{number}: unsafe texture path {texture}")
-            elif not (path.parent / ref).is_file():
-                issues.append(f"{number}: missing texture {texture}")
+            else:
+                # Resolve symlinks: a lexically safe name can still escape the asset folder.
+                root = path.parent.resolve()
+                target = (path.parent / ref).resolve()
+                if not target.is_relative_to(root):
+                    issues.append(f"{number}: unsafe texture path {texture} (symlink escape)")
+                elif not target.is_file():
+                    issues.append(f"{number}: missing texture {texture}")
         if key != "newmtl" and current is None:
             issues.append(f"{number}: property before newmtl")
     if not materials:
@@ -54,6 +60,18 @@ def selftest():
         assert len(audit(p)) == 2
         p.write_text("newmtl ok\nnewmtl ok\n")
         assert len(audit(p)) == 1
+        (Path(folder) / "inside.png").write_bytes(b"png fixture")
+        p.write_text("newmtl ok\nmap_Kd inside.png\n")
+        assert audit(p) == []
+        outside = Path(folder).parent / (Path(folder).name + "-outside.png")
+        try:
+            outside.write_bytes(b"outside fixture")
+            link = Path(folder) / "linked.png"
+            link.symlink_to(outside)
+            p.write_text("newmtl ok\nmap_Kd linked.png\n")
+            assert any("symlink escape" in issue for issue in audit(p))
+        finally:
+            outside.unlink(missing_ok=True)
     print("selftest passed")
 
 if __name__ == "__main__":
