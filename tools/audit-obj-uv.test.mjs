@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import { auditObjUv } from './audit-obj-uv.mjs';
+const base='v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 0 1\n';
+assert.equal(auditObjUv(base+'f 1/1 2/2 3/3\n').readyForTexturedPreview,true);
+assert.equal(auditObjUv(base+'f -3/-3 -2/-2 -1/-1\n').readyForTexturedPreview,true);
+assert.equal(auditObjUv(base+'f 1//1 2//1 3//1\n').missingUvCorners,3);
+assert.equal(auditObjUv(base+'f 1/4 2/2 3/3\n').invalidUvCorners,1);
+assert.throws(()=>auditObjUv(base+'f 1/1 2/2 4/3\n'),/invalid vertex reference/);
+assert.throws(()=>auditObjUv(base+'vt NaN 0\n'),/invalid UV/);
+console.log('OBJ UV audit: 6 fixture assertions passed');
