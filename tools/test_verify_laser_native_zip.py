@@ -49,5 +49,22 @@ class LaserSourceVerificationTests(unittest.TestCase):
                 verify(root)
 
 
+    def test_reject_high_compression_ratio(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            buffer = io.BytesIO()
+            with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as z:
+                z.writestr("model.obj", b"0" * 2_000_000)
+            payload = buffer.getvalue()
+            (root / "ES_Laser_UnityNative_SourcePack.zip.part01").write_bytes(payload)
+            manifest = {
+                "part_count": 1, "part_size": 180000, "total_bytes": len(payload),
+                "converted_bundle_sha256": hashlib.sha256(payload).hexdigest(),
+                "files": {"model.obj": hashlib.sha256(b"0" * 2_000_000).hexdigest()}
+            }
+            (root / "ES_Laser_UnityNative.manifest.json").write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError, "compression ratio"):
+                verify(root)
+
 if __name__ == "__main__":
     unittest.main()
