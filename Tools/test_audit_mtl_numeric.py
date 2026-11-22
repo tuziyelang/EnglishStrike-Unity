@@ -13,6 +13,12 @@ class MtlAuditTests(unittest.TestCase):
         self.assertTrue(any("requires 3" in e for e in audit_mtl("newmtl x\nKd 0.1 0.2")))
     def test_out_of_range(self):
         self.assertTrue(any("outside" in e for e in audit_mtl("newmtl x\nd 1.5")))
+    def test_ns_upper_bound(self):
+        self.assertTrue(any("Ns outside" in e for e in audit_mtl("newmtl x\nNs 1000.01")))
+        self.assertEqual([], audit_mtl("newmtl x\nNs 1000"))
+    def test_ni_zero(self):
+        self.assertTrue(any("Ni must be positive" in e for e in audit_mtl("newmtl x\nNi 0")))
+        self.assertEqual([], audit_mtl("newmtl x\nNi 1"))
     def test_missing_declaration(self):
         self.assertTrue(audit_mtl("Kd 0 0 0"))
 
