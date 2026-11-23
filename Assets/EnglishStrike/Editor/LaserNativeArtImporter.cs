@@ -157,10 +157,15 @@ namespace EnglishStrike.Editor
                 AssetDatabase.CreateAsset(mat, path);
             }
             mat.shader = shader;
-            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(
-                GeneratedFolder + "ES_Laser_BaseColor.jpg"));
-            mat.SetTexture("_MetallicGlossMap", AssetDatabase.LoadAssetAtPath<Texture2D>(
-                GeneratedFolder + "ES_Laser_MetallicSmoothness.png"));
+            var baseColor = AssetDatabase.LoadAssetAtPath<Texture2D>(
+                GeneratedFolder + "ES_Laser_BaseColor.jpg");
+            var metallicSmoothness = AssetDatabase.LoadAssetAtPath<Texture2D>(
+                GeneratedFolder + "ES_Laser_MetallicSmoothness.png");
+            if (!baseColor || !metallicSmoothness)
+                throw new InvalidDataException(
+                    "Native Laser PBR textures failed to import; refusing untextured prefab.");
+            mat.SetTexture("_BaseMap", baseColor);
+            mat.SetTexture("_MetallicGlossMap", metallicSmoothness);
             mat.SetColor("_BaseColor", Color.white);
             mat.SetFloat("_Metallic", 1f);
             mat.SetFloat("_Smoothness", 1f);
