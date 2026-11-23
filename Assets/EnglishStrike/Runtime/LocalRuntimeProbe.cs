@@ -375,8 +375,9 @@ namespace EnglishStrike
             var weapon = game.weapon;
             float yaw = bridge.eulerAngles.y;
             player.Teleport(new Vector3(-21, .16f, 94), 0);
-            yield return WalkTo(player, input, new Vector3(-21, .16f, 105.25f));
             Vector3 foot = bridge.TransformPoint(new Vector3(0, .16f, -40.6f));
+            yield return WalkTo(player, input, new Vector3(-21, .16f, 100.44f));
+            yield return WalkTo(player, input, new Vector3(foot.x, .16f, 100.44f));
             yield return WalkTo(player, input, foot);
             if (Vector2.Distance(new Vector2(foot.x, foot.z), new Vector2(player.transform.position.x, player.transform.position.z)) > .65f)
             {

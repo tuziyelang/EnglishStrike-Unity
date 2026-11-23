@@ -140,9 +140,9 @@ namespace EnglishStrike.Editor
             var flash = GameObject.CreatePrimitive(PrimitiveType.Quad);
             flash.name = "Rotary muzzle burst";
             flash.layer = layer;
-            flash.transform.SetParent(muzzle, false);
-            flash.transform.localPosition = Vector3.forward * .02f;
-            flash.transform.localScale = Vector3.one * .13f;
+            flash.transform.SetParent(root, false);
+            flash.transform.localPosition = root.InverseTransformPoint(muzzle.position) + Vector3.forward * .02f;
+            flash.transform.localScale = Vector3.one * .14f;
             UnityEngine.Object.DestroyImmediate(flash.GetComponent<Collider>());
             var rendererFlash = flash.GetComponent<MeshRenderer>();
             rendererFlash.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(
