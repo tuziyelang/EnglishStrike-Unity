@@ -18,7 +18,7 @@ namespace EnglishStrike
             public float meanFrameMs, p95FrameMs, p99FrameMs, movedMetres;
             public float streetWalkMetres, streetWalkEndZ;
             public long shots;
-            public bool screenshotSaved;
+            public bool screenshotSaved, aimScreenshotSaved;
         }
         int errors;
         readonly List<float> frames = new List<float>();
@@ -72,6 +72,18 @@ namespace EnglishStrike
             ScreenCapture.CaptureScreenshot(screenshot);
             float deadline = Time.realtimeSinceStartup + 5;
             while (!File.Exists(screenshot) && Time.realtimeSinceStartup < deadline) yield return null;
+            bool captureAim = Array.IndexOf(args, "--es-fab-ads") >= 0;
+            string aimScreenshot = Path.Combine(folder, "runtime-aim.png");
+            if (captureAim && input)
+            {
+                input.SetButton("Aim", true);
+                yield return new WaitForSecondsRealtime(.65f);
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(aimScreenshot);
+                deadline = Time.realtimeSinceStartup + 5;
+                while (!File.Exists(aimScreenshot) && Time.realtimeSinceStartup < deadline) yield return null;
+                input.ClearTouch();
+            }
             frames.Sort();
             float sum = 0; foreach (float frame in frames) sum += frame;
             int sentries = 0, drones = 0, visibleRobotRenderers = 0;
@@ -94,6 +106,7 @@ namespace EnglishStrike
                 meanFrameMs = frames.Count > 0 ? sum / frames.Count : 0,
                 p95FrameMs = Percentile(.95f), p99FrameMs = Percentile(.99f),
                 movedMetres = moved, shots = shots, screenshotSaved = File.Exists(screenshot),
+                aimScreenshotSaved = captureAim && File.Exists(aimScreenshot),
                 note = "12-second scripted local Windows development-player smoke run; sampled frame intervals, not GPU timings or a complete performance/visual acceptance test. Static robot candidates have no skeletal animation."
             };
             bool streetTest = Array.IndexOf(args, "--es-street-walk") >= 0;
@@ -115,6 +128,7 @@ namespace EnglishStrike
             File.WriteAllText(Path.Combine(folder, "runtime-report.json"), JsonUtility.ToJson(report, true));
             Debug.Log("ES_LOCAL_RUNTIME: moved=" + moved + " shots=" + shots + " errors=" + errors);
             bool passed = errors == 0 && moved > .2f && shots > 0 && report.screenshotSaved;
+            if (captureAim) passed &= report.aimScreenshotSaved;
             if (streetTest) passed &= report.streetWalkMetres >= 95 && report.onScreenTouchControls == 0;
             Application.Quit(passed ? 0 : 2);
         }

@@ -1,0 +1,8 @@
+FPS Guns 4K - Rifle 1 by Heart State Games
+https://www.fab.com/listings/a7e70f32-2091-416c-8da9-1546b4dff1bb
+Fab Standard License: https://www.fab.com/eula
+
+Original FBX archive: fps_guns_4k_rifle_1.zip
+SHA-256: CEA0D471FEE1D7E2D19AA931FE78E8B737293A400393B768ABCEC35A7E5857B7
+
+Changes for English Strike: grouped static view mesh, URP materials, 2K maximum texture import, and a first-person mount in the separate review scene.

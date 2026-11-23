@@ -16,6 +16,7 @@ namespace EnglishStrike
     {
         public GameSession session;
         [SerializeField] bool preferDesktopLayout;
+        [SerializeField] string weaponDisplayName = "XR24 / TRAINING";
         bool desktopLayout;
         RectTransform safe, menu;
         Text menuTitle, error;
@@ -337,7 +338,7 @@ namespace EnglishStrike
             var damage = Panel("DamageFlash", safe, Vector2.zero, Vector2.one, new Color(.8f, .05f, .08f, .16f)).GetComponent<Image>();
             TacticalPalette.Decorate(damage);
             combat.Bind(objective, score, hp, fill, ammo, weapon, reload, reticle, hit, damage);
-            combat.SetWeaponName("XR24 / TRAINING");
+            combat.SetWeaponName(weaponDisplayName);
         }
         // A white UI sprite gives Image.Filled a real source without a new asset dependency.
         Sprite solidSprite;

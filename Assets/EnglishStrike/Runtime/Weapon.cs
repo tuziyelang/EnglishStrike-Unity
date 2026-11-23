@@ -12,6 +12,7 @@ namespace EnglishStrike
         public AudioClip shotClip, reloadClip, dryClip;
         public ParticleSystem muzzleFlash;
         public float damage = 22, fireInterval = .115f, reloadSeconds = 1.65f, range = 100;
+        [SerializeField] Vector3 aimModelPosition = new Vector3(-.01f, -.15f, .42f);
         public AmmoState Ammo { get; private set; }
         Vector3 hipPosition, poseKick;
         Quaternion hipRotation;
@@ -47,10 +48,9 @@ namespace EnglishStrike
             float fov = input.Aim ? 48 : motor.Sprinting ? 79 : 72;
             motor.viewCamera.fieldOfView = Mathf.Lerp(motor.viewCamera.fieldOfView, fov, 12 * Time.deltaTime);
             poseKick = Vector3.Lerp(poseKick, Vector3.zero, 13 * Time.deltaTime);
-            Vector3 ads = new Vector3(-.01f, -.15f, .42f);
             float cycle = Ammo.Reloading ? Mathf.Sin(ReloadProgress * Mathf.PI) : 0;
             Vector3 bob = motor.Moving && motor.Grounded ? new Vector3(Mathf.Sin(Time.time * 9) * .008f, Mathf.Cos(Time.time * 18) * .006f, 0) : Vector3.zero;
-            Vector3 target = (input.Aim ? ads : hipPosition) + poseKick + bob + Vector3.down * cycle * .18f;
+            Vector3 target = (input.Aim ? aimModelPosition : hipPosition) + poseKick + bob + Vector3.down * cycle * .18f;
             model.localPosition = Vector3.Lerp(model.localPosition, target, 16 * Time.deltaTime);
             model.localRotation = Quaternion.Slerp(model.localRotation, hipRotation * Quaternion.Euler(cycle * 35, 0, -cycle * 23), 12 * Time.deltaTime);
         }
