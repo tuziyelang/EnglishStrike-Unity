@@ -176,6 +176,16 @@ namespace EnglishStrike.Editor
                     if (!mesh || mesh.vertexCount == 0 || mesh.uv == null ||
                         mesh.uv.Length != mesh.vertexCount)
                         throw new InvalidDataException("Laser OBJ missing complete UV0 on an imported mesh.");
+                    var normals = mesh.normals;
+                    if (normals == null || normals.Length != mesh.vertexCount)
+                        throw new InvalidDataException("Laser OBJ missing complete vertex normals.");
+                    foreach (var normal in normals)
+                    {
+                        if (float.IsNaN(normal.x) || float.IsNaN(normal.y) || float.IsNaN(normal.z) ||
+                            float.IsInfinity(normal.x) || float.IsInfinity(normal.y) || float.IsInfinity(normal.z) ||
+                            normal.sqrMagnitude < 0.0001f)
+                            throw new InvalidDataException("Laser OBJ contains invalid vertex normals.");
+                    }
                     for (int i = 0; i < mesh.subMeshCount; i++)
                     {
                         if (mesh.GetTopology(i) != MeshTopology.Triangles ||
