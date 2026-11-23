@@ -16,6 +16,7 @@ namespace EnglishStrike
         public AmmoState Ammo { get; private set; }
         Vector3 hipPosition, poseKick;
         Quaternion hipRotation;
+        FirstPersonRiflePresentation firstPerson;
         float nextShot, reloadStart, dryUntil;
         Coroutine reloadRoutine;
         public long LastShotId { get; private set; }
@@ -25,6 +26,7 @@ namespace EnglishStrike
             Ammo = new AmmoState(24, 24, 144);
             hipPosition = model.localPosition;
             hipRotation = model.localRotation;
+            firstPerson = GetComponent<FirstPersonRiflePresentation>();
             var mount = GetComponent<UI.WeaponMountPoint>();
             if (!mount) mount = gameObject.AddComponent<UI.WeaponMountPoint>();
             mount.Initialize(model, muzzle);
@@ -45,8 +47,15 @@ namespace EnglishStrike
         void LateUpdate()
         {
             if (Time.timeScale == 0) return;
-            float fov = input.Aim ? 48 : motor.Sprinting ? 79 : 72;
+            bool aiming = input.Aim && (!firstPerson || !Ammo.Reloading);
+            float fov = aiming ? 48 : motor.Sprinting ? 79 : 72;
             motor.viewCamera.fieldOfView = Mathf.Lerp(motor.viewCamera.fieldOfView, fov, 12 * Time.deltaTime);
+            if (firstPerson)
+            {
+                firstPerson.Present(aiming, motor.Moving && motor.Grounded, motor.Sprinting,
+                    Ammo.Reloading, ReloadProgress, LastShotId);
+                return;
+            }
             poseKick = Vector3.Lerp(poseKick, Vector3.zero, 13 * Time.deltaTime);
             float cycle = Ammo.Reloading ? Mathf.Sin(ReloadProgress * Mathf.PI) : 0;
             Vector3 bob = motor.Moving && motor.Grounded ? new Vector3(Mathf.Sin(Time.time * 9) * .008f, Mathf.Cos(Time.time * 18) * .006f, 0) : Vector3.zero;
@@ -69,7 +78,7 @@ namespace EnglishStrike
             Play(shotClip, 1);
             if (muzzleFlash) muzzleFlash.Play();
             motor.Recoil(input.Aim ? .65f : 1.1f);
-            poseKick += new Vector3(Random.Range(-.008f, .008f), .012f, -.055f);
+            if (!firstPerson) poseKick += new Vector3(Random.Range(-.008f, .008f), .012f, -.055f);
             Vector3 origin = motor.viewCamera.transform.position;
             float spread = input.Aim ? .001f : motor.Moving ? .014f : .007f;
             var cam = motor.viewCamera.transform;
@@ -105,7 +114,8 @@ namespace EnglishStrike
                     CombatFx.Current?.Impact(hit.point, hit.normal);
                 }
             }
-            CombatFx.Current?.Trace(barrel, end, new Color(.25f, .85f, 1));
+            if (!firstPerson)
+                CombatFx.Current?.Trace(barrel, end, new Color(.25f, .85f, 1));
         }
         public void StartReload()
         {

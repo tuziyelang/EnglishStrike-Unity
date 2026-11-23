@@ -53,7 +53,7 @@ namespace EnglishStrike.Editor
             LocalWindowsWorkflow.BuildWindows(Scene, "Builds/WindowsFabRifle", "English Strike Fab Rifle Review", Notices);
         }
 
-        static void ConfigureGeometry(Transform view, Weapon weapon)
+        internal static void ConfigureGeometry(Transform view, Weapon weapon)
         {
             var source = view.GetComponentsInChildren<Transform>(true);
             var origin = source.Single(node => node.name == "PreviewOrigin");

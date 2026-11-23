@@ -336,7 +336,7 @@ namespace EnglishStrike
             Button("30 FPS", content, .33f, .23f, .59f, .275f, () => SetFps(30));
             Button("60 FPS", content, .62f, .23f, .88f, .275f, () => SetFps(60));
             Label("Desktop", content, new Vector2(.10f,.09f), new Vector2(.88f,.203f), 19, TextAnchor.MiddleLeft).text =
-                "WASD  Move     Mouse  Aim     Left click  Fire\nR  Reload     H  Hint     T  Replay     Esc  Pause";
+                "WASD  Move     Mouse  Look     RMB  Aim     LMB  Fire\nR  Reload     H  Hint     T  Replay     Esc  Pause";
             error = Label("SaveError", content, new Vector2(.10f,.03f), new Vector2(.88f,.082f), 17, TextAnchor.MiddleLeft);
             error.color = new Color(.92f, .82f, .63f);
         }

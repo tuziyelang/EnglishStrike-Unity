@@ -19,6 +19,8 @@ namespace EnglishStrike
             public float streetWalkMetres, streetWalkEndZ;
             public long shots;
             public bool screenshotSaved, aimScreenshotSaved, pauseScreenshotSaved, pauseAndResumeWorked;
+            public bool armsRendered, recoilChecked, reloadChecked, followUpShot;
+            public float magazineTravel;
             public int visibleAnswerMarkers;
         }
         int errors;
@@ -131,6 +133,13 @@ namespace EnglishStrike
                 pauseAndResumeWorked = pauseWorked, visibleAnswerMarkers = answerMarkers,
                 note = "12-second scripted local Windows smoke run. Frame intervals are sampled on this PC. Static robot candidates have no skeletal animation."
             };
+            bool rifletest = Array.IndexOf(args, "--es-rifle-check") >= 0;
+            if (rifletest && weapon && input)
+            {
+                var rifle = weapon.GetComponent<FirstPersonRiflePresentation>();
+                if (rifle)
+                    yield return CheckFirstPerson(report, input, weapon, rifle, folder);
+            }
             bool streetTest = Array.IndexOf(args, "--es-street-walk") >= 0;
             if (streetTest && motor && input)
             {
@@ -152,8 +161,66 @@ namespace EnglishStrike
             bool passed = errors == 0 && moved > .2f && shots > 0 && report.screenshotSaved;
             if (captureAim) passed &= report.aimScreenshotSaved;
             if (checkHud) passed &= report.pauseScreenshotSaved && report.pauseAndResumeWorked && report.visibleAnswerMarkers > 0 && report.onScreenTouchControls == 0;
+            if (rifletest) passed &= report.armsRendered && report.recoilChecked && report.reloadChecked && report.followUpShot;
             if (streetTest) passed &= report.streetWalkMetres >= 95 && report.onScreenTouchControls == 0;
             Application.Quit(passed ? 0 : 2);
+        }
+
+        static IEnumerator CheckFirstPerson(Report report, InputRouter input, Weapon weapon,
+            FirstPersonRiflePresentation rifle, string folder)
+        {
+            report.armsRendered = rifle.ArmsVisible;
+            var firstShot = weapon.LastShotId;
+            input.SetButton("Fire", true);
+            float deadline = Time.realtimeSinceStartup + 1;
+            while (weapon.LastShotId == firstShot && Time.realtimeSinceStartup < deadline) yield return null;
+            input.SetButton("Fire", false);
+            yield return new WaitForEndOfFrame();
+            report.recoilChecked = weapon.LastShotId > firstShot && rifle.RecoilAmount > .2f;
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder, "firing.png"));
+            yield return new WaitForSecondsRealtime(.22f);
+
+            int before = weapon.Ammo.Magazine;
+            int reserve = weapon.Ammo.Reserve;
+            input.SetButton("Reload", true);
+            deadline = Time.realtimeSinceStartup + 4;
+            while (!weapon.Ammo.Reloading && Time.realtimeSinceStartup < deadline) yield return null;
+            bool sentFirstFrame = false, sentSecondFrame = false;
+            float nextCapture = 0;
+            int frameNumber = 0;
+            string frameFolder = Path.Combine(folder, "reload-frames");
+            Directory.CreateDirectory(frameFolder);
+            while (weapon.Ammo.Reloading && Time.realtimeSinceStartup < deadline)
+            {
+                yield return new WaitForEndOfFrame();
+                report.magazineTravel = Mathf.Max(report.magazineTravel, rifle.MagazineTravel);
+                float progress = weapon.ReloadProgress;
+                if (progress >= nextCapture && frameNumber < 25)
+                {
+                    ScreenCapture.CaptureScreenshot(Path.Combine(frameFolder, $"frame-{frameNumber++:00}.png"));
+                    nextCapture = progress + .04f;
+                }
+                if (!sentFirstFrame && progress >= .39f)
+                {
+                    ScreenCapture.CaptureScreenshot(Path.Combine(folder, "reload-out.png"));
+                    sentFirstFrame = true;
+                }
+                if (!sentSecondFrame && progress >= .64f)
+                {
+                    ScreenCapture.CaptureScreenshot(Path.Combine(folder, "reload-in.png"));
+                    sentSecondFrame = true;
+                }
+                yield return null;
+            }
+            int loaded = weapon.Ammo.Magazine - before;
+            report.reloadChecked = report.magazineTravel > .15f && loaded > 0 && reserve - weapon.Ammo.Reserve == loaded
+                && !weapon.Ammo.Reloading && sentFirstFrame && sentSecondFrame;
+            firstShot = weapon.LastShotId;
+            input.SetButton("Fire", true);
+            deadline = Time.realtimeSinceStartup + 1;
+            while (weapon.LastShotId == firstShot && Time.realtimeSinceStartup < deadline) yield return null;
+            input.ClearTouch();
+            report.followUpShot = weapon.LastShotId > firstShot;
         }
         float Percentile(float p) => frames.Count == 0 ? 0 : frames[Mathf.Clamp(Mathf.CeilToInt(frames.Count * p) - 1, 0, frames.Count - 1)];
     }
