@@ -517,10 +517,10 @@ namespace EnglishStrike
             return button;
         }
         /// <summary>Learning assistance only. No button can submit an answer.</summary>
-        public void ShowListeningRadio(string english, string chinese, Action onReplay, Action onHints, bool hints)
+        public void ShowListeningRadio(string english, string chinese, Action onReplay, Action onHints, bool hints, bool textPrompt = false)
         {
             var model = session.listening ? session.listening.Model : null;
-            listeningCard.ShowQuestion(english, chinese, model?.RoundIndex ?? 0, model?.RoundCount ?? 0, hints, onReplay, onHints);
+            listeningCard.ShowQuestion(english, chinese, model?.RoundIndex ?? 0, model?.RoundCount ?? 0, hints, onReplay, onHints, textPrompt);
         }
         public void HideRadio() { if (listeningCard) listeningCard.Hide(); }
         public void ShowCover()

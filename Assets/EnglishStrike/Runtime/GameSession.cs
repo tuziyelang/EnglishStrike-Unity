@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -16,6 +17,10 @@ namespace EnglishStrike
         public Transform extraction;
         public int enemyCount = 6;
         [SerializeField] Vector2 walkableStreetZ = new Vector2(-23, 23);
+        [SerializeField] Vector2 walkableStreetX = new Vector2(-17, 17);
+        [SerializeField] Vector2 walkableStreetY = new Vector2(-.2f, 3);
+        [SerializeField] bool desktopTextFallback, exploreAfterTraining;
+        public bool AllowListeningTextFallback => desktopTextFallback && !Application.isMobilePlatform;
         public SaveData Data { get; private set; }
         public bool Paused { get; private set; }
         public bool Won => listening && listening.Complete;
@@ -37,7 +42,11 @@ namespace EnglishStrike
         {
             Current = this;
             Time.timeScale = 1;
-            repository = new SaveRepository(Application.persistentDataPath);
+            var args = Environment.GetCommandLineArgs();
+            int testSave = Array.IndexOf(args, "--es-test-save");
+            string saveFolder = testSave >= 0 && testSave + 1 < args.Length && Array.IndexOf(args, "--es-local-smoke") >= 0
+                ? args[testSave + 1] : Application.persistentDataPath;
+            repository = new SaveRepository(saveFolder);
             Data = repository.Load();
             SaveError = repository.LastError;
             Screen.orientation = ScreenOrientation.LandscapeLeft;
@@ -57,7 +66,9 @@ namespace EnglishStrike
             bool firstListeningEntry = string.IsNullOrEmpty(Data.listening.deckId);
             if (firstListeningEntry) position = new Vector3(0, .1f, -16);
             // Protect against an old/corrupt position outside this prototype's arena.
-            if (Mathf.Abs(position.x) > 17 || position.z < walkableStreetZ.x || position.z > walkableStreetZ.y || position.y < -.2f || position.y > 3)
+            if (position.x < walkableStreetX.x || position.x > walkableStreetX.y ||
+                position.z < walkableStreetZ.x || position.z > walkableStreetZ.y ||
+                position.y < walkableStreetY.x || position.y > walkableStreetY.y)
                 position = new Vector3(0, .1f, -16);
             player.Teleport(position, firstListeningEntry ? 0 : Data.yaw);
             player.GetComponent<Health>().Restore(Data.health);
@@ -68,7 +79,7 @@ namespace EnglishStrike
             Debug.Log("ES_START: completedSave=" + Won + " frame=" + Time.frameCount);
             bool bypass = skipCoverOnNextScene;
             skipCoverOnNextScene = false;
-            if (Won) { SetPause(true, "completed-save"); hud.ShowMenu("LISTENING TRAINING COMPLETE"); }
+            if (Won && !exploreAfterTraining) { SetPause(true, "completed-save"); hud.ShowMenu("LISTENING TRAINING COMPLETE"); }
             else if (ShouldShowCoverOnBoot(Application.isMobilePlatform, Won, bypass))
             {
                 SetPause(true, "mobile-title");
@@ -79,7 +90,7 @@ namespace EnglishStrike
         }
         void Update()
         {
-            if (input.PausePressed && !Won && !player.GetComponent<Health>().Dead) TogglePause("desktop-input");
+            if (input.PausePressed && (!Won || exploreAfterTraining) && !player.GetComponent<Health>().Dead) TogglePause("desktop-input");
             if (Time.unscaledTime >= saveAt)
             {
                 if (!player.GetComponent<Health>().Dead) Save();
@@ -127,7 +138,7 @@ namespace EnglishStrike
         }
         public void Continue()
         {
-            if (Won) { NewRun(); return; }
+            if (Won && !exploreAfterTraining) { NewRun(); return; }
             if (player.GetComponent<Health>().Dead) { Respawn(); return; }
             SetPause(false); hud.HideMenu();
             listening.Resume();
@@ -135,7 +146,9 @@ namespace EnglishStrike
         public void FinishListening()
         {
             if (!Won) return;
-            hud.HideRadio(); SetPause(true, "listening-complete"); hud.ShowMenu("LISTENING TRAINING COMPLETE");
+            hud.HideRadio();
+            if (exploreAfterTraining) return;
+            SetPause(true, "listening-complete"); hud.ShowMenu("LISTENING TRAINING COMPLETE");
         }
         public void TogglePause(string reason = "pause-button")
         {

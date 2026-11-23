@@ -19,10 +19,11 @@ namespace EnglishStrike.UI
             progressLabel = progress; hintButtonLabel = hintCaption; replayButton = replayControl; hintButton = hintControl;
             replayButton.onClick.AddListener(Replay); hintButton.onClick.AddListener(ToggleHints);
         }
-        public void ShowQuestion(string english, string chinese, int index, int count, bool hintsOn, Action onReplay, Action onHints)
+        public void ShowQuestion(string english, string chinese, int index, int count, bool hintsOn, Action onReplay, Action onHints,
+            bool textPrompt = false)
         {
             replay = onReplay; hints = onHints;
-            speakerLabel.text = keyboardLabels ? "Listening" : "TOBY / LISTEN & SHOOT";
+            speakerLabel.text = textPrompt ? "Read & shoot" : keyboardLabels ? "Listening" : "TOBY / LISTEN & SHOOT";
             questionLabel.text = keyboardLabels && english?.StartsWith("VOICE NOT READY", StringComparison.Ordinal) == true ? "Audio unavailable" : english;
             hintLabel.text = hintsOn ? chinese : keyboardLabels ? string.Empty : "Aim at the matching robot. Shoot to answer.";
             hintButtonLabel.text = keyboardLabels ? (hintsOn ? "H  Hide hint" : "H  Hint") : hintsOn ? "HINT ON" : "HINT";

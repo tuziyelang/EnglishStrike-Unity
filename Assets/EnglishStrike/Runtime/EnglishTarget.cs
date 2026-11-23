@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -13,6 +14,11 @@ namespace EnglishStrike
         Text desktopLabel;
         GameHud desktopHud;
         Transform visual;
+        EnemyBrain brain;
+        Coroutine knockout;
+        Quaternion standingRotation;
+        Vector3 standingPosition;
+        bool knockedDown, restoreBrain;
         float markerHeight;
         Renderer[] body;
         Collider[] hitboxes;
@@ -24,7 +30,9 @@ namespace EnglishStrike
             director = owner; RoundToken = token; AnswerId = answerId;
             if (body == null)
             {
-                body = GetComponent<EnemyBrain>().visual.GetComponentsInChildren<Renderer>(true);
+                brain = GetComponent<EnemyBrain>();
+                visual = brain.visual;
+                body = visual.GetComponentsInChildren<Renderer>(true);
                 originalRendererVisibility = new bool[body.Length];
                 for (int i = 0; i < body.Length; i++)
                     originalRendererVisibility[i] = body[i] && body[i].enabled;
@@ -40,8 +48,6 @@ namespace EnglishStrike
             {
                 desktopHud = game.hud;
                 desktopLabel = desktopHud.CreateDesktopAnswerMarker();
-                var brain = GetComponent<EnemyBrain>();
-                visual = brain.visual;
                 float top = visual.position.y + 1f;
                 foreach (var renderer in body)
                     if (renderer && renderer.enabled) top = Mathf.Max(top, renderer.bounds.max.y);
@@ -69,6 +75,14 @@ namespace EnglishStrike
         }
         public void SetSolved(bool solved)
         {
+            if (!solved && knockedDown)
+            {
+                if (knockout != null) StopCoroutine(knockout);
+                knockout = null;
+                visual.SetLocalPositionAndRotation(standingPosition, standingRotation);
+                brain.enabled = restoreBrain;
+                knockedDown = false;
+            }
             // Preserve intentionally hidden art-only legacy meshes across rounds.
             // A new imported Sentry mesh is visible, but the original low-poly
             // renderers must NOT be resurrected when SetSolved(false) runs.
@@ -80,6 +94,36 @@ namespace EnglishStrike
                     if (hitboxes[i]) hitboxes[i].enabled = !solved && originalColliderVisibility[i];
             if (label) label.gameObject.SetActive(!solved);
             if (desktopLabel) desktopLabel.gameObject.SetActive(!solved);
+        }
+
+        public void PlayKnockout()
+        {
+            if (knockedDown) return;
+            knockedDown = true;
+            standingPosition = visual.localPosition;
+            standingRotation = visual.localRotation;
+            restoreBrain = brain.enabled;
+            if (restoreBrain) brain.enabled = false;
+            var agent = brain.GetComponent<UnityEngine.AI.NavMeshAgent>();
+            if (agent.isOnNavMesh) agent.isStopped = true;
+            foreach (var hitbox in hitboxes) if (hitbox) hitbox.enabled = false;
+            if (label) label.gameObject.SetActive(false);
+            if (desktopLabel) desktopLabel.gameObject.SetActive(false);
+            knockout = StartCoroutine(Fall());
+        }
+
+        IEnumerator Fall()
+        {
+            const float duration = .35f;
+            for (float time = 0; time < duration; time += Time.deltaTime)
+            {
+                float progress = time / duration;
+                visual.localRotation = standingRotation * Quaternion.Euler(77 * progress * progress, 0, 11 * progress);
+                visual.localPosition = standingPosition + new Vector3(0, -.22f, -.44f) * progress;
+                yield return null;
+            }
+            SetSolved(true);
+            knockout = null;
         }
         void LateUpdate()
         {

@@ -14,6 +14,7 @@ namespace EnglishStrike
         bool resumeAfterPause;
         public bool IsPlaying => source && source.isPlaying;
         public AudioClip CurrentClip => source ? source.clip : null;
+        public float PlaybackSeconds => CurrentClip ? source.timeSamples / (float)CurrentClip.frequency : 0;
         public bool OutputReady => source && source.isActiveAndEnabled && source.volume > 0 && AudioListener.volume > 0 && !AudioListener.pause;
 
         void Awake()

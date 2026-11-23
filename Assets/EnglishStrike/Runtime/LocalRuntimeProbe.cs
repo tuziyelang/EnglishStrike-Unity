@@ -22,6 +22,9 @@ namespace EnglishStrike
             public bool armsRendered, recoilChecked, reloadChecked, followUpShot;
             public float magazineTravel;
             public int visibleAnswerMarkers;
+            public bool listeningReady, textFallback, wrongHitRegistered, targetKnockedDown, trainingComplete, towerEntered, towerSavePosition;
+            public int correctRobotHits, enteredStreetRooms;
+            public Vector3 towerPosition;
         }
         int errors;
         readonly List<float> frames = new List<float>();
@@ -40,6 +43,7 @@ namespace EnglishStrike
         IEnumerator Start()
         {
             var args = Environment.GetCommandLineArgs();
+            bool wuhanTest = Array.IndexOf(args, "--es-wuhan-check") >= 0;
             int index = Array.IndexOf(args, "--es-report");
             string folder = index >= 0 && index + 1 < args.Length ? args[index + 1] : Path.Combine(Application.persistentDataPath, "LocalProbe");
             Directory.CreateDirectory(folder);
@@ -51,7 +55,7 @@ namespace EnglishStrike
             var motor = FindFirstObjectByType<FpsMotor>();
             var weapon = FindFirstObjectByType<Weapon>();
             // Keep this explicit diagnostic repeatable without altering normal boot/save behavior.
-            if (motor) motor.Teleport(new Vector3(0, .1f, -16), 0);
+            if (motor) motor.Teleport(new Vector3(0, .1f, -16), wuhanTest ? 151 : 0);
             yield return null;
             Vector3 start = motor ? motor.transform.position : Vector3.zero;
             long initialShots = weapon ? weapon.LastShotId : 0;
@@ -70,6 +74,11 @@ namespace EnglishStrike
             if (input) input.ClearTouch();
             float moved = motor ? Vector3.Distance(start, motor.transform.position) : 0;
             long shots = weapon ? weapon.LastShotId - initialShots : 0;
+            if (wuhanTest && motor)
+            {
+                motor.Teleport(new Vector3(0, .1f, -12.75f), 0);
+                yield return new WaitForSecondsRealtime(.20f);
+            }
             string screenshot = Path.Combine(folder, "runtime.png");
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(screenshot);
@@ -133,6 +142,8 @@ namespace EnglishStrike
                 pauseAndResumeWorked = pauseWorked, visibleAnswerMarkers = answerMarkers,
                 note = "12-second scripted local Windows smoke run. Frame intervals are sampled on this PC. Static robot candidates have no skeletal animation."
             };
+            if (wuhanTest && session)
+                yield return CheckListening(report, session, folder);
             bool rifletest = Array.IndexOf(args, "--es-rifle-check") >= 0;
             if (rifletest && weapon && input)
             {
@@ -155,6 +166,8 @@ namespace EnglishStrike
                 report.streetWalkEndZ = motor.transform.position.z;
                 report.streetWalkMetres = report.streetWalkEndZ - streetStart;
             }
+            if (wuhanTest && session)
+                yield return CheckExploration(report, session, folder);
             report.errors = errors;
             File.WriteAllText(Path.Combine(folder, "runtime-report.json"), JsonUtility.ToJson(report, true));
             Debug.Log("ES_LOCAL_RUNTIME: moved=" + moved + " shots=" + shots + " errors=" + errors);
@@ -163,7 +176,164 @@ namespace EnglishStrike
             if (checkHud) passed &= report.pauseScreenshotSaved && report.pauseAndResumeWorked && report.visibleAnswerMarkers > 0 && report.onScreenTouchControls == 0;
             if (rifletest) passed &= report.armsRendered && report.recoilChecked && report.reloadChecked && report.followUpShot;
             if (streetTest) passed &= report.streetWalkMetres >= 95 && report.onScreenTouchControls == 0;
+            if (wuhanTest) passed &= report.listeningReady && report.textFallback && report.wrongHitRegistered &&
+                report.targetKnockedDown && report.correctRobotHits == 5 && report.trainingComplete &&
+                report.enteredStreetRooms == 4 && report.towerEntered && report.towerSavePosition;
             Application.Quit(passed ? 0 : 2);
+        }
+
+        static IEnumerator CheckListening(Report report, GameSession game, string folder)
+        {
+            var director = game.listening;
+            var model = director.Model;
+            if (model == null) yield break;
+            report.listeningReady = model.State == ListeningCombatModel.Phase.AwaitShot;
+            game.voice.SetVolume(0);
+            director.Replay();
+            yield return null;
+            report.textFallback = director.ShowingTextPrompt && model.State == ListeningCombatModel.Phase.AwaitShot;
+            string question = model.CurrentRound?.questionId;
+            var wrong = FindTarget(director, false);
+            if (!wrong) yield break;
+            int xp = game.Data.experience;
+            int previousWrong = game.Data.english.Find(value => value.id == question)?.incorrect ?? 0;
+            yield return ShootRobot(game, wrong);
+            var progress = game.Data.english.Find(value => value.id == question);
+            report.wrongHitRegistered = progress != null && progress.incorrect == previousWrong + 1 && game.Data.experience == xp;
+
+            for (int round = 0; round < model.RoundCount; round++)
+            {
+                var deadline = Time.realtimeSinceStartup + 4f;
+                while (model.State != ListeningCombatModel.Phase.AwaitShot && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                if (model.State != ListeningCombatModel.Phase.AwaitShot) break;
+                var correct = FindTarget(director, true);
+                if (!correct) break;
+                var brain = correct.GetComponent<EnemyBrain>();
+                var standing = brain.visual.localRotation;
+                int before = game.Data.experience;
+                yield return ShootRobot(game, correct);
+                if (game.Data.experience != before + ListeningCombatModel.CorrectXp) break;
+                report.correctRobotHits++;
+                if (round == 0)
+                {
+                    yield return new WaitForSecondsRealtime(.23f);
+                    report.targetKnockedDown = Quaternion.Angle(brain.visual.localRotation, standing) > 15 &&
+                        !Array.Exists(correct.GetComponentsInChildren<Collider>(), item => item.enabled);
+                    yield return new WaitForEndOfFrame();
+                    ScreenCapture.CaptureScreenshot(Path.Combine(folder, "robot-knockout.png"));
+                }
+            }
+            float finishAt = Time.realtimeSinceStartup + 5;
+            while (!game.Won && Time.realtimeSinceStartup < finishAt) yield return null;
+            report.trainingComplete = game.Won && !game.Paused;
+            game.voice.SetVolume(game.Data.settings.voiceVolume);
+        }
+
+        static EnglishTarget FindTarget(ListeningCombatDirector director, bool correct)
+        {
+            if (director.Model.CurrentRound == null) return null;
+            string answer = director.Model.CurrentRound.correctAnswerId;
+            foreach (var target in director.Targets)
+                if ((target.AnswerId == answer) == correct) return target;
+            return null;
+        }
+
+        static IEnumerator ShootRobot(GameSession game, EnglishTarget target)
+        {
+            var motor = game.player;
+            var input = game.input;
+            motor.Teleport(new Vector3(0, .1f, -16), 0);
+            input.SetButton("Aim", true);
+            yield return null;
+            motor.enabled = false;
+            var camera = motor.viewCamera.transform;
+            var hitboxes = target.GetComponentsInChildren<Collider>();
+            try
+            {
+                Collider torso = null;
+                float largest = 0;
+                foreach (var collider in hitboxes)
+                {
+                    Vector3 size = collider.bounds.size;
+                    float volume = size.x * size.y * size.z;
+                    if (collider.enabled && volume > largest) { torso = collider; largest = volume; }
+                }
+                if (!torso) yield break;
+                long before = game.weapon.LastShotId;
+                float deadline = Time.realtimeSinceStartup + .8f;
+                while (game.weapon.LastShotId == before && Time.realtimeSinceStartup < deadline)
+                {
+                    camera.rotation = Quaternion.LookRotation(torso.bounds.center - camera.position);
+                    input.SetButton("Fire", true);
+                    yield return null;
+                }
+            }
+            finally
+            {
+                input.ClearTouch();
+                motor.enabled = true;
+            }
+        }
+
+        static IEnumerator CheckExploration(Report report, GameSession game, string folder)
+        {
+            var motor = game.player;
+            var input = game.input;
+            for (int side = -1; side <= 1; side += 2)
+            for (int row = 0; row < 2; row++)
+            {
+                float z = (row == 0 ? -18.8f : 22f) + (side == 1 ? 2 : 0);
+                motor.Teleport(new Vector3(side * 13.5f, .19f, z), side * 90);
+                yield return null;
+                float until = Time.realtimeSinceStartup + 3.1f;
+                bool captured = false;
+                while (motor.transform.position.x * side < 20.34f && Time.realtimeSinceStartup < until)
+                {
+                    input.SetMove(Vector2.up);
+                    if (row == 0 && !captured && motor.transform.position.x * side >= 17.47f)
+                    {
+                        yield return new WaitForEndOfFrame();
+                        ScreenCapture.CaptureScreenshot(Path.Combine(folder, side < 0 ? "tea-house.png" : "bookshop.png"));
+                        captured = true;
+                    }
+                    yield return null;
+                }
+                input.ClearTouch();
+                if (motor.transform.position.x * side >= 20.29f && motor.Grounded) report.enteredStreetRooms++;
+                if (row == 0 && !captured)
+                {
+                    yield return new WaitForEndOfFrame();
+                    ScreenCapture.CaptureScreenshot(Path.Combine(folder, side < 0 ? "tea-house.png" : "bookshop.png"));
+                }
+                Debug.Log($"ES_WUHAN_ROOM: side={side} row={row} position={motor.transform.position}");
+            }
+            motor.Teleport(new Vector3(0, .1f, 55.6f), 0);
+            yield return new WaitForSecondsRealtime(.28f);
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder, "tower-approach.png"));
+            float limit = Time.realtimeSinceStartup + 12f;
+            while (motor.transform.position.z < 84 && Time.realtimeSinceStartup < limit)
+            {
+                input.SetMove(Vector2.up);
+                yield return null;
+            }
+            input.ClearTouch();
+            yield return new WaitForSecondsRealtime(.25f);
+            report.towerPosition = motor.transform.position;
+            report.towerEntered = motor.Grounded && report.towerPosition.z >= 83.9f && report.towerPosition.y > 3.25f;
+            game.Save();
+            var args = Environment.GetCommandLineArgs();
+            int testSave = Array.IndexOf(args, "--es-test-save");
+            if (testSave >= 0 && testSave + 1 < args.Length)
+            {
+                var restored = new SaveRepository(args[testSave + 1]).Load();
+                report.towerSavePosition = game.SaveError == null &&
+                    Mathf.Abs(restored.z - report.towerPosition.z) < .15f && restored.y > 3.25f;
+            }
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder, "tower-interior.png"));
+            yield return new WaitForSecondsRealtime(.24f);
         }
 
         static IEnumerator CheckFirstPerson(Report report, InputRouter input, Weapon weapon,

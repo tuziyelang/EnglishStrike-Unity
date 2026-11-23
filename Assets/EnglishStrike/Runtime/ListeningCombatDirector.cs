@@ -19,6 +19,8 @@ namespace EnglishStrike
         // Listening-mode hint flag is session-local and defaults to OFF, so the
         // English question text is hidden even for old saves with chineseHelp=true.
         bool hintsOn;
+        bool textPrompt;
+        public bool ShowingTextPrompt => textPrompt;
 
         public void Initialize(GameSession game)
         {
@@ -58,6 +60,7 @@ namespace EnglishStrike
             Debug.Log("ES_LISTENING_ROUND: " + Model.CurrentRound.questionId + " prompt=" + Model.CurrentRound.voicePhraseId);
             feedback = null;
             hintsOn = false;
+            textPrompt = false;
             // Shuffle labels, and avoid a fixed correct lane across consecutive rounds.
             var answers = (string[])Model.CurrentRound.answerIds.Clone();
             for (int i = answers.Length - 1; i > 0; i--)
@@ -91,9 +94,11 @@ namespace EnglishStrike
         public void Replay()
         {
             if (session.Paused || Model == null || InitializationError != null || !Model.BeginPrompt()) return;
+            textPrompt = false;
             if (sequence != null) StopCoroutine(sequence);
             session.voice.Stop();
-            sequence = StartCoroutine(Prompt());
+            var active = StartCoroutine(Prompt());
+            if (Model.State == ListeningCombatModel.Phase.VoicePrompt) sequence = active;
         }
 
         IEnumerator Prompt()
@@ -101,18 +106,28 @@ namespace EnglishStrike
             RefreshHud();
             bool started = session.voice.PlayPhrase(Model.CurrentRound.voicePhraseId);
             float heard = 0;
+            float sampled = 0;
+            double previous = AudioSettings.dspTime;
             if (started)
             {
                 while (session.Paused || session.voice.IsPlaying)
                 {
                     if (!session.Paused && !session.voice.OutputReady) { session.voice.Stop(); started = false; break; }
-                    if (!session.Paused) heard += Time.deltaTime;
+                    double now = AudioSettings.dspTime;
+                    if (!session.Paused)
+                    {
+                        heard += (float)Math.Max(0, now - previous);
+                        sampled = Mathf.Max(sampled, session.voice.PlaybackSeconds);
+                    }
+                    previous = now;
                     yield return null;
                 }
             }
-            bool finished = started && heard >= Mathf.Max(.1f, session.voice.CurrentClip.length - .12f);
-            Debug.Log("ES_LISTENING_AUDIO: started=" + started + " finished=" + finished + " heardSeconds=" + heard);
-            Model.FinishPrompt(finished);
+            bool finished = started && session.voice.CurrentClip &&
+                Mathf.Max(heard, sampled) >= Mathf.Max(.1f, session.voice.CurrentClip.length - .15f);
+            textPrompt = !finished && session.AllowListeningTextFallback;
+            Debug.Log("ES_LISTENING_AUDIO: started=" + started + " finished=" + finished + " heardSeconds=" + heard + " textFallback=" + textPrompt);
+            Model.FinishPrompt(finished || textPrompt);
             sequence = null;
             RefreshHud();
         }
@@ -134,7 +149,8 @@ namespace EnglishStrike
             }
             else
             {
-                target.SetSolved(true);
+                if (session.AllowListeningTextFallback) target.PlayKnockout();
+                else target.SetSolved(true);
                 session.weapon.Ammo.AddReserve(24);
                 session.hud.ShowAnswerFeedback(true, session.dialogue.GetPhrase(target.AnswerId).english);
                 feedback = "Correct! " + session.dialogue.GetPhrase(target.AnswerId).english + "  +25 XP";
@@ -174,10 +190,12 @@ namespace EnglishStrike
             else
             {
                 var phrase = session.dialogue.GetPhrase(Model.CurrentRound.voicePhraseId);
-                english = feedback ?? (hintsOn ? phrase.english : "Listen, find the answer and shoot");
+                english = feedback ?? (hintsOn || textPrompt ? phrase.english :
+                    !session.AllowListeningTextFallback ? "Listen, find the answer and shoot" :
+                    Model.State == ListeningCombatModel.Phase.VoicePrompt ? "Listen to the prompt" : "Shoot the matching robot");
                 if (hintsOn) chinese = phrase.chinese;
             }
-            session.hud.ShowListeningRadio(english, chinese, Replay, ToggleHints, hintsOn);
+            session.hud.ShowListeningRadio(english, chinese, Replay, ToggleHints, hintsOn, textPrompt);
         }
 
         void Update()

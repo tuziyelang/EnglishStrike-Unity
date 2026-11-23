@@ -101,9 +101,10 @@ namespace EnglishStrike
                 if (english)
                 {
                     var result = english.ReceiveShot(LastShotId);
-                    if (result == ListeningCombatModel.HitResult.Correct)
+                    if (result == ListeningCombatModel.HitResult.Correct ||
+                        result == ListeningCombatModel.HitResult.Wrong && GameSession.Current?.AllowListeningTextFallback == true)
                     {
-                        GameSession.Current?.hud?.HitMarker(true);
+                        GameSession.Current?.hud?.HitMarker(result == ListeningCombatModel.HitResult.Correct);
                         CombatFx.Current?.Impact(hit.point, hit.normal);
                     }
                 }

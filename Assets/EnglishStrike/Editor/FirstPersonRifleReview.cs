@@ -11,10 +11,10 @@ namespace EnglishStrike.Editor
     public static class FirstPersonRifleReview
     {
         const string Source = "Assets/EnglishStrike/Generated/WindowsFabRifleReview.unity";
-        const string Scene = "Assets/EnglishStrike/Generated/WindowsFirstPersonReview.unity";
+        internal const string Scene = "Assets/EnglishStrike/Generated/WindowsFirstPersonReview.unity";
         const string Folder = "Assets/EnglishStrike/ArtSource/FirstPersonReview/";
         const string FabMaterials = "Assets/EnglishStrike/ArtSource/FabRifleReview/";
-        const string Notices =
+        internal const string Notices =
             "\nFPS Guns 4K - Rifle 1 by Heart State Games, Fab Standard License.\n" +
             "https://www.fab.com/listings/a7e70f32-2091-416c-8da9-1546b4dff1bb\nhttps://www.fab.com/eula\n" +
             "FPS Arms (rigged only) by para, based on MakeHuman, CC0 1.0.\n" +
