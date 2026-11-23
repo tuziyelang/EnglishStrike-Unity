@@ -72,13 +72,6 @@ namespace EnglishStrike.Editor
                         canopy.Add(angle, offset, half, radius * .70f, edge, y + (center ? .15f : -.12f),
                             center ? 1.75f : 1.18f, detail, ochre, shadow);
                     }
-                    if (level == 0) continue;
-                    for (int i = -12; i <= 12; i++)
-                    {
-                        float x = i * radius * .062f;
-                        detail.Box(angle * new Vector3(x, y - 3.69f, radius * .805f),
-                            new Vector3(.07f, 1.03f, .09f), timber, angle);
-                    }
                 }
             }
             SaveRenderer(tower, "层叠起翘瓦檐", canopy.Finish(), glaze);
@@ -88,9 +81,9 @@ namespace EnglishStrike.Editor
                 cap.Add(Quaternion.Euler(0, 90 * side, 0), 0, 3.45f, .34f, 3.82f,
                     spring, .75f, detail, ochre, shadow, 2.12f);
             SaveRenderer(tower, "攒尖屋顶", cap.Finish(), glaze);
-            detail.Round(new Vector3(0, 48.12f, 0), new Vector3(1.52f, 1.42f, 1.52f), ochre);
-            detail.Round(new Vector3(0, 49.22f, 0), new Vector3(1.05f, 1.04f, 1.05f), ochre);
-            detail.Round(new Vector3(0, 49.93f, 0), new Vector3(.6f, .65f, .6f), red);
+            detail.Round(new Vector3(0, 48.12f, 0), new Vector3(2.05f, 1.82f, 2.05f), ochre);
+            detail.Round(new Vector3(0, 49.44f, 0), new Vector3(1.23f, 1.16f, 1.23f), ochre);
+            detail.Round(new Vector3(0, 50.26f, 0), new Vector3(.67f, .78f, .67f), red);
 
             foreach (float x in new[] { -9.7f, -5.4f, -2.1f, 2.1f, 5.4f, 9.7f })
             {
@@ -193,12 +186,33 @@ namespace EnglishStrike.Editor
                 Vector3 first = new Vector3(x, 4 + 7.3f * Mathf.Sin(a), -17 + 10 * Mathf.Cos(a));
                 Vector3 last = new Vector3(x, 4 + 7.3f * Mathf.Sin(b), -17 + 10 * Mathf.Cos(b));
                 detail.Beam(first, last, .76f, limestone);
-                float crest = Mathf.Max(first.y, last.y) + .31f;
-                detail.Box(new Vector3(x, (crest + 12.08f) * .5f, (first.z + last.z) * .5f),
-                    new Vector3(.94f, 12.08f - crest, Mathf.Abs(first.z - last.z) + .05f), limestone);
             }
+            SaveRenderer(bridge, "引桥拱肩连续石面", ArchSpandrels(), limestone);
             detail.Box(new Vector3(0, 12.35f, -17), new Vector3(14.7f, .73f, 23f), limestone);
             detail.Finish();
+        }
+
+        static Mesh ArchSpandrels()
+        {
+            var points = new List<Vector3>();
+            var faces = new List<int>();
+            foreach (float x in new[] { -7.37f, -6.43f, 6.43f, 7.37f })
+            for (int i = 0; i < 32; i++)
+            {
+                float a = Mathf.PI * i / 32, b = Mathf.PI * (i + 1) / 32;
+                float near = -17 + 10 * Mathf.Cos(a), far = -17 + 10 * Mathf.Cos(b);
+                int at = points.Count;
+                points.Add(new Vector3(x, 4.11f + 7.3f * Mathf.Sin(a), near));
+                points.Add(new Vector3(x, 4.11f + 7.3f * Mathf.Sin(b), far));
+                points.Add(new Vector3(x, 12.18f, far));
+                points.Add(new Vector3(x, 12.18f, near));
+                faces.AddRange(new[] { at, at + 1, at + 2, at, at + 2, at + 3 });
+            }
+            var mesh = new Mesh();
+            mesh.SetVertices(points);
+            mesh.SetTriangles(faces, 0);
+            mesh.RecalculateNormals();
+            return mesh;
         }
 
         static void Daylight()
