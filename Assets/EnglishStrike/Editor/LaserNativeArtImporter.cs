@@ -102,7 +102,18 @@ namespace EnglishStrike.Editor
                     using (var content = entry.Open())
                     using (var result = new MemoryStream())
                     {
-                        content.CopyTo(result);
+                        byte[] buffer = new byte[81920];
+                        int read;
+                        long total = 0;
+                        while ((read = content.Read(buffer, 0, buffer.Length)) > 0)
+                        {
+                            total += read;
+                            if (total > 8_000_000 || total > entry.Length)
+                                throw new InvalidDataException("Decompressed entry exceeds declared size: " + Names[i]);
+                            result.Write(buffer, 0, read);
+                        }
+                        if (total != entry.Length)
+                            throw new InvalidDataException("Decompressed entry size mismatch: " + Names[i]);
                         byte[] bytes = result.ToArray();
                         if (Digest(bytes) != Hashes[i])
                             throw new InvalidDataException("SHA mismatch: " + Names[i]);
