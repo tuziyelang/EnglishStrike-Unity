@@ -31,6 +31,8 @@ namespace EnglishStrike
             public bool walkedToRiver, bridgeVisible;
             public bool boardedBridge, switchedWeapons, rotarySpinAndFire, separateAmmo, bridgeStateSaved;
             public int bridgeDefeated;
+            public bool legacyBeaconRemoved, underBridgeReachable, underBridgeLookout, underBridgeReturn;
+            public Vector3 underBridgePosition;
         }
         int errors;
         readonly List<float> frames = new List<float>();
@@ -54,6 +56,7 @@ namespace EnglishStrike
             bool vocabularyTest = Array.IndexOf(args, "--es-vocabulary-check") >= 0;
             bool riverTest = Array.IndexOf(args, "--es-river-check") >= 0;
             bool bridgeTest = Array.IndexOf(args, "--es-bridge-check") >= 0;
+            bool underBridgeTest = Array.IndexOf(args, "--es-under-bridge-check") >= 0;
             int index = Array.IndexOf(args, "--es-report");
             string folder = index >= 0 && index + 1 < args.Length ? args[index + 1] : Path.Combine(Application.persistentDataPath, "LocalProbe");
             Directory.CreateDirectory(folder);
@@ -184,6 +187,8 @@ namespace EnglishStrike
                 yield return CheckRiver(report, session, folder);
             if (bridgeTest && session)
                 yield return CheckBridge(report, session, folder);
+            if (underBridgeTest && session)
+                yield return CheckUnderBridge(report, session, folder);
             report.errors = errors;
             File.WriteAllText(Path.Combine(folder, "runtime-report.json"), JsonUtility.ToJson(report, true));
             Debug.Log("ES_LOCAL_RUNTIME: moved=" + moved + " shots=" + shots + " errors=" + errors);
@@ -202,6 +207,8 @@ namespace EnglishStrike
             if (riverTest) passed &= report.walkedToRiver && report.bridgeVisible;
             if (bridgeTest) passed &= report.boardedBridge && report.switchedWeapons &&
                 report.rotarySpinAndFire && report.separateAmmo && report.bridgeDefeated == 2 && report.bridgeStateSaved;
+            if (underBridgeTest) passed &= report.legacyBeaconRemoved && report.underBridgeReachable &&
+                report.underBridgeLookout && report.underBridgeReturn;
             Application.Quit(passed ? 0 : 2);
         }
 
@@ -210,15 +217,10 @@ namespace EnglishStrike
             var motor = game.player;
             motor.Teleport(new Vector3(-21, .17f, 90), -90);
             yield return null;
-            float limit = Time.realtimeSinceStartup + 8;
-            while (motor.transform.position.x > -46.5f && Time.realtimeSinceStartup < limit)
-            {
-                game.input.SetMove(Vector2.up);
-                yield return null;
-            }
-            game.input.ClearTouch();
+            yield return WalkTo(motor, game.input, new Vector3(-47.25f, .17f, 90), 12f);
             yield return new WaitForSecondsRealtime(.18f);
             report.walkedToRiver = motor.transform.position.x < -46.2f && motor.Grounded;
+            Debug.Log("ES_RIVER_WALK: " + motor.transform.position + ", grounded: " + motor.Grounded);
             var camera = motor.viewCamera.transform;
             motor.enabled = false;
             var position = camera.localPosition;
@@ -454,9 +456,72 @@ namespace EnglishStrike
             yield return new WaitForSecondsRealtime(.25f);
         }
 
-        static IEnumerator WalkTo(FpsMotor player, InputRouter input, Vector3 end)
+        static IEnumerator CheckUnderBridge(Report report, GameSession game, string folder)
         {
-            float deadline = Time.realtimeSinceStartup + 5;
+            var player = game.player;
+            var input = game.input;
+            var approach = new Vector3(-6.75f, .17f, 63.36f);
+            var besidePlanter = new Vector3(-9.32f, .17f, 63.36f);
+            var plaza = new Vector3(-9.32f, .17f, 67.13f);
+            var corner = new Vector3(-50.15f, .16f, 67.13f);
+            var beneath = new Vector3(-50.15f, .16f, 115.6f);
+            var lookout = new Vector3(-50.15f, .16f, 119.55f);
+            report.legacyBeaconRemoved = game.extraction && !game.extraction.gameObject.activeInHierarchy;
+
+            game.weapon.Equip(false);
+            player.Teleport(approach, -10);
+            yield return new WaitForSecondsRealtime(.25f);
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder, "plaza-footpath.png"));
+            yield return WalkTo(player, input, besidePlanter);
+            yield return WalkTo(player, input, plaza);
+            if (!Near(plaza))
+            {
+                Debug.Log("ES_UNDER_BRIDGE_PLAZA_BLOCKED: " + player.transform.position);
+                yield break;
+            }
+            yield return WalkTo(player, input, corner, 17f);
+            Debug.Log("ES_UNDER_BRIDGE_CORNER: " + player.transform.position);
+            if (!Near(corner)) yield break;
+
+            player.transform.rotation = Quaternion.identity;
+            yield return WalkTo(player, input, beneath, 18f);
+            yield return new WaitForSecondsRealtime(.25f);
+            report.underBridgePosition = player.transform.position;
+            bool hasDeck = Physics.Raycast(report.underBridgePosition + Vector3.up * .35f, Vector3.up,
+                out var hit, 18f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            report.underBridgeReachable = Near(beneath) && player.Grounded && report.underBridgePosition.y < .45f &&
+                hasDeck && hit.collider.name == "Upper asphalt road";
+            Debug.Log("ES_UNDER_BRIDGE: " + report.underBridgePosition + ", overhead: " +
+                (hasDeck ? hit.collider.name : "none"));
+            if (!Near(beneath)) yield break;
+
+            player.enabled = false;
+            player.viewCamera.transform.LookAt(new Vector3(-77, 4.5f, 123f));
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder, "river-under-bridge.png"));
+            player.enabled = true;
+            yield return WalkTo(player, input, lookout);
+            report.underBridgeLookout = Near(lookout) && player.Grounded;
+            yield return WalkTo(player, input, corner, 18f);
+            if (!Near(corner)) yield break;
+            yield return WalkTo(player, input, plaza, 17f);
+            if (!Near(plaza)) yield break;
+            yield return WalkTo(player, input, besidePlanter);
+            yield return WalkTo(player, input, approach);
+            report.underBridgeReturn = Near(approach);
+            Debug.Log("ES_UNDER_BRIDGE_RETURN: " + player.transform.position);
+
+            bool Near(Vector3 target)
+            {
+                Vector3 delta = target - player.transform.position;
+                return new Vector2(delta.x, delta.z).sqrMagnitude < .16f;
+            }
+        }
+
+        static IEnumerator WalkTo(FpsMotor player, InputRouter input, Vector3 end, float timeout = 5f)
+        {
+            float deadline = Time.realtimeSinceStartup + timeout;
             while (Time.realtimeSinceStartup < deadline)
             {
                 Vector3 offset = player.transform.InverseTransformDirection(end - player.transform.position);
