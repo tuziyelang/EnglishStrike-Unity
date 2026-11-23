@@ -198,6 +198,22 @@ namespace EnglishStrike.Editor
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GeneratedPrefab);
             if (!prefab)
                 throw new InvalidDataException("Native Laser experimental prefab missing.");
+            var savedRenderers = prefab.GetComponentsInChildren<Renderer>(true);
+            if (savedRenderers.Length == 0)
+                throw new InvalidDataException("Native Laser prefab has no renderers.");
+            foreach (var savedRenderer in savedRenderers)
+            {
+                var materials = savedRenderer.sharedMaterials;
+                if (materials.Length == 0)
+                    throw new InvalidDataException("Native Laser renderer has no material slots.");
+                foreach (var savedMaterial in materials)
+                {
+                    if (savedMaterial != mat ||
+                        savedMaterial.GetTexture("_BaseMap") != baseColor ||
+                        savedMaterial.GetTexture("_MetallicGlossMap") != metallicSmoothness)
+                        throw new InvalidDataException("Native Laser prefab lost a URP PBR material binding.");
+                }
+            }
             return prefab;
         }
 
