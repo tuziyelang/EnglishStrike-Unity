@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 using EnglishStrike.UI;
@@ -14,6 +15,8 @@ namespace EnglishStrike
     public sealed class GameHud : MonoBehaviour
     {
         public GameSession session;
+        [SerializeField] bool preferDesktopLayout;
+        bool desktopLayout;
         RectTransform safe, menu;
         Text menuTitle, error;
         RectTransform radio;
@@ -42,6 +45,7 @@ namespace EnglishStrike
 
         void Awake()
         {
+            desktopLayout = preferDesktopLayout && !Application.isMobilePlatform;
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             circleTex = MakeCircleTexture(128);
             circleSprite = Sprite.Create(circleTex, new Rect(0, 0, circleTex.width, circleTex.height), new Vector2(.5f, .5f));
@@ -55,31 +59,48 @@ namespace EnglishStrike
                 events.AddComponent<InputSystemUIInputModule>().AssignDefaultActions();
             }
             safe = Rect("SafeArea", transform, Vector2.zero, Vector2.one);
-            touch = gameObject.AddComponent<TouchControls>();
-            touch.Initialize(session.input);
-            // Look zone: right side of screen (drag to aim)
-            var look = Panel("LookZone", safe, new Vector2(.38f, 0), Vector2.one, new Color(0, 0, 0, 0));
-            Control(look, TouchControl.Mode.Look);
-
+            if (!desktopLayout) AddLookZone();
             BuildCombatHud();
             BuildRadioPanel();
             BuildAnswerFeedback();
+            if (desktopLayout) StyleDesktopLayout();
+            else BuildTouchButtons();
+            BuildPauseMenu();
+            frontEnd = gameObject.AddComponent<FrontEndScreens>();
+            frontEnd.Initialize(safe, this, session, font);
+            if (!desktopLayout)
+            {
+                layoutEditor = gameObject.AddComponent<ButtonLayoutEditor>();
+                layoutEditor.Initialize(safe, menu, session, font);
+            }
+            RefreshSafeArea();
+            menu.gameObject.SetActive(false);
+        }
 
-            // Circular floating joystick (bottom-left)
-            var joyBase = CirclePanel("MoveBase", safe, new Vector2(.03f, .06f), new Vector2(.17f, .30f), new Color(.16f, .41f, .51f, .4f));
-            var knob = CirclePanel("Knob", joyBase, new Vector2(.32f, .32f), new Vector2(.68f, .68f), new Color(.34f, .88f, .92f, .7f));
+        void AddLookZone()
+        {
+            touch = gameObject.AddComponent<TouchControls>();
+            touch.Initialize(session.input);
+            var look = Panel("LookZone", safe, new Vector2(.38f, 0), Vector2.one, new Color(0, 0, 0, 0));
+            Control(look, TouchControl.Mode.Look);
+        }
+
+        void BuildTouchButtons()
+        {
+            var joyBase = CirclePanel("MoveBase", safe, new Vector2(.03f, .06f), new Vector2(.17f, .30f), new Color(.059f, .072f, .084f, .42f));
+            var knob = CirclePanel("Knob", joyBase, new Vector2(.35f, .35f), new Vector2(.65f, .65f), new Color(.86f, .89f, .9f, .55f));
             knob.GetComponent<Image>().raycastTarget = false;
             var joystick = Control(joyBase, TouchControl.Mode.Joystick);
             joystick.knob = knob;
             joystick.floating = true; // floating: base appears where thumb lands
 
             // Right thumb cluster: circular icon buttons
-            IconButton("Fire", "FIRE", .865f, .30f, .115f, "Fire");
-            IconButton("ADS", "ADS", .745f, .22f, .075f, "Aim");
-            IconButton("JUMP", "JUMP", .885f, .55f, .070f, "Jump");
-            IconButton("CROUCH", "LOW", .755f, .08f, .070f, "Crouch");
-            IconButton("RELOAD", "RLD", .865f, .13f, .070f, "Reload");
-            IconButton("SPRINT", "RUN", .195f, .34f, .065f, "Sprint");
+            IconButton("Fire", "Fire", .865f, .30f, .115f, "Fire");
+            IconButton("ADS", "Aim", .745f, .22f, .075f, "Aim");
+            IconButton("JUMP", "Jump", .885f, .55f, .070f, "Jump");
+            IconButton("CROUCH", "Crouch", .755f, .08f, .070f, "Crouch");
+            IconButton("RELOAD", "Reload", .865f, .13f, .070f, "Reload");
+            IconButton("SPRINT", "Run", .195f, .34f, .065f, "Sprint");
 
             // Pause: small icon top-right
             var pauseBtn = CirclePanel("PauseBtn", safe, new Vector2(.935f, .925f), new Vector2(.985f, .995f), TacticalPalette.Panel);
@@ -88,16 +109,58 @@ namespace EnglishStrike
             pb.onClick.AddListener(() => session.TogglePause());
             Label("PauseIcon", pauseBtn, Vector2.zero, Vector2.one, 26, TextAnchor.MiddleCenter).text = "II";
 
-            BuildPauseMenu();
-            frontEnd = gameObject.AddComponent<FrontEndScreens>();
-            frontEnd.Initialize(safe, this, session, font);
-            layoutEditor = gameObject.AddComponent<ButtonLayoutEditor>();
-            layoutEditor.Initialize(safe, menu, session, font);
-            RefreshSafeArea();
-            menu.gameObject.SetActive(false); // start hidden
-            // Ensure look zone is below all buttons (prevents camera rotation when tapping buttons)
-            var lookZone = safe.Find("LookZone");
-            if (lookZone) lookZone.SetAsFirstSibling();
+        }
+
+        void StyleDesktopLayout()
+        {
+            var backing = new Color(.018f, .024f, .03f, .7f);
+            var hud = (RectTransform)safe.Find("HudBar");
+            Place(hud, Vector2.zero, new Vector2(35, 34), new Vector2(283, 92));
+            Place((RectTransform)hud.Find("HudLeftChip"), Vector2.zero, Vector2.zero, new Vector2(248, 58));
+            hud.Find("HudLeftChip").GetComponent<Image>().color = backing;
+            hud.Find("HudMissionChip").gameObject.SetActive(false);
+            hud.Find("Objective").gameObject.SetActive(false);
+            Place((RectTransform)hud.Find("Health"), Vector2.zero, new Vector2(15, 22), new Vector2(152, 50));
+            Place((RectTransform)hud.Find("Score"), Vector2.zero, new Vector2(160, 22), new Vector2(232, 50));
+            Place((RectTransform)hud.Find("HealthTrack"), Vector2.zero, new Vector2(15, 13), new Vector2(232, 16));
+
+            var ammo = (RectTransform)safe.Find("AmmoPanel");
+            Place(ammo, Vector2.right, new Vector2(-213, 35), new Vector2(-35, 130));
+            ammo.GetComponent<Image>().color = backing;
+            ammo.Find("AmmoAccent").gameObject.SetActive(false);
+            ammo.Find("WeaponName").GetComponent<Text>().fontSize = 15;
+            ammo.Find("Ammo").GetComponent<Text>().fontSize = 28;
+            ammo.Find("ReloadStatus").GetComponent<Text>().fontSize = 15;
+
+            Place(radio, Vector2.up, new Vector2(35, -146), new Vector2(450, -34));
+            radio.GetComponent<Image>().color = backing;
+            radio.Find("RadioSignal").GetComponent<Image>().color = new Color(.7f, .78f, .8f, .6f);
+            radio.Find("RadioSpeaker").GetComponent<Text>().fontSize = 16;
+            radio.Find("Progress").GetComponent<Text>().fontSize = 15;
+            var question = radio.Find("RadioEn").GetComponent<Text>();
+            question.resizeTextMinSize = 15;
+            question.resizeTextMaxSize = 21;
+            radio.Find("RadioZh").GetComponent<Text>().fontSize = 15;
+            foreach (var name in new[] { "HintBtn", "ReplayBtn" })
+            {
+                radio.Find(name).GetComponent<Image>().color = new Color(.18f, .24f, .27f, .76f);
+                radio.Find(name + "/Label").GetComponent<Text>().fontSize = 14;
+            }
+            var replay = (RectTransform)radio.Find("ReplayBtn");
+            replay.anchorMin = new Vector2(.79f, .05f);
+            replay.Find("Label").GetComponent<Text>().text = "T REPLAY";
+            var hint = (RectTransform)radio.Find("HintBtn");
+            hint.anchorMin = new Vector2(.61f, .05f);
+            hint.anchorMax = new Vector2(.775f, .34f);
+            Place((RectTransform)safe.Find("Crosshair"), new Vector2(.5f, .5f), Vector2.one * -2, Vector2.one * 2);
+            listeningCard.UseKeyboardLabels();
+        }
+
+        static void Place(RectTransform rect, Vector2 anchor, Vector2 min, Vector2 max)
+        {
+            rect.anchorMin = rect.anchorMax = anchor;
+            rect.offsetMin = min;
+            rect.offsetMax = max;
         }
 
         Texture2D MakeCircleTexture(int size)
@@ -132,8 +195,8 @@ namespace EnglishStrike
             float half = size / 2f;
             var rect = CirclePanel(name, safe,
                 new Vector2(cx - half, cy - half), new Vector2(cx + half, cy + half),
-                buttonId == "Fire" ? new Color(.06f, .5f, .53f, .72f) : new Color(.11f, .34f, .44f, .65f));
-            var caption = Label(name + "Icon", rect, Vector2.zero, Vector2.one, 24, TextAnchor.MiddleCenter);
+                buttonId == "Fire" ? new Color(.19f, .26f, .29f, .78f) : new Color(.064f, .085f, .1f, .64f));
+            var caption = Label(name + "Icon", rect, Vector2.zero, Vector2.one, 20, TextAnchor.MiddleCenter);
             caption.text = icon; caption.fontStyle = FontStyle.Bold;
             caption.color = TacticalPalette.Text;
             var control = Control(rect, TouchControl.Mode.Button); control.buttonId = buttonId;
@@ -162,7 +225,8 @@ namespace EnglishStrike
             Button("30 FPS", menu, .73f, .22f, .82f, .28f, () => SetFps(30));
             Button("60 FPS", menu, .84f, .22f, .93f, .28f, () => SetFps(60));
             Label("Desktop", menu, new Vector2(.09f, .11f), new Vector2(.93f, .2f), 20, TextAnchor.MiddleLeft).text =
-                "Desktop: WASD / mouse / LMB fire / RMB ADS / R reload / Space jump / Ctrl crouch / Shift sprint\nAndroid: left stick moves, right area aims; buttons support simultaneous touches.";
+                desktopLayout ? "WASD move  ·  Mouse aim  ·  Left click fire  ·  R reload  ·  T replay  ·  H hint\nSpace jump  ·  Ctrl crouch  ·  Shift sprint  ·  Esc pause" :
+                "Left stick moves. Drag the right side to aim. Hold the action buttons with your right thumb.";
             error = Label("SaveError", menu, new Vector2(.09f, .03f), new Vector2(.93f, .1f), 20, TextAnchor.MiddleLeft);
             error.color = new Color(1, .6f, .25f);
         }
@@ -182,6 +246,11 @@ namespace EnglishStrike
         void Update()
         {
             RefreshSafeArea();
+            if (desktopLayout && !session.Paused && Keyboard.current is Keyboard keyboard)
+            {
+                if (keyboard.tKey.wasPressedThisFrame) listeningCard.Replay();
+                if (keyboard.hKey.wasPressedThisFrame) listeningCard.ToggleHints();
+            }
             if (answerGroup && answerGroup.alpha > 0)
                 answerGroup.alpha = Mathf.Clamp01((answerUntil - Time.unscaledTime) / .35f);
             if (session.Data == null || session.weapon.Ammo == null) return;

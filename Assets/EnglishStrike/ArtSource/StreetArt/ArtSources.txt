@@ -1,0 +1,18 @@
+English Strike Windows street art review
+
+CC0 assets from Poly Haven:
+https://polyhaven.com/a/modular_urban_apartments_facade
+https://polyhaven.com/a/concrete_road_barrier
+https://polyhaven.com/a/utility_box_02
+https://polyhaven.com/a/street_lamp_01
+https://polyhaven.com/a/shrub_01
+https://polyhaven.com/a/overcast_soil_puresky
+https://polyhaven.com/a/worn_asphalt
+https://polyhaven.com/a/herringbone_pavement
+https://polyhaven.com/a/plastered_wall
+
+Three facade variants were assembled locally in Blender from the publisher's FBX modules.
+Street placement, dimensions, colors, roughness constants and lighting were adjusted in Unity.
+The shrub color map and cutout were packed together for Unity URP.
+The street is a fictional layout with the project's existing Yellow Crane Tower model.
+The original Laser and Maul credits are in the Windows player's ThirdPartyNotices.txt.

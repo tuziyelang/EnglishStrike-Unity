@@ -10,6 +10,8 @@ namespace EnglishStrike.UI
         [SerializeField] Text speakerLabel, questionLabel, hintLabel, progressLabel, hintButtonLabel;
         [SerializeField] Button replayButton, hintButton;
         Action replay, hints;
+        bool keyboardLabels;
+        public void UseKeyboardLabels() => keyboardLabels = true;
         public void Bind(Text speaker, Text question, Text hint, Text progress, Text hintCaption, Button replayControl, Button hintControl)
         {
             Unbind();
@@ -20,14 +22,15 @@ namespace EnglishStrike.UI
         public void ShowQuestion(string english, string chinese, int index, int count, bool hintsOn, Action onReplay, Action onHints)
         {
             replay = onReplay; hints = onHints;
-            speakerLabel.text = "TOBY / LISTEN & SHOOT";
-            questionLabel.text = english; hintLabel.text = hintsOn ? chinese : "Aim at the matching robot. Shoot to answer.";
-            hintButtonLabel.text = hintsOn ? "HINT ON" : "HINT";
-            progressLabel.text = count > 0 ? "QUESTION " + Mathf.Min(index + 1, count) + " / " + count : "AUDIO CHECK";
+            speakerLabel.text = keyboardLabels ? "LISTENING" : "TOBY / LISTEN & SHOOT";
+            questionLabel.text = english;
+            hintLabel.text = hintsOn ? chinese : keyboardLabels ? string.Empty : "Aim at the matching robot. Shoot to answer.";
+            hintButtonLabel.text = keyboardLabels ? "H HINT" : hintsOn ? "HINT ON" : "HINT";
+            progressLabel.text = count > 0 ? (keyboardLabels ? "" : "QUESTION ") + Mathf.Min(index + 1, count) + " / " + count : "AUDIO CHECK";
             gameObject.SetActive(true);
         }
-        void Replay() { if (isActiveAndEnabled) replay?.Invoke(); }
-        void ToggleHints() { if (isActiveAndEnabled) hints?.Invoke(); }
+        public void Replay() { if (isActiveAndEnabled) replay?.Invoke(); }
+        public void ToggleHints() { if (isActiveAndEnabled) hints?.Invoke(); }
         void Unbind()
         {
             if (replayButton) replayButton.onClick.RemoveListener(Replay);

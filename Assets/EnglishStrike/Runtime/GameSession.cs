@@ -15,6 +15,7 @@ namespace EnglishStrike
         public GameHud hud;
         public Transform extraction;
         public int enemyCount = 6;
+        [SerializeField] Vector2 walkableStreetZ = new Vector2(-23, 23);
         public SaveData Data { get; private set; }
         public bool Paused { get; private set; }
         public bool Won => listening && listening.Complete;
@@ -56,7 +57,7 @@ namespace EnglishStrike
             bool firstListeningEntry = string.IsNullOrEmpty(Data.listening.deckId);
             if (firstListeningEntry) position = new Vector3(0, .1f, -16);
             // Protect against an old/corrupt position outside this prototype's arena.
-            if (Mathf.Abs(position.x) > 17 || Mathf.Abs(position.z) > 23 || position.y < -.2f || position.y > 3)
+            if (Mathf.Abs(position.x) > 17 || position.z < walkableStreetZ.x || position.z > walkableStreetZ.y || position.y < -.2f || position.y > 3)
                 position = new Vector3(0, .1f, -16);
             player.Teleport(position, firstListeningEntry ? 0 : Data.yaw);
             player.GetComponent<Health>().Restore(Data.health);

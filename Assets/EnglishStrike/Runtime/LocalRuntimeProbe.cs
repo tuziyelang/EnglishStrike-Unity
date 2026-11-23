@@ -14,7 +14,9 @@ namespace EnglishStrike
             public string unityVersion, device, gpu, scene, note;
             public int width, height, frameSamples, errors;
             public int activeSentries, activeDrones, visibleDetailedRobotRenderers;
+            public int onScreenTouchControls;
             public float meanFrameMs, p95FrameMs, p99FrameMs, movedMetres;
+            public float streetWalkMetres, streetWalkEndZ;
             public long shots;
             public bool screenshotSaved;
         }
@@ -88,14 +90,33 @@ namespace EnglishStrike
                 gpu = SystemInfo.graphicsDeviceName, scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path,
                 width = Screen.width, height = Screen.height, frameSamples = frames.Count, errors = errors,
                 activeSentries = sentries, activeDrones = drones, visibleDetailedRobotRenderers = visibleRobotRenderers,
+                onScreenTouchControls = FindObjectsByType<TouchControl>(FindObjectsSortMode.None).Length,
                 meanFrameMs = frames.Count > 0 ? sum / frames.Count : 0,
                 p95FrameMs = Percentile(.95f), p99FrameMs = Percentile(.99f),
                 movedMetres = moved, shots = shots, screenshotSaved = File.Exists(screenshot),
                 note = "12-second scripted local Windows development-player smoke run; sampled frame intervals, not GPU timings or a complete performance/visual acceptance test. Static robot candidates have no skeletal animation."
             };
+            bool streetTest = Array.IndexOf(args, "--es-street-walk") >= 0;
+            if (streetTest && motor && input)
+            {
+                motor.Teleport(new Vector3(2.5f, .1f, -32.5f), 0);
+                float streetStart = motor.transform.position.z;
+                float walkDeadline = Time.realtimeSinceStartup + 25;
+                while (Time.realtimeSinceStartup < walkDeadline && motor.transform.position.z < 64.5f)
+                {
+                    input.SetMove(Vector2.up);
+                    yield return null;
+                }
+                input.ClearTouch();
+                report.streetWalkEndZ = motor.transform.position.z;
+                report.streetWalkMetres = report.streetWalkEndZ - streetStart;
+            }
+            report.errors = errors;
             File.WriteAllText(Path.Combine(folder, "runtime-report.json"), JsonUtility.ToJson(report, true));
             Debug.Log("ES_LOCAL_RUNTIME: moved=" + moved + " shots=" + shots + " errors=" + errors);
-            Application.Quit(errors == 0 && moved > .2f && shots > 0 && report.screenshotSaved ? 0 : 2);
+            bool passed = errors == 0 && moved > .2f && shots > 0 && report.screenshotSaved;
+            if (streetTest) passed &= report.streetWalkMetres >= 95 && report.onScreenTouchControls == 0;
+            Application.Quit(passed ? 0 : 2);
         }
         float Percentile(float p) => frames.Count == 0 ? 0 : frames[Mathf.Clamp(Mathf.CeilToInt(frames.Count * p) - 1, 0, frames.Count - 1)];
     }

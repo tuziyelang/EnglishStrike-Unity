@@ -132,26 +132,31 @@ namespace EnglishStrike.Editor
         [MenuItem("English Strike/Windows Local/Build Windows Review")]
         public static void Build()
         {
-            if (!File.Exists(ReviewScene)) throw new FileNotFoundException(ReviewScene);
-            PlayerSettings.productName = "English Strike Local Review";
+            BuildWindows(ReviewScene, "Builds/WindowsReview", "English Strike Local Review");
+        }
+
+        internal static void BuildWindows(string scenePath, string buildDirectory, string productName, string additionalNotices = "")
+        {
+            if (!File.Exists(scenePath)) throw new FileNotFoundException(scenePath);
+            PlayerSettings.productName = productName;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.defaultScreenWidth = 1280;
             PlayerSettings.defaultScreenHeight = 720;
             var result = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
-                scenes = new[] { ReviewScene },
+                scenes = new[] { scenePath },
                 target = BuildTarget.StandaloneWindows64,
-                locationPathName = "Builds/WindowsReview/EnglishStrike.exe",
+                locationPathName = Path.Combine(buildDirectory, "EnglishStrike.exe"),
                 options = BuildOptions.Development
             });
             if (result.summary.result != BuildResult.Succeeded)
                 throw new InvalidOperationException("Windows build failed: " + result.summary.result);
-            File.WriteAllText("Builds/WindowsReview/ThirdPartyNotices.txt",
+            File.WriteAllText(Path.Combine(buildDirectory, "ThirdPartyNotices.txt"),
                 "Laser Rifle / FPS Weapons Pack and Maul / Humanoid Robot Pack by Sotudios.\n" +
                 "Licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/\n" +
                 "https://sotudios.com/Assets/FPS-WeaponsPack/\nhttps://sotudios.com/Assets/Humanoid-RobotPack/\n" +
                 "Changes: Unity URP import, metallic/smoothness channel conversion, texture resizing and gameplay placement.\n" +
-                "Local review build; static model candidates are not a final visual or animation acceptance.\n");
+                "Local review build; static model candidates are not a final visual or animation acceptance.\n" + additionalNotices);
             Debug.Log("ES_LOCAL_WINDOWS_BUILD: " + result.summary.totalSize + " bytes");
         }
     }
