@@ -1,0 +1,23 @@
+{
+  "unityVersion": "6000.3.22f1",
+  "executedMethodRequested": "EnglishStrike.Editor.ProjectBuilder.Generate",
+  "editorProcessExitCode": 1,
+  "sceneGenerated": false,
+  "fullUnityProjectCompilation": "BLOCKED",
+  "apkBuildPipeline": "NOT_REACHED",
+  "apkCreated": false,
+  "blockers": [
+    "Licensing IPC initialization failed (0x80000000)",
+    "Unity Package Manager IPC connection failed after 30 seconds",
+    "Android Build Support / SDK / NDK not installed",
+    "No connected physical Android device"
+  ],
+  "passedChecks": {
+    "csharpSyntaxFiles": 16,
+    "compiledAgainstRealUnityAPI_subsetModules": 5,
+    "actualCSharpCoreAssertions": 8
+  },
+  "unityEditModeTests": "NOT_RUN",
+  "unityPlayModeTests": "NOT_RUN",
+  "physicalDeviceValidation": "NOT_RUN"
+}

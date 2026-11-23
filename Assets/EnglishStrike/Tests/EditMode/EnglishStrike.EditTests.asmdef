@@ -1,0 +1,6 @@
+{
+ "name": "EnglishStrike.EditTests",
+ "references": ["EnglishStrike.Runtime", "EnglishStrike.Editor"],
+ "includePlatforms": ["Editor"],
+ "optionalUnityReferences": ["TestAssemblies"]
+}

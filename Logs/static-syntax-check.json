@@ -1,0 +1,71 @@
+{
+  "check": "C# syntax parsing only; not Unity compilation or play testing",
+  "files": 16,
+  "passed": true,
+  "results": [
+    {
+      "file": "Assets/EnglishStrike/Editor/FirstImport.cs",
+      "errors": []
+    },
+    {
+      "file": "Assets/EnglishStrike/Editor/ProjectBuilder.cs",
+      "errors": []
+    },
+    {
+      "file": "Assets/EnglishStrike/Runtime/AmmoState.cs",
+      "errors": []
+    },
+    {
+      "file": "Assets/EnglishStrike/Runtime/CombatFx.cs",
+      "errors": []
+    },
+    {
+      "file": "Assets/EnglishStrike/Runtime/EnemyBrain.cs",
+      "errors": []
+    },
+    {
+      "file": "Assets/EnglishStrike/Runtime/FpsMotor.cs",
+      "errors": []
+    },
+    {
+      "file": "Assets/EnglishStrike/Runtime/GameHud.cs",
+      "errors": []
+    },
+    {
+      "file": "Assets/EnglishStrike/Runtime/GameSession.cs",
+      "errors": []
+    },
+    {
+      "file": "Assets/EnglishStrike/Runtime/Health.cs",
+      "errors": []
+    },
+    {
+      "file": "Assets/EnglishStrike/Runtime/InputRouter.cs",
+      "errors": []
+    },
+    {
+      "file": "Assets/EnglishStrike/Runtime/SaveData.cs",
+      "errors": []
+    },
+    {
+      "file": "Assets/EnglishStrike/Runtime/SaveRepository.cs",
+      "errors": []
+    },
+    {
+      "file": "Assets/EnglishStrike/Runtime/TouchControl.cs",
+      "errors": []
+    },
+    {
+      "file": "Assets/EnglishStrike/Runtime/Weapon.cs",
+      "errors": []
+    },
+    {
+      "file": "Assets/EnglishStrike/Tests/EditMode/GameplayTests.cs",
+      "errors": []
+    },
+    {
+      "file": "Assets/EnglishStrike/Tests/PlayMode/CombatIntegrationTests.cs",
+      "errors": []
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "check": "Question data and WAV content only; not C# compilation or Unity gameplay",
+  "passed": true,
+  "rounds": 5,
+  "uniqueAudioReferences": 7,
+  "deckSha256": "37a8fdd0869b04a7ff1c84b95590191a2294c86bf9c4b5761e3ab03728831fb5",
+  "unityCompilation": "NOT_RUN",
+  "unityTests": "NOT_RUN",
+  "physicalDevice": "NOT_TESTED"
+}

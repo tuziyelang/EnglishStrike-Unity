@@ -1,0 +1,26 @@
+[
+  {
+    "package": "com.unity.inputsystem",
+    "requestedVersion": "1.20.1",
+    "registryPresent": true,
+    "minimumUnity": "6000.0"
+  },
+  {
+    "package": "com.unity.ai.navigation",
+    "requestedVersion": "2.0.9",
+    "registryPresent": true,
+    "minimumUnity": "6000.0"
+  },
+  {
+    "package": "com.unity.ugui",
+    "installedEditorBundledVersion": "2.0.0"
+  },
+  {
+    "package": "com.unity.render-pipelines.universal",
+    "installedEditorBundledVersion": "17.3.0"
+  },
+  {
+    "package": "com.unity.test-framework",
+    "installedEditorBundledVersion": "1.6.0"
+  }
+]
