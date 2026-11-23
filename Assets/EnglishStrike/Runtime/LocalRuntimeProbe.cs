@@ -230,6 +230,19 @@ namespace EnglishStrike
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.Combine(folder, "wuhan-river-and-tower.png"));
             yield return null;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--es-reference-views") >= 0)
+            {
+                camera.position = new Vector3(0, 15, 42);
+                camera.LookAt(new Vector3(0, 25.4f, 84));
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(Path.Combine(folder, "tower-reference-view.png"));
+                yield return null;
+                camera.position = new Vector3(-36, 4.1f, 76);
+                camera.LookAt(new Vector3(-90, 10.5f, 124));
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(Path.Combine(folder, "bridge-reference-view.png"));
+                yield return null;
+            }
             camera.SetLocalPositionAndRotation(position, rotation);
             motor.enabled = true;
             game.weapon.model.gameObject.SetActive(true);
