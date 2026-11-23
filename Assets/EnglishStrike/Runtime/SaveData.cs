@@ -30,6 +30,7 @@ namespace EnglishStrike
         public int experience;
         public bool extracted;
         public string equippedWeapon = "XR24";
+        public int rotaryMagazine = 60, rotaryReserve = 180;
         public List<string> defeated = new List<string>();
         public List<WordProgress> english = new List<WordProgress>();
         public ListeningProgress listening = new ListeningProgress();
@@ -48,6 +49,8 @@ namespace EnglishStrike
             health = float.IsNaN(health) ? 100 : Math.Max(1, Math.Min(100, health));
             magazine = Math.Max(0, Math.Min(24, magazine));
             reserve = Math.Max(0, Math.Min(9999, reserve));
+            rotaryMagazine = Math.Max(0, Math.Min(60, rotaryMagazine));
+            rotaryReserve = Math.Max(0, Math.Min(9999, rotaryReserve));
             experience = Math.Max(0, experience);
             settings.sensitivity = float.IsNaN(settings.sensitivity) ? .13f : Math.Max(.04f, Math.Min(.35f, settings.sensitivity));
             settings.quality = Math.Max(0, Math.Min(2, settings.quality));

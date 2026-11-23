@@ -13,17 +13,24 @@ namespace EnglishStrike
         public ParticleSystem muzzleFlash;
         public float damage = 22, fireInterval = .115f, reloadSeconds = 1.65f, range = 100;
         [SerializeField] Vector3 aimModelPosition = new Vector3(-.01f, -.15f, .42f);
-        public AmmoState Ammo { get; private set; }
+        AmmoState rifleAmmo, rotaryAmmo;
+        public AmmoState Ammo => IsRotary ? rotaryAmmo : rifleAmmo;
+        public bool HasRotary => rotary;
+        public bool IsRotary { get; private set; }
+        RotaryPresentation rotary;
         Vector3 hipPosition, poseKick;
         Quaternion hipRotation;
         FirstPersonRiflePresentation firstPerson;
         float nextShot, reloadStart, dryUntil;
         Coroutine reloadRoutine;
         public long LastShotId { get; private set; }
-        public float ReloadProgress => Ammo != null && Ammo.Reloading ? Mathf.Clamp01((Time.time - reloadStart) / reloadSeconds) : 0;
+        float ReloadSeconds => IsRotary ? 2.15f : reloadSeconds;
+        public float ReloadProgress => Ammo != null && Ammo.Reloading ? Mathf.Clamp01((Time.time - reloadStart) / ReloadSeconds) : 0;
         void Awake()
         {
-            Ammo = new AmmoState(24, 24, 144);
+            rifleAmmo = new AmmoState(24, 24, 144);
+            rotaryAmmo = new AmmoState(60, 60, 180);
+            rotary = GetComponent<RotaryPresentation>();
             hipPosition = model.localPosition;
             hipRotation = model.localRotation;
             firstPerson = GetComponent<FirstPersonRiflePresentation>();
@@ -33,23 +40,66 @@ namespace EnglishStrike
         }
         public void Restore(int magazine, int reserve)
         {
+            CancelReload();
+            rifleAmmo = new AmmoState(24, magazine, reserve);
+            nextShot = Time.time;
+        }
+        public void RestoreLoadout(SaveData data)
+        {
+            Restore(data.magazine, data.reserve);
+            rotaryAmmo = new AmmoState(60, data.rotaryMagazine, data.rotaryReserve);
+            SetLoadout(data.equippedWeapon == "ROTARY");
+        }
+        public void SaveLoadout(SaveData data)
+        {
+            data.magazine = rifleAmmo.Magazine;
+            data.reserve = rifleAmmo.Reserve;
+            if (!HasRotary) return;
+            data.rotaryMagazine = rotaryAmmo.Magazine;
+            data.rotaryReserve = rotaryAmmo.Reserve;
+            data.equippedWeapon = IsRotary ? "ROTARY" : "XR24";
+        }
+        public void Equip(bool useRotary)
+        {
+            if (!rotary || !input || input.Blocked || Time.timeScale == 0 || motor.GetComponent<Health>().Dead) return;
+            if (useRotary == IsRotary) return;
+            SetLoadout(useRotary);
+            GameSession.Current?.Save();
+        }
+        void SetLoadout(bool useRotary)
+        {
+            if (!rotary) return;
+            CancelReload();
+            IsRotary = useRotary;
+            model.gameObject.SetActive(!useRotary);
+            rotary.SetEquipped(useRotary);
+            nextShot = Time.time + .22f;
+        }
+        public void CancelReload()
+        {
             if (reloadRoutine != null) StopCoroutine(reloadRoutine);
             reloadRoutine = null;
-            Ammo = new AmmoState(24, magazine, reserve);
-            nextShot = Time.time;
+            Ammo?.CancelReload();
         }
         void Update()
         {
             if (Time.timeScale == 0 || input.Blocked || motor.GetComponent<Health>().Dead) return;
             if (input.ReloadPressed) StartReload();
+            if (IsRotary) rotary.UpdateSpin(input.Fire && !motor.Sprinting && !Ammo.Reloading && Ammo.Magazine > 0);
             if (input.Fire && !motor.Sprinting && Time.time >= nextShot) Fire();
         }
         void LateUpdate()
         {
             if (Time.timeScale == 0) return;
             bool aiming = input.Aim && (!firstPerson || !Ammo.Reloading);
-            float fov = aiming ? 48 : motor.Sprinting ? 79 : 72;
+            float fov = aiming ? IsRotary ? 63 : 48 : motor.Sprinting ? 79 : 72;
             motor.viewCamera.fieldOfView = Mathf.Lerp(motor.viewCamera.fieldOfView, fov, 12 * Time.deltaTime);
+            if (IsRotary)
+            {
+                rotary.Present(aiming, motor.Moving, Ammo.Reloading, ReloadProgress, LastShotId);
+                if (firstPerson) firstPerson.HoldRotary(rotary.View);
+                return;
+            }
             if (firstPerson)
             {
                 firstPerson.Present(aiming, motor.Moving && motor.Grounded, motor.Sprinting,
@@ -67,17 +117,18 @@ namespace EnglishStrike
         {
             if (Time.timeScale == 0 || input.Blocked || motor.GetComponent<Health>().Dead) return;
             if (Ammo.Reloading) return;
+            if (IsRotary && Ammo.Magazine > 0 && !rotary.Ready) return;
             if (!Ammo.Fire())
             {
                 if (Time.time >= dryUntil) { Play(dryClip, .55f); dryUntil = Time.time + .35f; }
                 StartReload();
                 return;
             }
-            nextShot = Time.time + fireInterval;
+            nextShot = Time.time + (IsRotary ? .075f : fireInterval);
             LastShotId++;
             Play(shotClip, 1);
-            if (muzzleFlash) muzzleFlash.Play();
-            motor.Recoil(input.Aim ? .65f : 1.1f);
+            if (!IsRotary && muzzleFlash) muzzleFlash.Play();
+            motor.Recoil(IsRotary ? .29f : input.Aim ? .65f : 1.1f);
             if (!firstPerson) poseKick += new Vector3(Random.Range(-.008f, .008f), .012f, -.055f);
             Vector3 origin = motor.viewCamera.transform.position;
             float spread = input.Aim ? .001f : motor.Moving ? .014f : .007f;
@@ -91,7 +142,7 @@ namespace EnglishStrike
             bool hasHit = Physics.Raycast(origin, direction, out var hit, range, mask, QueryTriggerInteraction.Ignore);
             if (hasHit) end = hit.point;
             // Check cover before applying damage, not just before drawing the tracer.
-            Vector3 barrel = muzzle.position;
+            Vector3 barrel = IsRotary ? rotary.Muzzle.position : muzzle.position;
             bool blocked = Physics.Raycast(barrel, (end - barrel).normalized, out var obstruction,
                 Vector3.Distance(barrel, end), 1 << 0, QueryTriggerInteraction.Ignore);
             if (blocked) end = obstruction.point;
@@ -111,11 +162,11 @@ namespace EnglishStrike
                 else
                 {
                     var target = hit.collider.GetComponentInParent<Health>();
-                    if (target && target.Hit(damage)) GameSession.Current?.hud?.HitMarker(target.Dead);
+                    if (target && target.Hit(IsRotary ? 15 : damage)) GameSession.Current?.hud?.HitMarker(target.Dead);
                     CombatFx.Current?.Impact(hit.point, hit.normal);
                 }
             }
-            if (!firstPerson)
+            if (IsRotary || !firstPerson)
                 CombatFx.Current?.Trace(barrel, end, new Color(.25f, .85f, 1));
         }
         public void StartReload()
@@ -126,7 +177,7 @@ namespace EnglishStrike
         {
             reloadStart = Time.time;
             Play(reloadClip, .8f);
-            yield return new WaitForSeconds(reloadSeconds);
+            yield return new WaitForSeconds(ReloadSeconds);
             Ammo.CompleteReload();
             reloadRoutine = null;
             GameSession.Current?.Save();

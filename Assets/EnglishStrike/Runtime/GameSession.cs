@@ -80,7 +80,7 @@ namespace EnglishStrike
                 position = new Vector3(0, .1f, -16);
             player.Teleport(position, firstListeningEntry ? 0 : Data.yaw);
             player.GetComponent<Health>().Restore(Data.health);
-            weapon.Restore(Data.magazine, Data.reserve);
+            weapon.RestoreLoadout(Data);
             player.GetComponent<Health>().Died += OnPlayerDied;
             ApplySettings();
             listening.Initialize(this);
@@ -144,13 +144,13 @@ namespace EnglishStrike
                 Data.yaw = player.transform.eulerAngles.y;
                 Data.health = health.Current;
             }
-            Data.magazine = weapon.Ammo.Magazine; Data.reserve = weapon.Ammo.Reserve;
+            weapon.SaveLoadout(Data);
             if (!repository.Write(Data)) { SaveError = repository.LastError; Debug.LogError("Save failed: " + SaveError); }
             else SaveError = null;
         }
         void OnPlayerDied()
         {
-            weapon.Restore(weapon.Ammo.Magazine, weapon.Ammo.Reserve);
+            weapon.CancelReload();
             Data.health = 100; Data.x = 0; Data.y = .1f; Data.z = -16; Data.yaw = 0;
             if (weapon.Ammo.Magazine + weapon.Ammo.Reserve < 24) weapon.Ammo.AddReserve(72);
             Save(); SetPause(true, "player-death"); hud.ShowMenu("SUIT OFFLINE / RETRY CHECKPOINT");

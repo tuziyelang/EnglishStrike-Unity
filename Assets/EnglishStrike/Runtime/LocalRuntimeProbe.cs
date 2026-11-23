@@ -29,6 +29,8 @@ namespace EnglishStrike
             public bool patrolDamagedPlayer, routeProgressSaved, reachedPatrolWithoutTraining;
             public int vocabularyPatrolsVisible, vocabularyPatrolsHeard, vocabularyReplays;
             public bool walkedToRiver, bridgeVisible;
+            public bool boardedBridge, switchedWeapons, rotarySpinAndFire, separateAmmo, bridgeStateSaved;
+            public int bridgeDefeated;
         }
         int errors;
         readonly List<float> frames = new List<float>();
@@ -51,6 +53,7 @@ namespace EnglishStrike
             bool routeTest = Array.IndexOf(args, "--es-route-check") >= 0;
             bool vocabularyTest = Array.IndexOf(args, "--es-vocabulary-check") >= 0;
             bool riverTest = Array.IndexOf(args, "--es-river-check") >= 0;
+            bool bridgeTest = Array.IndexOf(args, "--es-bridge-check") >= 0;
             int index = Array.IndexOf(args, "--es-report");
             string folder = index >= 0 && index + 1 < args.Length ? args[index + 1] : Path.Combine(Application.persistentDataPath, "LocalProbe");
             Directory.CreateDirectory(folder);
@@ -174,11 +177,13 @@ namespace EnglishStrike
                 report.streetWalkMetres = report.streetWalkEndZ - streetStart;
             }
             if (routeTest && session)
-                yield return CheckRoute(report, session, folder, vocabularyTest);
+                yield return CheckRoute(report, session, folder, vocabularyTest, bridgeTest ? 2 : 0);
             if (wuhanTest && session)
                 yield return CheckExploration(report, session, folder);
             if (riverTest && session)
                 yield return CheckRiver(report, session, folder);
+            if (bridgeTest && session)
+                yield return CheckBridge(report, session, folder);
             report.errors = errors;
             File.WriteAllText(Path.Combine(folder, "runtime-report.json"), JsonUtility.ToJson(report, true));
             Debug.Log("ES_LOCAL_RUNTIME: moved=" + moved + " shots=" + shots + " errors=" + errors);
@@ -195,6 +200,8 @@ namespace EnglishStrike
             if (vocabularyTest) passed &= report.vocabularyPatrolsVisible == 4 &&
                 report.vocabularyPatrolsHeard == 4 && report.vocabularyReplays == 4;
             if (riverTest) passed &= report.walkedToRiver && report.bridgeVisible;
+            if (bridgeTest) passed &= report.boardedBridge && report.switchedWeapons &&
+                report.rotarySpinAndFire && report.separateAmmo && report.bridgeDefeated == 2 && report.bridgeStateSaved;
             Application.Quit(passed ? 0 : 2);
         }
 
@@ -250,7 +257,7 @@ namespace EnglishStrike
             yield return new WaitForSecondsRealtime(.25f);
         }
 
-        static IEnumerator CheckRoute(Report report, GameSession game, string folder, bool checkVocabulary)
+        static IEnumerator CheckRoute(Report report, GameSession game, string folder, bool checkVocabulary, int laterEnemies)
         {
             var motor = game.player;
             var input = game.input;
@@ -331,7 +338,7 @@ namespace EnglishStrike
             if (save >= 0 && save + 1 < args.Length)
             {
                 var restored = new SaveRepository(args[save + 1]).Load();
-                report.routeProgressSaved = game.RouteEnemiesRemaining == 0 &&
+                report.routeProgressSaved = game.RouteEnemiesRemaining == laterEnemies &&
                     restored.defeated.FindAll(id => id?.StartsWith("wuhan-patrol-", StringComparison.Ordinal) == true).Count == 8;
             }
             if (!checkVocabulary) yield break;
@@ -358,6 +365,106 @@ namespace EnglishStrike
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.Combine(folder, "tower-plaque.png"));
             yield return new WaitForSecondsRealtime(.24f);
+        }
+
+        static IEnumerator CheckBridge(Report report, GameSession game, string folder)
+        {
+            var bridge = GameObject.Find("武汉长江大桥").transform;
+            var player = game.player;
+            var input = game.input;
+            var weapon = game.weapon;
+            float yaw = bridge.eulerAngles.y;
+            player.Teleport(new Vector3(-21, .16f, 94), 0);
+            yield return WalkTo(player, input, new Vector3(-21, .16f, 105.25f));
+            Vector3 foot = bridge.TransformPoint(new Vector3(0, .16f, -40.6f));
+            yield return WalkTo(player, input, foot);
+            if (Vector2.Distance(new Vector2(foot.x, foot.z), new Vector2(player.transform.position.x, player.transform.position.z)) > .65f)
+            {
+                Debug.Log("ES_BRIDGE_FOOT_BLOCKED: " + player.transform.position);
+                yield break;
+            }
+            player.transform.rotation = Quaternion.Euler(0, yaw, 0);
+            float deadline = Time.realtimeSinceStartup + 13f;
+            while (bridge.InverseTransformPoint(player.transform.position).z < 8f && Time.realtimeSinceStartup < deadline)
+            {
+                input.SetMove(Vector2.up);
+                yield return null;
+            }
+            input.ClearTouch();
+            yield return new WaitForSecondsRealtime(.20f);
+            Vector3 deck = bridge.InverseTransformPoint(player.transform.position);
+            report.boardedBridge = player.Grounded && deck.y > 12.5f && deck.z > 6;
+            Debug.Log("ES_BRIDGE_BOARD: " + deck);
+            if (!report.boardedBridge) yield break;
+            int rifleAmmo = weapon.Ammo.Magazine;
+            weapon.Equip(true);
+            report.switchedWeapons = weapon.IsRotary && weapon.Ammo.Capacity == 60;
+            var presentation = weapon.GetComponent<RotaryPresentation>();
+            if (!report.switchedWeapons || !presentation) yield break;
+            int rotaryRounds = weapon.Ammo.Magazine;
+            int roundsAfterCombat = rotaryRounds;
+            long initialShot = weapon.LastShotId;
+            var enemies = FindObjectsByType<EnemyBrain>(FindObjectsSortMode.None);
+            foreach (var enemy in enemies)
+            {
+                if (!enemy.routeCombatant || !enemy.stableId.StartsWith("wuhan-patrol-5-", StringComparison.Ordinal)) continue;
+                Collider hitbox = null;
+                foreach (var piece in enemy.GetComponentsInChildren<Collider>())
+                    if (piece.enabled && (!hitbox || piece.bounds.size.sqrMagnitude > hitbox.bounds.size.sqrMagnitude)) hitbox = piece;
+                if (!hitbox) continue;
+                var health = enemy.GetComponent<Health>();
+                player.enabled = false;
+                deadline = Time.realtimeSinceStartup + 5;
+                try
+                {
+                    input.SetButton("Aim", true);
+                    input.SetButton("Fire", true);
+                    while (!health.Dead && Time.realtimeSinceStartup < deadline)
+                    {
+                        var cam = player.viewCamera.transform;
+                        cam.LookAt(hitbox.bounds.center);
+                        if (!report.rotarySpinAndFire && presentation.Spin > .8f && weapon.LastShotId > initialShot)
+                        {
+                            report.rotarySpinAndFire = true;
+                            yield return new WaitForEndOfFrame();
+                            ScreenCapture.CaptureScreenshot(Path.Combine(folder, "bridge-gatling.png"));
+                        }
+                        yield return null;
+                    }
+                }
+                finally { input.ClearTouch(); player.enabled = true; }
+                if (health.Dead) report.bridgeDefeated++;
+            }
+            roundsAfterCombat = weapon.Ammo.Magazine;
+            weapon.Equip(false);
+            bool retainedRifle = !weapon.IsRotary && weapon.Ammo.Magazine == rifleAmmo;
+            weapon.Equip(true);
+            report.separateAmmo = retainedRifle && weapon.Ammo.Magazine == roundsAfterCombat && roundsAfterCombat < rotaryRounds;
+            game.Save();
+            var args = Environment.GetCommandLineArgs();
+            int save = Array.IndexOf(args, "--es-test-save");
+            if (save >= 0 && save + 1 < args.Length)
+            {
+                var restored = new SaveRepository(args[save + 1]).Load();
+                report.bridgeStateSaved = restored.y > 12.5f && restored.equippedWeapon == "ROTARY" &&
+                    restored.magazine == rifleAmmo && restored.rotaryMagazine == roundsAfterCombat &&
+                    restored.defeated.FindAll(id => id?.StartsWith("wuhan-patrol-5-", StringComparison.Ordinal) == true).Count == 2;
+            }
+            yield return new WaitForSecondsRealtime(.25f);
+        }
+
+        static IEnumerator WalkTo(FpsMotor player, InputRouter input, Vector3 end)
+        {
+            float deadline = Time.realtimeSinceStartup + 5;
+            while (Time.realtimeSinceStartup < deadline)
+            {
+                Vector3 offset = player.transform.InverseTransformDirection(end - player.transform.position);
+                Vector2 step = new Vector2(offset.x, offset.z);
+                if (step.magnitude < .18f) break;
+                input.SetMove(Vector2.ClampMagnitude(step * 2, 1));
+                yield return null;
+            }
+            input.ClearTouch();
         }
 
         static IEnumerator CheckListening(Report report, GameSession game, string folder)

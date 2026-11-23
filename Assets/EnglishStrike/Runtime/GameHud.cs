@@ -338,7 +338,8 @@ namespace EnglishStrike
             Button("30 FPS", content, .33f, .23f, .59f, .275f, () => SetFps(30));
             Button("60 FPS", content, .62f, .23f, .88f, .275f, () => SetFps(60));
             Label("Desktop", content, new Vector2(.10f,.09f), new Vector2(.88f,.203f), 19, TextAnchor.MiddleLeft).text =
-                "WASD  Move     Mouse  Look     RMB  Aim     LMB  Fire\nR  Reload     H  Hint     T  Replay     Esc  Pause";
+                "WASD  Move     Mouse  Look     RMB  Aim     LMB  Fire\nR  Reload     H  Hint     T  Replay     Esc  Pause" +
+                (session.weapon.HasRotary ? "\n1  Rifle     2  Gatling" : "");
             error = Label("SaveError", content, new Vector2(.10f,.03f), new Vector2(.88f,.082f), 17, TextAnchor.MiddleLeft);
             error.color = new Color(.92f, .82f, .63f);
         }
@@ -360,6 +361,8 @@ namespace EnglishStrike
             RefreshSafeArea();
             if (desktopLayout && !session.Paused && Keyboard.current is Keyboard keyboard)
             {
+                if (keyboard.digit1Key.wasPressedThisFrame) session.weapon.Equip(false);
+                if (keyboard.digit2Key.wasPressedThisFrame) session.weapon.Equip(true);
                 if (keyboard.tKey.wasPressedThisFrame) listeningCard.Replay();
                 if (keyboard.hKey.wasPressedThisFrame) listeningCard.ToggleHints();
             }
@@ -372,6 +375,8 @@ namespace EnglishStrike
             combat.SetAmmo(rounds.Magazine, rounds.Reserve);
             combat.SetReload(rounds.Reloading, session.weapon.ReloadProgress);
             var model = session.listening ? session.listening.Model : null;
+            if (session.weapon.HasRotary)
+                combat.SetWeaponName(session.weapon.IsRotary ? "GATLING  /  1 RIFLE" : "RIFLE 01  /  2 GATLING");
             string stage = model != null && model.State == ListeningCombatModel.Phase.VoicePrompt ? "LISTEN " :
                 model != null && model.State == ListeningCombatModel.Phase.AudioUnavailable ? "VOICE NOT READY " :
                 model != null && model.State == ListeningCombatModel.Phase.CorrectFeedback ? "CORRECT " : "SHOOT ";

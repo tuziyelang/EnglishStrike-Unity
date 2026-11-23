@@ -7,7 +7,7 @@ namespace EnglishStrike
     public sealed class RouteVocabulary : MonoBehaviour
     {
         static readonly string[] Words =
-            { "hello", "morning", "afternoon", "how_are_you", "fine", "ok", "nice_to_meet", "goodbye" };
+            { "hello", "morning", "afternoon", "how_are_you", "fine", "ok", "nice_to_meet", "goodbye", "are_you_ready", "bye" };
         struct Entry
         {
             public EnemyBrain enemy;
@@ -51,7 +51,7 @@ namespace EnglishStrike
             {
                 if (!enemy.routeCombatant) continue;
                 string[] id = enemy.stableId.Split('-');
-                if (id.Length != 4 || !int.TryParse(id[2], out int patrol) || patrol < 1 || patrol > 4) continue;
+                if (id.Length != 4 || !int.TryParse(id[2], out int patrol) || patrol < 1 || patrol > Words.Length / 2) continue;
                 var phrase = game.dialogue.GetPhrase(Words[(patrol - 1) * 2 + (enemy.kind == EnemyBrain.Kind.Drone ? 1 : 0)]);
                 if (phrase == null) continue;
                 var label = game.hud.CreateDesktopAnswerMarker();

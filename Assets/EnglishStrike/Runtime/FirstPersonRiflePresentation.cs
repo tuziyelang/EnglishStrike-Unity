@@ -55,6 +55,18 @@ namespace EnglishStrike
             right = new RigArm(armRig, true);
         }
 
+        public void HoldRotary(Transform grip)
+        {
+            var leftBasis = Quaternion.LookRotation(grip.forward + grip.up * .1f, -grip.right);
+            var rightBasis = Quaternion.LookRotation(grip.forward + grip.up * .14f, grip.right);
+            left.Pose(viewSpace.TransformPoint(new Vector3(-.18f, -.35f, .16f)),
+                grip.TransformPoint(new Vector3(-.098f, .011f, .192f)),
+                viewSpace.TransformDirection(new Vector3(-.67f, -.8f, -.1f)), leftBasis, .91f, 0);
+            right.Pose(viewSpace.TransformPoint(new Vector3(.23f, -.34f, -.015f)),
+                grip.TransformPoint(new Vector3(.081f, -.031f, -.11f)),
+                viewSpace.TransformDirection(new Vector3(.69f, -.78f, -.15f)), rightBasis, 1f, 0);
+        }
+
         public void Present(bool aim, bool moving, bool sprinting, bool reloading, float reload, long shot)
         {
             if (shot != displayedShot)
