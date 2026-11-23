@@ -18,7 +18,8 @@ namespace EnglishStrike
             public float meanFrameMs, p95FrameMs, p99FrameMs, movedMetres;
             public float streetWalkMetres, streetWalkEndZ;
             public long shots;
-            public bool screenshotSaved, aimScreenshotSaved;
+            public bool screenshotSaved, aimScreenshotSaved, pauseScreenshotSaved, pauseAndResumeWorked;
+            public int visibleAnswerMarkers;
         }
         int errors;
         readonly List<float> frames = new List<float>();
@@ -72,6 +73,12 @@ namespace EnglishStrike
             ScreenCapture.CaptureScreenshot(screenshot);
             float deadline = Time.realtimeSinceStartup + 5;
             while (!File.Exists(screenshot) && Time.realtimeSinceStartup < deadline) yield return null;
+            var session = GameSession.Current;
+            bool checkHud = Array.IndexOf(args, "--es-hud-check") >= 0;
+            int answerMarkers = 0;
+            if (checkHud && session)
+                foreach (var label in session.hud.GetComponentsInChildren<UnityEngine.UI.Text>())
+                    if (label.enabled && label.name == "DesktopAnswerMarker") answerMarkers++;
             bool captureAim = Array.IndexOf(args, "--es-fab-ads") >= 0;
             string aimScreenshot = Path.Combine(folder, "runtime-aim.png");
             if (captureAim && input)
@@ -83,6 +90,19 @@ namespace EnglishStrike
                 deadline = Time.realtimeSinceStartup + 5;
                 while (!File.Exists(aimScreenshot) && Time.realtimeSinceStartup < deadline) yield return null;
                 input.ClearTouch();
+            }
+            string pauseScreenshot = Path.Combine(folder, "pause.png");
+            bool pauseWorked = false;
+            if (checkHud && session && !session.Paused)
+            {
+                session.TogglePause("local-hud-probe");
+                bool paused = session.Paused && session.hud.transform.Find("SafeArea/PauseMenu").gameObject.activeInHierarchy;
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(pauseScreenshot);
+                deadline = Time.realtimeSinceStartup + 5;
+                while (!File.Exists(pauseScreenshot) && Time.realtimeSinceStartup < deadline) yield return null;
+                session.Continue();
+                pauseWorked = paused && !session.Paused && !session.hud.transform.Find("SafeArea/PauseMenu").gameObject.activeInHierarchy;
             }
             frames.Sort();
             float sum = 0; foreach (float frame in frames) sum += frame;
@@ -107,7 +127,9 @@ namespace EnglishStrike
                 p95FrameMs = Percentile(.95f), p99FrameMs = Percentile(.99f),
                 movedMetres = moved, shots = shots, screenshotSaved = File.Exists(screenshot),
                 aimScreenshotSaved = captureAim && File.Exists(aimScreenshot),
-                note = "12-second scripted local Windows development-player smoke run; sampled frame intervals, not GPU timings or a complete performance/visual acceptance test. Static robot candidates have no skeletal animation."
+                pauseScreenshotSaved = checkHud && File.Exists(pauseScreenshot),
+                pauseAndResumeWorked = pauseWorked, visibleAnswerMarkers = answerMarkers,
+                note = "12-second scripted local Windows smoke run. Frame intervals are sampled on this PC. Static robot candidates have no skeletal animation."
             };
             bool streetTest = Array.IndexOf(args, "--es-street-walk") >= 0;
             if (streetTest && motor && input)
@@ -129,6 +151,7 @@ namespace EnglishStrike
             Debug.Log("ES_LOCAL_RUNTIME: moved=" + moved + " shots=" + shots + " errors=" + errors);
             bool passed = errors == 0 && moved > .2f && shots > 0 && report.screenshotSaved;
             if (captureAim) passed &= report.aimScreenshotSaved;
+            if (checkHud) passed &= report.pauseScreenshotSaved && report.pauseAndResumeWorked && report.visibleAnswerMarkers > 0 && report.onScreenTouchControls == 0;
             if (streetTest) passed &= report.streetWalkMetres >= 95 && report.onScreenTouchControls == 0;
             Application.Quit(passed ? 0 : 2);
         }

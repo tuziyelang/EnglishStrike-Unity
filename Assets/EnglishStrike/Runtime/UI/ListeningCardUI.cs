@@ -22,10 +22,10 @@ namespace EnglishStrike.UI
         public void ShowQuestion(string english, string chinese, int index, int count, bool hintsOn, Action onReplay, Action onHints)
         {
             replay = onReplay; hints = onHints;
-            speakerLabel.text = keyboardLabels ? "LISTENING" : "TOBY / LISTEN & SHOOT";
-            questionLabel.text = english;
+            speakerLabel.text = keyboardLabels ? "Listening" : "TOBY / LISTEN & SHOOT";
+            questionLabel.text = keyboardLabels && english?.StartsWith("VOICE NOT READY", StringComparison.Ordinal) == true ? "Audio unavailable" : english;
             hintLabel.text = hintsOn ? chinese : keyboardLabels ? string.Empty : "Aim at the matching robot. Shoot to answer.";
-            hintButtonLabel.text = keyboardLabels ? "H HINT" : hintsOn ? "HINT ON" : "HINT";
+            hintButtonLabel.text = keyboardLabels ? (hintsOn ? "H  Hide hint" : "H  Hint") : hintsOn ? "HINT ON" : "HINT";
             progressLabel.text = count > 0 ? (keyboardLabels ? "" : "QUESTION ") + Mathf.Min(index + 1, count) + " / " + count : "AUDIO CHECK";
             gameObject.SetActive(true);
         }

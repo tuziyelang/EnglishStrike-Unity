@@ -135,7 +135,8 @@ namespace EnglishStrike.Editor
             BuildWindows(ReviewScene, "Builds/WindowsReview", "English Strike Local Review");
         }
 
-        internal static void BuildWindows(string scenePath, string buildDirectory, string productName, string additionalNotices = "")
+        internal static void BuildWindows(string scenePath, string buildDirectory, string productName, string additionalNotices = "",
+            BuildOptions buildOptions = BuildOptions.Development)
         {
             if (!File.Exists(scenePath)) throw new FileNotFoundException(scenePath);
             PlayerSettings.productName = productName;
@@ -147,7 +148,7 @@ namespace EnglishStrike.Editor
                 scenes = new[] { scenePath },
                 target = BuildTarget.StandaloneWindows64,
                 locationPathName = Path.Combine(buildDirectory, "EnglishStrike.exe"),
-                options = BuildOptions.Development
+                options = buildOptions
             });
             if (result.summary.result != BuildResult.Succeeded)
                 throw new InvalidOperationException("Windows build failed: " + result.summary.result);

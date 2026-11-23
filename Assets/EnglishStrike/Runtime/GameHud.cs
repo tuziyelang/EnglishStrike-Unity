@@ -35,6 +35,7 @@ namespace EnglishStrike
         public CombatHud Combat => combat;
         public ListeningCardUI ListeningCard => listeningCard;
         public TouchControls Touch => touch;
+        public bool UsesDesktopLayout => desktopLayout;
         readonly Color cyan = TacticalPalette.Cyan, ink = TacticalPalette.Night;
         Rect lastSafe;
         int lastW, lastH;
@@ -114,47 +115,119 @@ namespace EnglishStrike
 
         void StyleDesktopLayout()
         {
-            var backing = new Color(.018f, .024f, .03f, .7f);
+            var ink = new Color(.052f, .059f, .062f, .80f);
+            var ivory = new Color(.96f, .94f, .88f);
+            var muted = new Color(.88f, .88f, .84f);
             var hud = (RectTransform)safe.Find("HudBar");
-            Place(hud, Vector2.zero, new Vector2(35, 34), new Vector2(283, 92));
-            Place((RectTransform)hud.Find("HudLeftChip"), Vector2.zero, Vector2.zero, new Vector2(248, 58));
-            hud.Find("HudLeftChip").GetComponent<Image>().color = backing;
+            Place(hud, Vector2.zero, new Vector2(42, 38), new Vector2(250, 112));
+            hud.Find("HudLeftChip").gameObject.SetActive(false);
             hud.Find("HudMissionChip").gameObject.SetActive(false);
             hud.Find("Objective").gameObject.SetActive(false);
-            Place((RectTransform)hud.Find("Health"), Vector2.zero, new Vector2(15, 22), new Vector2(152, 50));
-            Place((RectTransform)hud.Find("Score"), Vector2.zero, new Vector2(160, 22), new Vector2(232, 50));
-            Place((RectTransform)hud.Find("HealthTrack"), Vector2.zero, new Vector2(15, 13), new Vector2(232, 16));
+            var health = StyleText(hud, "Health", 34, ivory, TextAnchor.LowerLeft);
+            Place((RectTransform)health.transform, Vector2.zero, new Vector2(0, 16), new Vector2(117, 64));
+            var score = StyleText(hud, "Score", 17, muted, TextAnchor.LowerRight);
+            Place((RectTransform)score.transform, Vector2.zero, new Vector2(110, 18), new Vector2(189, 48));
+            var track = (RectTransform)hud.Find("HealthTrack");
+            Place(track, Vector2.zero, new Vector2(0, 3), new Vector2(189, 7));
+            track.GetComponent<Image>().color = ink;
+            track.Find("HealthFill").GetComponent<Image>().color = new Color(.76f, .87f, .77f);
 
             var ammo = (RectTransform)safe.Find("AmmoPanel");
-            Place(ammo, Vector2.right, new Vector2(-213, 35), new Vector2(-35, 130));
-            ammo.GetComponent<Image>().color = backing;
-            ammo.Find("AmmoAccent").gameObject.SetActive(false);
-            ammo.Find("WeaponName").GetComponent<Text>().fontSize = 15;
-            ammo.Find("Ammo").GetComponent<Text>().fontSize = 28;
-            ammo.Find("ReloadStatus").GetComponent<Text>().fontSize = 15;
+            Place(ammo, Vector2.right, new Vector2(-238, 38), new Vector2(-42, 142));
+            ammo.GetComponent<Image>().enabled = false;
+            var ammoLine = (RectTransform)ammo.Find("AmmoAccent");
+            Place(ammoLine, Vector2.zero, new Vector2(7, 3), new Vector2(196, 6));
+            ammoLine.GetComponent<Image>().color = new Color(.96f, .94f, .88f, .65f);
+            Place((RectTransform)StyleText(ammo, "WeaponName", 16, muted, TextAnchor.LowerRight).transform,
+                Vector2.zero, new Vector2(0, 65), new Vector2(196, 90));
+            Place((RectTransform)StyleText(ammo, "Ammo", 39, ivory, TextAnchor.LowerRight).transform,
+                Vector2.zero, new Vector2(0, 14), new Vector2(196, 69));
+            Place((RectTransform)StyleText(ammo, "ReloadStatus", 17, ivory, TextAnchor.LowerRight).transform,
+                Vector2.zero, new Vector2(0, 89), new Vector2(196, 116));
 
-            Place(radio, Vector2.up, new Vector2(35, -146), new Vector2(450, -34));
-            radio.GetComponent<Image>().color = backing;
-            radio.Find("RadioSignal").GetComponent<Image>().color = new Color(.7f, .78f, .8f, .6f);
-            radio.Find("RadioSpeaker").GetComponent<Text>().fontSize = 16;
-            radio.Find("Progress").GetComponent<Text>().fontSize = 15;
-            var question = radio.Find("RadioEn").GetComponent<Text>();
-            question.resizeTextMinSize = 15;
+            var top = new Vector2(.5f, 1);
+            Place(radio, top, new Vector2(-242, -112), new Vector2(242, -25));
+            radio.GetComponent<Image>().enabled = false;
+            var radioShade = Panel("DesktopRadioShade", radio, new Vector2(.225f, -.03f), new Vector2(.775f, .99f), new Color(.045f, .052f, .056f, .74f));
+            TacticalPalette.Decorate(radioShade.GetComponent<Image>());
+            radioShade.SetAsFirstSibling();
+            var signal = (RectTransform)radio.Find("RadioSignal");
+            Place(signal, new Vector2(.5f, 1), new Vector2(-38, -3), new Vector2(38, -1));
+            signal.GetComponent<Image>().color = ivory;
+            Place((RectTransform)StyleText(radio, "RadioSpeaker", 17, ivory, TextAnchor.MiddleRight, false).transform,
+                Vector2.zero, new Vector2(0, 58), new Vector2(231, 82));
+            Place((RectTransform)StyleText(radio, "Progress", 17, ivory, TextAnchor.MiddleLeft, false).transform,
+                Vector2.zero, new Vector2(250, 58), new Vector2(484, 82));
+            var question = StyleText(radio, "RadioEn", 21, ivory, TextAnchor.MiddleCenter, false);
+            question.resizeTextMinSize = 16;
             question.resizeTextMaxSize = 21;
-            radio.Find("RadioZh").GetComponent<Text>().fontSize = 15;
-            foreach (var name in new[] { "HintBtn", "ReplayBtn" })
+            Place((RectTransform)question.transform, Vector2.zero, new Vector2(120, 28), new Vector2(364, 58));
+            Place((RectTransform)StyleText(radio, "RadioZh", 18, muted, TextAnchor.MiddleCenter).transform,
+                Vector2.zero, new Vector2(0, -29), new Vector2(484, -3));
+            foreach (string name in new[] { "HintBtn", "ReplayBtn" })
             {
-                radio.Find(name).GetComponent<Image>().color = new Color(.18f, .24f, .27f, .76f);
-                radio.Find(name + "/Label").GetComponent<Text>().fontSize = 14;
+                radio.Find(name).GetComponent<Image>().color = new Color(.5f, .51f, .49f, .28f);
+                StyleText(radio.Find(name), "Label", 15, muted, TextAnchor.MiddleCenter, false);
             }
             var replay = (RectTransform)radio.Find("ReplayBtn");
-            replay.anchorMin = new Vector2(.79f, .05f);
-            replay.Find("Label").GetComponent<Text>().text = "T REPLAY";
+            Place(replay, Vector2.zero, new Vector2(245, 1), new Vector2(352, 24));
+            replay.Find("Label").GetComponent<Text>().text = "T  Replay";
             var hint = (RectTransform)radio.Find("HintBtn");
-            hint.anchorMin = new Vector2(.61f, .05f);
-            hint.anchorMax = new Vector2(.775f, .34f);
-            Place((RectTransform)safe.Find("Crosshair"), new Vector2(.5f, .5f), Vector2.one * -2, Vector2.one * 2);
+            Place(hint, Vector2.zero, new Vector2(132, 1), new Vector2(239, 24));
+            var centre = new Vector2(.5f, .5f);
+            var reticle = (RectTransform)safe.Find("Crosshair");
+            Place(reticle, centre, Vector2.one * -2.25f, Vector2.one * 2.25f);
+            var rim = reticle.gameObject.AddComponent<Outline>();
+            rim.effectColor = new Color(0, 0, 0, .8f);
+            rim.effectDistance = new Vector2(1, -1);
+            combat.UseDesktopTypography();
             listeningCard.UseKeyboardLabels();
+        }
+
+        static Text StyleText(Transform parent, string name, int size, Color color, TextAnchor alignment, bool shadow = true)
+        {
+            var text = parent.Find(name).GetComponent<Text>();
+            text.fontSize = size;
+            text.color = color;
+            text.alignment = alignment;
+            if (shadow) AddTextShadow(text);
+            return text;
+        }
+
+        static void AddTextShadow(Text text)
+        {
+            var shadow = text.gameObject.AddComponent<Outline>();
+            shadow.effectColor = new Color(.02f, .023f, .027f, .92f);
+            shadow.effectDistance = new Vector2(1.2f, -1.2f);
+        }
+
+        public Text CreateDesktopAnswerMarker()
+        {
+            var text = Label("DesktopAnswerMarker", safe, Vector2.zero, Vector2.zero, 23, TextAnchor.MiddleCenter);
+            text.transform.SetSiblingIndex(0);
+            var rect = (RectTransform)text.transform;
+            rect.anchorMin = rect.anchorMax = new Vector2(.5f, .5f);
+            rect.sizeDelta = new Vector2(310, 36);
+            text.fontStyle = FontStyle.Bold;
+            text.color = new Color(.96f, .94f, .88f);
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = 16;
+            text.resizeTextMaxSize = 23;
+            AddTextShadow(text);
+            return text;
+        }
+
+        public void PositionDesktopAnswerMarker(Text marker, Vector3 world)
+        {
+            var camera = session.player.viewCamera;
+            var point = camera.WorldToViewportPoint(world);
+            bool visible = !session.Paused && point.z > .3f && point.z < 32f &&
+                point.x > .115f && point.x < .885f && point.y > .18f && point.y < .86f &&
+                !Physics.Linecast(camera.transform.position, world, 1 << 0, QueryTriggerInteraction.Ignore);
+            marker.enabled = visible;
+            if (visible && RectTransformUtility.ScreenPointToLocalPointInRectangle(safe,
+                    camera.ViewportToScreenPoint(point), null, out var local))
+                marker.rectTransform.anchoredPosition = local;
         }
 
         static void Place(RectTransform rect, Vector2 anchor, Vector2 min, Vector2 max)
@@ -205,6 +278,7 @@ namespace EnglishStrike
 
         void BuildPauseMenu()
         {
+            if (desktopLayout) { BuildDesktopPause(); return; }
             menu = Panel("PauseMenu", safe, Vector2.zero, Vector2.one, ink);
             menuTitle = Label("Title", menu, new Vector2(.09f, .81f), new Vector2(.91f, .9f), 38, TextAnchor.MiddleLeft);
             Label("Subtitle", menu, new Vector2(.09f, .70f), new Vector2(.87f, .81f), 22, TextAnchor.MiddleLeft).text =
@@ -226,10 +300,45 @@ namespace EnglishStrike
             Button("30 FPS", menu, .73f, .22f, .82f, .28f, () => SetFps(30));
             Button("60 FPS", menu, .84f, .22f, .93f, .28f, () => SetFps(60));
             Label("Desktop", menu, new Vector2(.09f, .11f), new Vector2(.93f, .2f), 20, TextAnchor.MiddleLeft).text =
-                desktopLayout ? "WASD move  ·  Mouse aim  ·  Left click fire  ·  R reload  ·  T replay  ·  H hint\nSpace jump  ·  Ctrl crouch  ·  Shift sprint  ·  Esc pause" :
                 "Left stick moves. Drag the right side to aim. Hold the action buttons with your right thumb.";
             error = Label("SaveError", menu, new Vector2(.09f, .03f), new Vector2(.93f, .1f), 20, TextAnchor.MiddleLeft);
             error.color = new Color(1, .6f, .25f);
+        }
+
+        void BuildDesktopPause()
+        {
+            var ivory = new Color(.96f, .94f, .88f);
+            menu = Panel("PauseMenu", safe, Vector2.zero, Vector2.one, new Color(.015f, .018f, .02f, .40f));
+            var content = Panel("PauseOptions", menu, Vector2.zero, new Vector2(.405f, 1), new Color(.045f, .052f, .056f, .97f));
+            var rule = Panel("PauseRule", content, new Vector2(.10f,.862f), new Vector2(.88f,.865f), new Color(.86f,.84f,.78f,.48f));
+            TacticalPalette.Decorate(rule.GetComponent<Image>());
+            menuTitle = Label("Title", content, new Vector2(.1f,.866f), new Vector2(.91f,.955f), 37, TextAnchor.MiddleLeft);
+            menuTitle.fontStyle = FontStyle.Bold;
+            menuTitle.color = ivory;
+            menuTitle.resizeTextForBestFit = true;
+            menuTitle.resizeTextMinSize = 24;
+            menuTitle.resizeTextMaxSize = 37;
+            Button("Resume", content, .10f, .747f, .88f, .822f, () => session.Continue());
+            Button("Restart training", content, .10f, .662f, .48f, .727f, () => session.NewRun());
+            Button("Home", content, .50f, .662f, .88f, .727f, ShowCover);
+
+            Slider("LOOK SENSITIVITY", .04f, .35f, .13f, .54f, value => session.Data.settings.sensitivity = value, content);
+            Slider("EFFECTS VOLUME", 0, 1, .75f, .465f, value => session.Data.settings.effectsVolume = value, content);
+            Slider("VOICE VOLUME", 0, 1, .85f, .39f, value => session.Data.settings.voiceVolume = value, content);
+            Label("Quality", content, new Vector2(.10f,.285f), new Vector2(.29f,.348f), 20, TextAnchor.MiddleLeft).text = "Quality";
+            for (int i = 0; i < 3; i++)
+            {
+                int quality = i;
+                Button(new[] { "Low", "Medium", "High" }[i], content, .33f + i * .19f, .295f, .50f + i * .19f, .343f,
+                    () => { session.Data.settings.quality = quality; session.ApplySettings(); session.Save(); });
+            }
+            Label("FrameRate", content, new Vector2(.10f,.223f), new Vector2(.29f,.279f), 20, TextAnchor.MiddleLeft).text = "Frame rate";
+            Button("30 FPS", content, .33f, .23f, .59f, .275f, () => SetFps(30));
+            Button("60 FPS", content, .62f, .23f, .88f, .275f, () => SetFps(60));
+            Label("Desktop", content, new Vector2(.10f,.09f), new Vector2(.88f,.203f), 19, TextAnchor.MiddleLeft).text =
+                "WASD  Move     Mouse  Aim     Left click  Fire\nR  Reload     H  Hint     T  Replay     Esc  Pause";
+            error = Label("SaveError", content, new Vector2(.10f,.03f), new Vector2(.88f,.082f), 17, TextAnchor.MiddleLeft);
+            error.color = new Color(.92f, .82f, .63f);
         }
 
         void Start()
@@ -458,22 +567,37 @@ namespace EnglishStrike
         { var control = rect.gameObject.AddComponent<TouchControl>(); control.mode = mode; control.input = session.input; touch.Register(control); return control; }
         void Button(string title, Transform parent, float x1, float y1, float x2, float y2, Action action)
         {
-            var rect = Panel(title, parent, new Vector2(x1, y1), new Vector2(x2, y2), new Color(.05f, .23f, .3f, .95f));
+            var color = desktopLayout ? (title == "Resume" ? new Color(.81f, .80f, .74f) : new Color(.117f, .132f, .141f)) :
+                new Color(.05f, .23f, .3f, .95f);
+            var rect = Panel(title, parent, new Vector2(x1, y1), new Vector2(x2, y2), color);
             var button = rect.gameObject.AddComponent<Button>(); button.targetGraphic = rect.GetComponent<Image>();
             TacticalPalette.StyleButton(button, Color.white);
             button.onClick.AddListener(() => action());
-            Label(title + "Label", rect, Vector2.zero, Vector2.one, 24, TextAnchor.MiddleCenter).text = title;
+            var label = Label(title + "Label", rect, Vector2.zero, Vector2.one, desktopLayout ? 21 : 24, TextAnchor.MiddleCenter);
+            label.text = title;
+            if (desktopLayout && title == "Resume") label.color = new Color(.08f, .09f, .09f);
         }
-        void Slider(string title, float min, float max, float initial, float y, Action<float> change)
+        void Slider(string title, float min, float max, float initial, float y, Action<float> change, RectTransform host = null)
         {
-            Label(title + "Label", menu, new Vector2(.09f, y), new Vector2(.32f, y + .07f), 22, TextAnchor.MiddleLeft).text = title;
-            var root = Rect(title, menu, new Vector2(.35f, y + .01f), new Vector2(.87f, y + .06f));
-            var bg = Panel("Background", root, new Vector2(0, .35f), new Vector2(1, .65f), new Color(.12f, .23f, .28f));
-            var fillArea = Rect("FillArea", root, Vector2.zero, Vector2.one);
-            var fill = Panel("Fill", fillArea, new Vector2(0, .35f), new Vector2(1, .65f), cyan);
-            var handleArea = Rect("HandleArea", root, Vector2.zero, Vector2.one);
-            var handle = Panel("Handle", handleArea, new Vector2(0, 0), new Vector2(0, 1), cyan);
-            handle.sizeDelta = new Vector2(22, 0);
+            if (!host) host = menu;
+            var fillColor = desktopLayout ? new Color(.81f, .80f, .74f) : cyan;
+            Label(title + "Label", host, new Vector2(.09f, y), new Vector2(desktopLayout ? .43f : .32f, y + .07f), desktopLayout ? 17 : 22, TextAnchor.MiddleLeft).text = title;
+            var root = Rect(title, host, new Vector2(desktopLayout ? .45f : .35f, y + .01f), new Vector2(.87f, y + .06f));
+            var trackMin = desktopLayout ? new Vector2(0, .44f) : new Vector2(0, .35f);
+            var trackMax = desktopLayout ? new Vector2(1, .56f) : new Vector2(1, .65f);
+            Panel("Background", root, trackMin, trackMax, desktopLayout ? new Color(.20f, .23f, .24f) : new Color(.12f, .23f, .28f));
+            var fillArea = Rect("FillArea", root, desktopLayout ? trackMin : Vector2.zero, desktopLayout ? trackMax : Vector2.one);
+            var fill = Panel("Fill", fillArea, new Vector2(0, .35f), new Vector2(1, .65f), fillColor);
+            var handleArea = Rect("HandleArea", root, desktopLayout ? new Vector2(0, .29f) : Vector2.zero,
+                desktopLayout ? new Vector2(1, .71f) : Vector2.one);
+            var handle = Panel("Handle", handleArea, new Vector2(0, 0), new Vector2(0, 1), fillColor);
+            handle.sizeDelta = new Vector2(desktopLayout ? 13 : 22, 0);
+            if (desktopLayout)
+            {
+                var knob = handle.GetComponent<Image>();
+                knob.sprite = circleSprite;
+                knob.preserveAspect = true;
+            }
             var slider = root.gameObject.AddComponent<Slider>(); slider.minValue = min; slider.maxValue = max;
             slider.fillRect = fill; slider.handleRect = handle; slider.targetGraphic = handle.GetComponent<Image>();
             slider.SetValueWithoutNotify(initial);
