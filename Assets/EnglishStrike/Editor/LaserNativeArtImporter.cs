@@ -165,19 +165,26 @@ namespace EnglishStrike.Editor
             {
                 preview.name = "ES_Laser_Rifle_PBR_Experimental";
                 int triangles = 0;
-                int uvMeshes = 0;
+                int meshCount = 0;
                 foreach (var filter in preview.GetComponentsInChildren<MeshFilter>(true))
                 {
                     var mesh = filter.sharedMesh;
-                    if (!mesh) continue;
+                    if (!mesh)
+                        throw new InvalidDataException("Laser OBJ has a MeshFilter without a mesh.");
+                    meshCount++;
+                    // Every imported mesh must carry complete UV0, not just one
+                    // mesh in a multi-object OBJ. Otherwise some surfaces silently
+                    // render with collapsed or missing PBR texture coordinates.
+                    if (mesh.vertexCount == 0 || mesh.uv == null ||
+                        mesh.uv.Length != mesh.vertexCount)
+                        throw new InvalidDataException("Laser OBJ missing UV0 on mesh: " +
+                            filter.name);
                     for (int i = 0; i < mesh.subMeshCount; i++)
                         triangles += (int)(mesh.GetIndexCount(i) / 3);
-                    if (mesh.uv != null && mesh.uv.Length == mesh.vertexCount)
-                        uvMeshes++;
                 }
-                if (triangles != Faces || uvMeshes == 0)
-                    throw new InvalidDataException("Laser OBJ geometry / UV mismatch: " +
-                        triangles + " triangles / " + uvMeshes + " UV meshes.");
+                if (triangles != Faces || meshCount == 0)
+                    throw new InvalidDataException("Laser OBJ geometry mismatch: " +
+                        triangles + " triangles / " + meshCount + " meshes.");
                 foreach (var col in preview.GetComponentsInChildren<Collider>(true))
                     UnityEngine.Object.DestroyImmediate(col);
                 foreach (var renderer in preview.GetComponentsInChildren<Renderer>(true))
