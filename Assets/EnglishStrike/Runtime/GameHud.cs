@@ -527,6 +527,7 @@ namespace EnglishStrike
             listeningCard.ShowQuestion(english, chinese, model?.RoundIndex ?? 0, model?.RoundCount ?? 0, hints, onReplay, onHints, textPrompt);
         }
         public void HideRadio() { if (listeningCard) listeningCard.Hide(); }
+        public void ShowRouteVocabulary(string word, Action replay) => listeningCard.ShowVocabulary(word, replay);
         public void ShowCover()
         {
             if (layoutEditor) layoutEditor.CancelEditing();

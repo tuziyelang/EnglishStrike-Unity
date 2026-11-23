@@ -27,6 +27,8 @@ namespace EnglishStrike
             public Vector3 towerPosition;
             public int routePatrolsReached, routeEnemiesDefeated;
             public bool patrolDamagedPlayer, routeProgressSaved, reachedPatrolWithoutTraining;
+            public int vocabularyPatrolsVisible, vocabularyPatrolsHeard, vocabularyReplays;
+            public bool walkedToRiver, bridgeVisible;
         }
         int errors;
         readonly List<float> frames = new List<float>();
@@ -47,6 +49,8 @@ namespace EnglishStrike
             var args = Environment.GetCommandLineArgs();
             bool wuhanTest = Array.IndexOf(args, "--es-wuhan-check") >= 0;
             bool routeTest = Array.IndexOf(args, "--es-route-check") >= 0;
+            bool vocabularyTest = Array.IndexOf(args, "--es-vocabulary-check") >= 0;
+            bool riverTest = Array.IndexOf(args, "--es-river-check") >= 0;
             int index = Array.IndexOf(args, "--es-report");
             string folder = index >= 0 && index + 1 < args.Length ? args[index + 1] : Path.Combine(Application.persistentDataPath, "LocalProbe");
             Directory.CreateDirectory(folder);
@@ -170,9 +174,11 @@ namespace EnglishStrike
                 report.streetWalkMetres = report.streetWalkEndZ - streetStart;
             }
             if (routeTest && session)
-                yield return CheckRoute(report, session, folder);
+                yield return CheckRoute(report, session, folder, vocabularyTest);
             if (wuhanTest && session)
                 yield return CheckExploration(report, session, folder);
+            if (riverTest && session)
+                yield return CheckRiver(report, session, folder);
             report.errors = errors;
             File.WriteAllText(Path.Combine(folder, "runtime-report.json"), JsonUtility.ToJson(report, true));
             Debug.Log("ES_LOCAL_RUNTIME: moved=" + moved + " shots=" + shots + " errors=" + errors);
@@ -186,10 +192,52 @@ namespace EnglishStrike
                 report.enteredStreetRooms == 4 && report.towerEntered && report.towerSavePosition;
             if (routeTest) passed &= report.routePatrolsReached == 4 && report.routeEnemiesDefeated == 8 &&
                 report.patrolDamagedPlayer && report.routeProgressSaved && (wuhanTest || report.reachedPatrolWithoutTraining);
+            if (vocabularyTest) passed &= report.vocabularyPatrolsVisible == 4 &&
+                report.vocabularyPatrolsHeard == 4 && report.vocabularyReplays == 4;
+            if (riverTest) passed &= report.walkedToRiver && report.bridgeVisible;
             Application.Quit(passed ? 0 : 2);
         }
 
-        static IEnumerator CheckRoute(Report report, GameSession game, string folder)
+        static IEnumerator CheckRiver(Report report, GameSession game, string folder)
+        {
+            var motor = game.player;
+            motor.Teleport(new Vector3(-21, .17f, 90), -90);
+            yield return null;
+            float limit = Time.realtimeSinceStartup + 8;
+            while (motor.transform.position.x > -46.5f && Time.realtimeSinceStartup < limit)
+            {
+                game.input.SetMove(Vector2.up);
+                yield return null;
+            }
+            game.input.ClearTouch();
+            yield return new WaitForSecondsRealtime(.18f);
+            report.walkedToRiver = motor.transform.position.x < -46.2f && motor.Grounded;
+            var camera = motor.viewCamera.transform;
+            motor.enabled = false;
+            var position = camera.localPosition;
+            var rotation = camera.localRotation;
+            camera.LookAt(new Vector3(-119, 6f, 136));
+            yield return new WaitForEndOfFrame();
+            var bridge = GameObject.Find("武汉长江大桥");
+            report.bridgeVisible = bridge && bridge.GetComponent<Renderer>().isVisible && GameObject.Find("长江");
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder, "river-overlook.png"));
+            yield return null;
+            game.weapon.model.gameObject.SetActive(false);
+            var arms = game.weapon.model.parent.Find("FirstPersonArms");
+            if (arms) arms.gameObject.SetActive(false);
+            camera.position = new Vector3(28, 31, 28);
+            camera.LookAt(new Vector3(-52, 20, 105));
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder, "wuhan-river-and-tower.png"));
+            yield return null;
+            camera.SetLocalPositionAndRotation(position, rotation);
+            motor.enabled = true;
+            game.weapon.model.gameObject.SetActive(true);
+            if (arms) arms.gameObject.SetActive(true);
+            yield return new WaitForSecondsRealtime(.25f);
+        }
+
+        static IEnumerator CheckRoute(Report report, GameSession game, string folder, bool checkVocabulary)
         {
             var motor = game.player;
             var input = game.input;
@@ -212,6 +260,18 @@ namespace EnglishStrike
                     enemy.stableId.StartsWith($"wuhan-patrol-{index + 1}-", StringComparison.Ordinal));
                 if (current.Length != 2) yield break;
                 report.routePatrolsReached++;
+                if (checkVocabulary && game.routeVocabulary)
+                {
+                    var vocabulary = game.routeVocabulary;
+                    var until = Time.realtimeSinceStartup + 1.1f;
+                    while ((!vocabulary.HasPlayedPatrol(index + 1) || vocabulary.VisibleMarkers == 0) && Time.realtimeSinceStartup < until)
+                        yield return null;
+                    if (vocabulary.VisibleMarkers > 0 && !string.IsNullOrEmpty(vocabulary.CurrentWord)) report.vocabularyPatrolsVisible++;
+                    if (vocabulary.HasPlayedPatrol(index + 1)) report.vocabularyPatrolsHeard++;
+                    vocabulary.Replay();
+                    if (vocabulary.PlayingCurrentWord) report.vocabularyReplays++;
+                    Debug.Log($"ES_VOCABULARY_CHECK: patrol={index + 1} word={vocabulary.CurrentWord} markers={vocabulary.VisibleMarkers} audio={vocabulary.CurrentClipName}");
+                }
                 if (index == 0)
                 {
                     report.reachedPatrolWithoutTraining = game.Data.listening.completedQuestions.Count == 0;
@@ -261,6 +321,30 @@ namespace EnglishStrike
                 report.routeProgressSaved = game.RouteEnemiesRemaining == 0 &&
                     restored.defeated.FindAll(id => id?.StartsWith("wuhan-patrol-", StringComparison.Ordinal) == true).Count == 8;
             }
+            if (!checkVocabulary) yield break;
+            yield return new WaitForSecondsRealtime(.32f);
+            motor.Teleport(new Vector3(12, .12f, 39), -15);
+            yield return null;
+            motor.enabled = false;
+            var shotCamera = motor.viewCamera.transform;
+            Vector3 beforePhoto = shotCamera.localPosition;
+            game.weapon.model.gameObject.SetActive(false);
+            var arms = game.weapon.model.parent.Find("FirstPersonArms");
+            if (arms) arms.gameObject.SetActive(false);
+            shotCamera.position = new Vector3(34, 22f, 44f);
+            shotCamera.LookAt(new Vector3(0, 25, 84));
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder, "tower-render.png"));
+            yield return null;
+            shotCamera.localPosition = beforePhoto;
+            game.weapon.model.gameObject.SetActive(true);
+            if (arms) arms.gameObject.SetActive(true);
+            motor.enabled = true;
+            motor.Teleport(new Vector3(0, .1f, 54.5f), 0);
+            yield return new WaitForSecondsRealtime(.3f);
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder, "tower-plaque.png"));
+            yield return new WaitForSecondsRealtime(.24f);
         }
 
         static IEnumerator CheckListening(Report report, GameSession game, string folder)

@@ -31,6 +31,7 @@ namespace EnglishStrike
         public EnglishDialogue dialogue;
         public VoicePlayer voice;
         public ListeningCombatDirector listening;
+        public RouteVocabulary routeVocabulary;
         SaveRepository repository;
         UniversalRenderPipelineAsset runtimePipeline;
         RenderPipelineAsset originalPipeline;
@@ -83,6 +84,11 @@ namespace EnglishStrike
             player.GetComponent<Health>().Died += OnPlayerDied;
             ApplySettings();
             listening.Initialize(this);
+            if (HasRouteCombat)
+            {
+                routeVocabulary = gameObject.AddComponent<RouteVocabulary>();
+                routeVocabulary.Initialize(this);
+            }
             Debug.Log("ES_START: completedSave=" + Won + " frame=" + Time.frameCount);
             bool bypass = skipCoverOnNextScene;
             skipCoverOnNextScene = false;
@@ -183,6 +189,7 @@ namespace EnglishStrike
             Paused = value; Time.timeScale = value ? 0 : 1;
             input.Block(value);
             if (voice) voice.SetPaused(value);
+            if (routeVocabulary) routeVocabulary.SetPaused(value);
             foreach (var control in FindObjectsByType<TouchControl>(FindObjectsSortMode.None)) control.ResetControl();
             if (!Application.isMobilePlatform)
             { Cursor.lockState = value ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = value; }
@@ -203,6 +210,7 @@ namespace EnglishStrike
             Data.Validate();
             var settings = Data.settings;
             if (voice) voice.SetVolume(settings.voiceVolume);
+            if (routeVocabulary) routeVocabulary.SetVolume(settings.voiceVolume);
             Application.targetFrameRate = settings.targetFps;
             QualitySettings.vSyncCount = 0;
             if (runtimePipeline)

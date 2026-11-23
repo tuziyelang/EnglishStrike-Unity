@@ -94,6 +94,7 @@ namespace EnglishStrike
 
         public void Replay()
         {
+            if (session.routeVocabulary && session.routeVocabulary.OwnsRadio) return;
             if (session.Paused || Model == null || InitializationError != null || !Model.BeginPrompt()) return;
             textPrompt = false;
             if (sequence != null) StopCoroutine(sequence);
@@ -182,7 +183,7 @@ namespace EnglishStrike
 
         public void RefreshHud()
         {
-            if (!session || !session.hud) return;
+            if (!session || !session.hud || session.routeVocabulary && session.routeVocabulary.OwnsRadio) return;
             string english, chinese = "";
             if (InitializationError != null) english = "NOT READY: " + InitializationError;
             else if (Model == null || Complete) { session.hud.HideRadio(); return; }

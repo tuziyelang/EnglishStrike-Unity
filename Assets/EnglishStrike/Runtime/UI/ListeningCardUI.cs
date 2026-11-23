@@ -23,11 +23,22 @@ namespace EnglishStrike.UI
             bool textPrompt = false)
         {
             replay = onReplay; hints = onHints;
+            hintButton.gameObject.SetActive(true);
             speakerLabel.text = textPrompt ? "Read & shoot" : keyboardLabels ? "Listening" : "TOBY / LISTEN & SHOOT";
             questionLabel.text = keyboardLabels && english?.StartsWith("VOICE NOT READY", StringComparison.Ordinal) == true ? "Audio unavailable" : english;
             hintLabel.text = hintsOn ? chinese : keyboardLabels ? string.Empty : "Aim at the matching robot. Shoot to answer.";
             hintButtonLabel.text = keyboardLabels ? (hintsOn ? "H  Hide hint" : "H  Hint") : hintsOn ? "HINT ON" : "HINT";
             progressLabel.text = count > 0 ? (keyboardLabels ? "" : "QUESTION ") + Mathf.Min(index + 1, count) + " / " + count : "AUDIO CHECK";
+            gameObject.SetActive(true);
+        }
+        public void ShowVocabulary(string word, Action onReplay)
+        {
+            replay = onReplay;
+            hints = null;
+            speakerLabel.text = "Vocabulary";
+            questionLabel.text = word;
+            hintLabel.text = progressLabel.text = string.Empty;
+            hintButton.gameObject.SetActive(false);
             gameObject.SetActive(true);
         }
         public void Replay() { if (isActiveAndEnabled) replay?.Invoke(); }
