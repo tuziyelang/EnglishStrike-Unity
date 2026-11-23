@@ -180,7 +180,14 @@ namespace EnglishStrike.Editor
                         throw new InvalidDataException("Laser OBJ missing UV0 on mesh: " +
                             filter.name);
                     for (int i = 0; i < mesh.subMeshCount; i++)
-                        triangles += (int)(mesh.GetIndexCount(i) / 3);
+                    {
+                        int indexCount = (int)mesh.GetIndexCount(i);
+                        // A non-triangle submesh must never pass by integer division.
+                        if (mesh.GetTopology(i) != MeshTopology.Triangles || indexCount % 3 != 0)
+                            throw new InvalidDataException("Laser OBJ contains non-triangle topology: " +
+                                filter.name + " submesh " + i);
+                        triangles += indexCount / 3;
+                    }
                 }
                 if (triangles != Faces || meshCount == 0)
                     throw new InvalidDataException("Laser OBJ geometry mismatch: " +
