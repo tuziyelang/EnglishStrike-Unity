@@ -13,6 +13,7 @@ namespace EnglishStrike
         {
             public string unityVersion, device, gpu, scene, note;
             public int width, height, frameSamples, errors;
+            public int activeSentries, activeDrones, visibleDetailedRobotRenderers;
             public float meanFrameMs, p95FrameMs, p99FrameMs, movedMetres;
             public long shots;
             public bool screenshotSaved;
@@ -44,6 +45,9 @@ namespace EnglishStrike
             var input = FindFirstObjectByType<InputRouter>();
             var motor = FindFirstObjectByType<FpsMotor>();
             var weapon = FindFirstObjectByType<Weapon>();
+            // Keep this explicit diagnostic repeatable without altering normal boot/save behavior.
+            if (motor) motor.Teleport(new Vector3(0, .1f, -16), 0);
+            yield return null;
             Vector3 start = motor ? motor.transform.position : Vector3.zero;
             long initialShots = weapon ? weapon.LastShotId : 0;
             float began = Time.realtimeSinceStartup;
@@ -68,10 +72,22 @@ namespace EnglishStrike
             while (!File.Exists(screenshot) && Time.realtimeSinceStartup < deadline) yield return null;
             frames.Sort();
             float sum = 0; foreach (float frame in frames) sum += frame;
+            int sentries = 0, drones = 0, visibleRobotRenderers = 0;
+            foreach (var enemy in FindObjectsByType<EnemyBrain>(FindObjectsSortMode.None))
+            {
+                if (enemy.kind == EnemyBrain.Kind.Drone) { drones++; continue; }
+                sentries++;
+                if (!enemy.visual) continue;
+                var detailed = enemy.visual.Find("ES_Maul_PBR_Experimental");
+                if (detailed)
+                    foreach (var renderer in detailed.GetComponentsInChildren<Renderer>())
+                        if (renderer.enabled && renderer.isVisible) visibleRobotRenderers++;
+            }
             var report = new Report {
                 unityVersion = Application.unityVersion, device = SystemInfo.deviceModel,
                 gpu = SystemInfo.graphicsDeviceName, scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path,
                 width = Screen.width, height = Screen.height, frameSamples = frames.Count, errors = errors,
+                activeSentries = sentries, activeDrones = drones, visibleDetailedRobotRenderers = visibleRobotRenderers,
                 meanFrameMs = frames.Count > 0 ? sum / frames.Count : 0,
                 p95FrameMs = Percentile(.95f), p99FrameMs = Percentile(.99f),
                 movedMetres = moved, shots = shots, screenshotSaved = File.Exists(screenshot),
