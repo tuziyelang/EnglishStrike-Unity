@@ -173,11 +173,17 @@ namespace EnglishStrike.Editor
                 foreach (var filter in preview.GetComponentsInChildren<MeshFilter>(true))
                 {
                     var mesh = filter.sharedMesh;
-                    if (!mesh) continue;
+                    if (!mesh || mesh.vertexCount == 0 || mesh.uv == null ||
+                        mesh.uv.Length != mesh.vertexCount)
+                        throw new InvalidDataException("Laser OBJ missing complete UV0 on an imported mesh.");
                     for (int i = 0; i < mesh.subMeshCount; i++)
+                    {
+                        if (mesh.GetTopology(i) != MeshTopology.Triangles ||
+                            mesh.GetIndexCount(i) % 3 != 0)
+                            throw new InvalidDataException("Laser OBJ contains non-triangle topology.");
                         triangles += (int)(mesh.GetIndexCount(i) / 3);
-                    if (mesh.uv != null && mesh.uv.Length == mesh.vertexCount)
-                        uvMeshes++;
+                    }
+                    uvMeshes++;
                 }
                 if (triangles != Faces || uvMeshes == 0)
                     throw new InvalidDataException("Laser OBJ geometry / UV mismatch: " +
