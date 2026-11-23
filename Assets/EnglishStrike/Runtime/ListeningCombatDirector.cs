@@ -33,7 +33,8 @@ namespace EnglishStrike
                 var phrases = new Dictionary<string, string>(StringComparer.Ordinal);
                 foreach (var phrase in session.dialogue.Content.phrases) phrases.Add(phrase.id, phrase.english);
                 Model = new ListeningCombatModel(deck, session.Data, phrases);
-                var robots = FindObjectsByType<EnemyBrain>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                var robots = Array.FindAll(FindObjectsByType<EnemyBrain>(FindObjectsInactive.Include, FindObjectsSortMode.None),
+                    robot => !robot.routeCombatant);
                 Array.Sort(robots, (a, b) => string.CompareOrdinal(a.stableId, b.stableId));
                 if (robots.Length < 3) throw new InvalidOperationException("Three robots and a baked NavMesh are required");
                 for (int i = 0; i < robots.Length; i++)

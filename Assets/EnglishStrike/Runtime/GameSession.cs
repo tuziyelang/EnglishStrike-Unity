@@ -20,6 +20,9 @@ namespace EnglishStrike
         [SerializeField] Vector2 walkableStreetX = new Vector2(-17, 17);
         [SerializeField] Vector2 walkableStreetY = new Vector2(-.2f, 3);
         [SerializeField] bool desktopTextFallback, exploreAfterTraining;
+        [SerializeField] int routeEnemyCount;
+        public bool HasRouteCombat => routeEnemyCount > 0;
+        public int RouteEnemiesRemaining { get; private set; }
         public bool AllowListeningTextFallback => desktopTextFallback && !Application.isMobilePlatform;
         public SaveData Data { get; private set; }
         public bool Paused { get; private set; }
@@ -48,6 +51,10 @@ namespace EnglishStrike
                 ? args[testSave + 1] : Application.persistentDataPath;
             repository = new SaveRepository(saveFolder);
             Data = repository.Load();
+            RouteEnemiesRemaining = routeEnemyCount;
+            foreach (var id in Data.defeated)
+                if (id?.StartsWith("wuhan-patrol-", StringComparison.Ordinal) == true) RouteEnemiesRemaining--;
+            RouteEnemiesRemaining = Mathf.Max(0, RouteEnemiesRemaining);
             SaveError = repository.LastError;
             Screen.orientation = ScreenOrientation.LandscapeLeft;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
@@ -91,14 +98,28 @@ namespace EnglishStrike
         void Update()
         {
             if (input.PausePressed && (!Won || exploreAfterTraining) && !player.GetComponent<Health>().Dead) TogglePause("desktop-input");
+            if (!Paused && RouteEnemiesRemaining > 0 && weapon.Ammo.Magazine + weapon.Ammo.Reserve == 0)
+            {
+                weapon.Ammo.AddReserve(24);
+                weapon.StartReload();
+            }
             if (Time.unscaledTime >= saveAt)
             {
                 if (!player.GetComponent<Health>().Dead) Save();
                 saveAt = Time.unscaledTime + 15;
             }
         }
-        public void Defeated(string id, Vector3 position)
+        public void Defeated(string id, bool routeCombatant)
         {
+            if (routeCombatant)
+            {
+                if (Data.defeated.Contains(id)) return;
+                Data.defeated.Add(id);
+                RouteEnemiesRemaining = Mathf.Max(0, RouteEnemiesRemaining - 1);
+                weapon.Ammo.AddReserve(12);
+                Save();
+                return;
+            }
             if (listening) return; // Combat deaths never award English correctness or kill XP.
             if (Data.defeated.Contains(id)) return;
             Data.defeated.Add(id); Data.experience += 25;

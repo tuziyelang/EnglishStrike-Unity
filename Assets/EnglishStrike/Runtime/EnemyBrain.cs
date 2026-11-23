@@ -9,6 +9,7 @@ namespace EnglishStrike
         public enum State { Patrol, Chase, Attack, Dodge, Hit, Dead }
         public enum Kind { Sentry, Drone }
         public string stableId;
+        public bool routeCombatant;
         public Kind kind;
         public Transform visual, muzzle;
         public Vector3[] patrol;
@@ -137,7 +138,7 @@ namespace EnglishStrike
             if (agent.isOnNavMesh) agent.isStopped = true;
             foreach (var collider in GetComponentsInChildren<Collider>()) collider.enabled = false;
             CombatFx.Current?.Impact(transform.position + Vector3.up, Vector3.up);
-            GameSession.Current?.Defeated(stableId, transform.position);
+            GameSession.Current?.Defeated(stableId, routeCombatant);
             gameObject.SetActive(false);
         }
         void OnDestroy() { if (health) { health.Damaged -= OnDamaged; health.Died -= OnDied; } }

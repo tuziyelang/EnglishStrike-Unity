@@ -122,7 +122,9 @@ namespace EnglishStrike
             Place(hud, Vector2.zero, new Vector2(42, 38), new Vector2(250, 112));
             hud.Find("HudLeftChip").gameObject.SetActive(false);
             hud.Find("HudMissionChip").gameObject.SetActive(false);
-            hud.Find("Objective").gameObject.SetActive(false);
+            var objective = StyleText(hud, "Objective", 17, ivory, TextAnchor.LowerLeft);
+            objective.gameObject.SetActive(session.HasRouteCombat);
+            Place((RectTransform)objective.transform, Vector2.zero, new Vector2(0, 69), new Vector2(250, 96));
             var health = StyleText(hud, "Health", 34, ivory, TextAnchor.LowerLeft);
             Place((RectTransform)health.transform, Vector2.zero, new Vector2(0, 16), new Vector2(117, 64));
             var score = StyleText(hud, "Score", 17, muted, TextAnchor.LowerRight);
@@ -373,7 +375,9 @@ namespace EnglishStrike
             string stage = model != null && model.State == ListeningCombatModel.Phase.VoicePrompt ? "LISTEN " :
                 model != null && model.State == ListeningCombatModel.Phase.AudioUnavailable ? "VOICE NOT READY " :
                 model != null && model.State == ListeningCombatModel.Phase.CorrectFeedback ? "CORRECT " : "SHOOT ";
-            combat.SetMission(model == null ? "LISTENING NOT READY" : session.Won ? "TRAINING COMPLETE" :
+            combat.SetMission(session.HasRouteCombat && UsesDesktopLayout
+                ? session.RouteEnemiesRemaining == 0 ? "ROUTE CLEAR" : $"STREET PATROLS   {session.RouteEnemiesRemaining} LEFT"
+                : model == null ? "LISTENING NOT READY" : session.Won ? "TRAINING COMPLETE" :
                 stage + (model.RoundIndex + 1) + "/" + model.RoundCount + "  STREAK " + session.Data.listening.streak);
             // Highlight any physical target, without revealing which answer is correct.
             bool onTarget = !session.Paused && Physics.Raycast(session.player.viewCamera.transform.position,

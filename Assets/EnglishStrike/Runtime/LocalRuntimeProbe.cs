@@ -25,6 +25,8 @@ namespace EnglishStrike
             public bool listeningReady, textFallback, wrongHitRegistered, targetKnockedDown, trainingComplete, towerEntered, towerSavePosition;
             public int correctRobotHits, enteredStreetRooms;
             public Vector3 towerPosition;
+            public int routePatrolsReached, routeEnemiesDefeated;
+            public bool patrolDamagedPlayer, routeProgressSaved, reachedPatrolWithoutTraining;
         }
         int errors;
         readonly List<float> frames = new List<float>();
@@ -44,6 +46,7 @@ namespace EnglishStrike
         {
             var args = Environment.GetCommandLineArgs();
             bool wuhanTest = Array.IndexOf(args, "--es-wuhan-check") >= 0;
+            bool routeTest = Array.IndexOf(args, "--es-route-check") >= 0;
             int index = Array.IndexOf(args, "--es-report");
             string folder = index >= 0 && index + 1 < args.Length ? args[index + 1] : Path.Combine(Application.persistentDataPath, "LocalProbe");
             Directory.CreateDirectory(folder);
@@ -55,7 +58,7 @@ namespace EnglishStrike
             var motor = FindFirstObjectByType<FpsMotor>();
             var weapon = FindFirstObjectByType<Weapon>();
             // Keep this explicit diagnostic repeatable without altering normal boot/save behavior.
-            if (motor) motor.Teleport(new Vector3(0, .1f, -16), wuhanTest ? 151 : 0);
+            if (motor) motor.Teleport(new Vector3(0, .1f, -16), wuhanTest || routeTest ? 151 : 0);
             yield return null;
             Vector3 start = motor ? motor.transform.position : Vector3.zero;
             long initialShots = weapon ? weapon.LastShotId : 0;
@@ -166,6 +169,8 @@ namespace EnglishStrike
                 report.streetWalkEndZ = motor.transform.position.z;
                 report.streetWalkMetres = report.streetWalkEndZ - streetStart;
             }
+            if (routeTest && session)
+                yield return CheckRoute(report, session, folder);
             if (wuhanTest && session)
                 yield return CheckExploration(report, session, folder);
             report.errors = errors;
@@ -179,7 +184,83 @@ namespace EnglishStrike
             if (wuhanTest) passed &= report.listeningReady && report.textFallback && report.wrongHitRegistered &&
                 report.targetKnockedDown && report.correctRobotHits == 5 && report.trainingComplete &&
                 report.enteredStreetRooms == 4 && report.towerEntered && report.towerSavePosition;
+            if (routeTest) passed &= report.routePatrolsReached == 4 && report.routeEnemiesDefeated == 8 &&
+                report.patrolDamagedPlayer && report.routeProgressSaved && (wuhanTest || report.reachedPatrolWithoutTraining);
             Application.Quit(passed ? 0 : 2);
+        }
+
+        static IEnumerator CheckRoute(Report report, GameSession game, string folder)
+        {
+            var motor = game.player;
+            var input = game.input;
+            var health = motor.GetComponent<Health>();
+            var enemies = FindObjectsByType<EnemyBrain>(FindObjectsSortMode.None);
+            motor.Teleport(new Vector3(2f, .1f, -15.5f), 0);
+            float[] approach = { 5, 27, 52, 79 };
+            for (int index = 0; index < approach.Length; index++)
+            {
+                float limit = Time.realtimeSinceStartup + 9f;
+                while (motor.transform.position.z < approach[index] && Time.realtimeSinceStartup < limit && !health.Dead)
+                {
+                    Vector3 p = motor.transform.position;
+                    input.SetMove(new Vector2(Mathf.Clamp((2f - p.x) * .5f, -.6f, .6f), 1).normalized);
+                    yield return null;
+                }
+                input.ClearTouch();
+                if (motor.transform.position.z < approach[index] - .2f || health.Dead) yield break;
+                var current = Array.FindAll(enemies, enemy => enemy.routeCombatant &&
+                    enemy.stableId.StartsWith($"wuhan-patrol-{index + 1}-", StringComparison.Ordinal));
+                if (current.Length != 2) yield break;
+                report.routePatrolsReached++;
+                if (index == 0)
+                {
+                    report.reachedPatrolWithoutTraining = game.Data.listening.completedQuestions.Count == 0;
+                    float before = health.Current;
+                    limit = Time.realtimeSinceStartup + 5f;
+                    while (Time.realtimeSinceStartup < limit && health.Current >= before)
+                        yield return null;
+                    report.patrolDamagedPlayer = health.Current < before;
+                }
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(Path.Combine(folder, $"patrol-{index + 1}.png"));
+                foreach (var enemy in current)
+                {
+                    var enemyHealth = enemy.GetComponent<Health>();
+                    var camera = motor.viewCamera.transform;
+                    float limitShot = Time.realtimeSinceStartup + 4.5f;
+                    motor.enabled = false;
+                    input.SetButton("Aim", true);
+                    input.SetButton("Fire", true);
+                    try
+                    {
+                        Collider torso = null;
+                        float largest = 0;
+                        foreach (var collider in enemy.GetComponentsInChildren<Collider>())
+                        {
+                            var size = collider.bounds.size;
+                            float volume = size.x * size.y * size.z;
+                            if (collider.enabled && volume > largest) { torso = collider; largest = volume; }
+                        }
+                        if (!torso) yield break;
+                        while (!enemyHealth.Dead && !health.Dead && Time.realtimeSinceStartup < limitShot)
+                        {
+                            camera.rotation = Quaternion.LookRotation(torso.bounds.center - camera.position);
+                            yield return null;
+                        }
+                    }
+                    finally { input.ClearTouch(); motor.enabled = true; }
+                    if (enemyHealth.Dead) report.routeEnemiesDefeated++;
+                    Debug.Log($"ES_ROUTE_CHECK: {enemy.stableId} health={enemyHealth.Current} player={health.Current}");
+                }
+            }
+            var args = Environment.GetCommandLineArgs();
+            int save = Array.IndexOf(args, "--es-test-save");
+            if (save >= 0 && save + 1 < args.Length)
+            {
+                var restored = new SaveRepository(args[save + 1]).Load();
+                report.routeProgressSaved = game.RouteEnemiesRemaining == 0 &&
+                    restored.defeated.FindAll(id => id?.StartsWith("wuhan-patrol-", StringComparison.Ordinal) == true).Count == 8;
+            }
         }
 
         static IEnumerator CheckListening(Report report, GameSession game, string folder)
