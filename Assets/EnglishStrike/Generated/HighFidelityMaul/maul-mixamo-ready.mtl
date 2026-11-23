@@ -1,0 +1,7 @@
+newmtl CharacterMaterial
+Ka 0 0 0
+Kd 0.72 0.72 0.72
+Ks 0 0 0
+Ns 1
+d 1
+illum 2

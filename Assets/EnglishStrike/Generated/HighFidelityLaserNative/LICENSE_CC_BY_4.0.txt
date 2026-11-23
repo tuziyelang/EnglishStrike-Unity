@@ -1,0 +1,4 @@
+Attribution: FPS Weapons Pack by Sotudios
+Source: https://sotudios.com/Assets/FPS-WeaponsPack/
+License: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Edits: source GLB KTX2->PNG, 1K texture resize, OBJ mesh translation, JPG base color and Unity metallic/smoothness repack.

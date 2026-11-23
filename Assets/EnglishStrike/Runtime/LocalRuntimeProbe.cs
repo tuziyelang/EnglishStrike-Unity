@@ -1,0 +1,86 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace EnglishStrike
+{
+    // Enabled only by an explicit --es-local-smoke argument in a local player.
+    public sealed class LocalRuntimeProbe : MonoBehaviour
+    {
+        [Serializable] sealed class Report
+        {
+            public string unityVersion, device, gpu, scene, note;
+            public int width, height, frameSamples, errors;
+            public float meanFrameMs, p95FrameMs, p99FrameMs, movedMetres;
+            public long shots;
+            public bool screenshotSaved;
+        }
+        int errors;
+        readonly List<float> frames = new List<float>();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Launch()
+        {
+            if (Application.isEditor || Array.IndexOf(Environment.GetCommandLineArgs(), "--es-local-smoke") < 0) return;
+            var go = new GameObject("LocalRuntimeProbe");
+            go.AddComponent<LocalRuntimeProbe>();
+            DontDestroyOnLoad(go);
+        }
+        void OnEnable() { Application.logMessageReceived += Log; }
+        void OnDisable() { Application.logMessageReceived -= Log; }
+        void Log(string message, string stack, LogType type)
+        { if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert) errors++; }
+        IEnumerator Start()
+        {
+            var args = Environment.GetCommandLineArgs();
+            int index = Array.IndexOf(args, "--es-report");
+            string folder = index >= 0 && index + 1 < args.Length ? args[index + 1] : Path.Combine(Application.persistentDataPath, "LocalProbe");
+            Directory.CreateDirectory(folder);
+            Application.runInBackground = true;
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+            yield return new WaitForSecondsRealtime(3);
+            var input = FindFirstObjectByType<InputRouter>();
+            var motor = FindFirstObjectByType<FpsMotor>();
+            var weapon = FindFirstObjectByType<Weapon>();
+            Vector3 start = motor ? motor.transform.position : Vector3.zero;
+            long initialShots = weapon ? weapon.LastShotId : 0;
+            float began = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - began < 12)
+            {
+                float elapsed = Time.realtimeSinceStartup - began;
+                if (input)
+                {
+                    input.SetMove(elapsed < .7f ? Vector2.up : Vector2.zero);
+                    input.SetButton("Fire", elapsed > 1 && elapsed < 1.8f);
+                }
+                if (elapsed > 2) frames.Add(Time.unscaledDeltaTime * 1000);
+                yield return null;
+            }
+            if (input) input.ClearTouch();
+            float moved = motor ? Vector3.Distance(start, motor.transform.position) : 0;
+            long shots = weapon ? weapon.LastShotId - initialShots : 0;
+            string screenshot = Path.Combine(folder, "runtime.png");
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(screenshot);
+            float deadline = Time.realtimeSinceStartup + 5;
+            while (!File.Exists(screenshot) && Time.realtimeSinceStartup < deadline) yield return null;
+            frames.Sort();
+            float sum = 0; foreach (float frame in frames) sum += frame;
+            var report = new Report {
+                unityVersion = Application.unityVersion, device = SystemInfo.deviceModel,
+                gpu = SystemInfo.graphicsDeviceName, scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path,
+                width = Screen.width, height = Screen.height, frameSamples = frames.Count, errors = errors,
+                meanFrameMs = frames.Count > 0 ? sum / frames.Count : 0,
+                p95FrameMs = Percentile(.95f), p99FrameMs = Percentile(.99f),
+                movedMetres = moved, shots = shots, screenshotSaved = File.Exists(screenshot),
+                note = "12-second scripted local Windows development-player smoke run; sampled frame intervals, not GPU timings or a complete performance/visual acceptance test. Static robot candidates have no skeletal animation."
+            };
+            File.WriteAllText(Path.Combine(folder, "runtime-report.json"), JsonUtility.ToJson(report, true));
+            Debug.Log("ES_LOCAL_RUNTIME: moved=" + moved + " shots=" + shots + " errors=" + errors);
+            Application.Quit(errors == 0 && moved > .2f && shots > 0 && report.screenshotSaved ? 0 : 2);
+        }
+        float Percentile(float p) => frames.Count == 0 ? 0 : frames[Mathf.Clamp(Mathf.CeilToInt(frames.Count * p) - 1, 0, frames.Count - 1)];
+    }
+}

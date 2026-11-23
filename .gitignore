@@ -19,3 +19,7 @@
 
 # Editor-generated native OBJ / textures from committed verified Git source parts
 /Assets/EnglishStrike/Generated/HighFidelityLaserNative/
+
+# Local runtime evidence and shader logs
+/BuildArtifacts/
+/Logs/shadercompiler-*.log

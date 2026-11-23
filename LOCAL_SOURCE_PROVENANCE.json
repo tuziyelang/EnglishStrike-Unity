@@ -1,0 +1,12 @@
+{
+  "sourceRepository": "tuziyelang/EnglishStrike-Unity",
+  "sourceCommit": "e70fde44a2c337eba68f9a2e8dde1d6b5c189243",
+  "sourceArchiveSha256": "050BE21D0BF1F10F8C186B46C007EB0C754130F3177090148F4B25F0FB88833B",
+  "sourceKind": "Official GitHub ZIP snapshot",
+  "containsFullUpstreamHistory": false,
+  "remoteChangesPerformed": false,
+  "localBranch": "local/windows-visual-slice-20261123",
+  "unity": "6000.3.22f1",
+  "visualAcceptance": "Not passed",
+  "remoteMirrorBackup": "Incomplete"
+}
