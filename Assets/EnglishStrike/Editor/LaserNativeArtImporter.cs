@@ -230,6 +230,10 @@ namespace EnglishStrike.Editor
                 throw new InvalidDataException("Missing texture importer: " + path);
             texture.textureType = TextureImporterType.Default;
             texture.sRGBTexture = srgb;
+            // The linear metallic mask stores smoothness in its alpha channel.
+            // Never treat that data channel as transparency or discard it.
+            texture.alphaSource = srgb ? TextureImporterAlphaSource.None : TextureImporterAlphaSource.FromInput;
+            texture.alphaIsTransparency = false;
             texture.mipmapEnabled = true;
             texture.maxTextureSize = 1024;
             texture.textureCompression = TextureImporterCompression.Compressed;
