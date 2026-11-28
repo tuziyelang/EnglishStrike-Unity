@@ -108,6 +108,8 @@ namespace EnglishStrike
             float deadline = Time.realtimeSinceStartup + 5;
             while (!File.Exists(screenshot) && Time.realtimeSinceStartup < deadline) yield return null;
             var session = GameSession.Current;
+            if (session && Array.IndexOf(args, "--es-visual-capture") >= 0)
+                yield return WuhanStreetCapture.Take(session, folder);
             bool checkHud = Array.IndexOf(args, "--es-hud-check") >= 0;
             int answerMarkers = 0;
             if (checkHud && session)
@@ -202,6 +204,10 @@ namespace EnglishStrike
                 report.grade3LegacySaveRecovered = oldSaveRecovered;
                 yield return CheckGrade3Patrol(report, session, folder, 6, new Vector3(-33, .17f, 87.5f), -90);
                 yield return CheckGrade3Patrol(report, session, folder, 7, new Vector3(-50.15f, .17f, 104.2f), 0);
+                string riverKey = session.RouteSaveId("wuhan-patrol-6-");
+                string underBridgeKey = session.RouteSaveId("wuhan-patrol-7-");
+                report.grade3AddedDefeated = session.Data.defeated.Count(id => id != null &&
+                    (id.StartsWith(riverKey, StringComparison.Ordinal) || id.StartsWith(underBridgeKey, StringComparison.Ordinal)));
             }
             if (underBridgeTest && session)
                 yield return CheckUnderBridge(report, session, folder);
@@ -505,7 +511,6 @@ namespace EnglishStrike
                     }
                 }
                 finally { player.enabled = true; game.input.ClearTouch(); }
-                if (health.Dead) report.grade3AddedDefeated++;
                 Debug.Log($"ES_GRADE3_PATROL: {enemy.stableId} health={health.Current}");
             }
             player.viewCamera.transform.localRotation = Quaternion.identity;

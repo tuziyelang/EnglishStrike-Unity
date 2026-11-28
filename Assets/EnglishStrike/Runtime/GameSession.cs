@@ -40,6 +40,7 @@ namespace EnglishStrike
         SaveRepository repository;
         UniversalRenderPipelineAsset runtimePipeline;
         RenderPipelineAsset originalPipeline;
+        StreetLightingProfile streetLighting;
         float saveAt;
         bool changingScene;
         // A user-requested new run reloads the same scene. Skip the title exactly
@@ -66,7 +67,9 @@ namespace EnglishStrike
             Screen.orientation = ScreenOrientation.LandscapeLeft;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             originalPipeline = GraphicsSettings.defaultRenderPipeline;
-            if (originalPipeline is UniversalRenderPipelineAsset urp)
+            streetLighting = player && player.viewCamera ? player.viewCamera.GetComponent<StreetLightingProfile>() : null;
+            var pipelineSource = streetLighting && streetLighting.pipeline ? streetLighting.pipeline : originalPipeline;
+            if (pipelineSource is UniversalRenderPipelineAsset urp)
             { runtimePipeline = Instantiate(urp); GraphicsSettings.defaultRenderPipeline = runtimePipeline; QualitySettings.renderPipeline = runtimePipeline; }
             dialogue = gameObject.AddComponent<EnglishDialogue>();
             voice = gameObject.AddComponent<VoicePlayer>(); voice.dialogue = dialogue;
@@ -245,6 +248,7 @@ namespace EnglishStrike
                 runtimePipeline.shadowDistance = settings.quality == 0 ? 0 : settings.quality == 1 ? 22 : 38;
                 runtimePipeline.mainLightShadowmapResolution = settings.quality == 2 ? 2048 : 1024;
                 runtimePipeline.msaaSampleCount = settings.quality == 0 ? 1 : 2;
+                if (streetLighting) streetLighting.Apply(runtimePipeline, settings.quality);
             }
         }
         void OnApplicationPause(bool paused)

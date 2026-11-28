@@ -1,0 +1,43 @@
+{
+  "entries": [
+    {
+      "name": "island_tree_02",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "colorMap": "Tree-island_tree_02_diff.png",
+      "normalMap": "Tree-island_tree_02_nor_gl.png",
+      "metallic": 0,
+      "roughness": 0.78
+    },
+    {
+      "name": "island_tree_02_leaves",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "colorMap": "Tree-island_tree_02_leaves_diff_island_tree_02_leaves_alpha.png",
+      "normalMap": "Tree-island_tree_02_leaves_nor_gl.png",
+      "metallic": 0,
+      "roughness": 0.78
+    },
+    {
+      "name": "island_tree_02_branches",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "colorMap": "Tree-island_tree_02_branches_diff.png",
+      "normalMap": "Tree-island_tree_02_branches_nor_gl.png",
+      "metallic": 0,
+      "roughness": 0.78
+    }
+  ]
+}
