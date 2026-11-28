@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 
 namespace EnglishStrike
@@ -33,6 +34,8 @@ namespace EnglishStrike
             public int bridgeDefeated;
             public bool legacyBeaconRemoved, underBridgeReachable, underBridgeLookout, underBridgeReturn;
             public Vector3 underBridgePosition;
+            public int grade3Lessons, grade3AudioItems, grade3AddedDefeated;
+            public bool grade3LegacySaveRecovered, grade3BookAndDialogue, grade3RestartPreservedLearning;
         }
         int errors;
         readonly List<float> frames = new List<float>();
@@ -57,6 +60,7 @@ namespace EnglishStrike
             bool riverTest = Array.IndexOf(args, "--es-river-check") >= 0;
             bool bridgeTest = Array.IndexOf(args, "--es-bridge-check") >= 0;
             bool underBridgeTest = Array.IndexOf(args, "--es-under-bridge-check") >= 0;
+            bool grade3Test = Array.IndexOf(args, "--es-grade3-check") >= 0;
             int index = Array.IndexOf(args, "--es-report");
             string folder = index >= 0 && index + 1 < args.Length ? args[index + 1] : Path.Combine(Application.persistentDataPath, "LocalProbe");
             Directory.CreateDirectory(folder);
@@ -67,6 +71,12 @@ namespace EnglishStrike
             var input = FindFirstObjectByType<InputRouter>();
             var motor = FindFirstObjectByType<FpsMotor>();
             var weapon = FindFirstObjectByType<Weapon>();
+            var initialGame = GameSession.Current;
+            bool oldSaveRecovered = grade3Test && initialGame && initialGame.Data.grade3RouteStarted &&
+                initialGame.Data.experience == 125 && initialGame.Data.english.Exists(word => word.id == "migration-proof" && word.correct == 3) &&
+                initialGame.Data.defeated.FindAll(id => id.StartsWith("wuhan-patrol-", StringComparison.Ordinal)).Count == 8 &&
+                initialGame.RouteEnemiesRemaining == 14 && motor.transform.position.z < -15 &&
+                FindObjectsByType<EnemyBrain>(FindObjectsSortMode.None).Count(enemy => enemy.routeCombatant && enemy.isActiveAndEnabled) == 14;
             // Keep this explicit diagnostic repeatable without altering normal boot/save behavior.
             if (motor) motor.Teleport(new Vector3(0, .1f, -16), wuhanTest || routeTest ? 151 : 0);
             yield return null;
@@ -180,15 +190,23 @@ namespace EnglishStrike
                 report.streetWalkMetres = report.streetWalkEndZ - streetStart;
             }
             if (routeTest && session)
-                yield return CheckRoute(report, session, folder, vocabularyTest, bridgeTest ? 2 : 0);
+                yield return CheckRoute(report, session, folder, vocabularyTest, grade3Test ? 6 : bridgeTest ? 2 : 0);
             if (wuhanTest && session)
                 yield return CheckExploration(report, session, folder);
             if (riverTest && session)
                 yield return CheckRiver(report, session, folder);
             if (bridgeTest && session)
                 yield return CheckBridge(report, session, folder);
+            if (grade3Test && session)
+            {
+                report.grade3LegacySaveRecovered = oldSaveRecovered;
+                yield return CheckGrade3Patrol(report, session, folder, 6, new Vector3(-33, .17f, 87.5f), -90);
+                yield return CheckGrade3Patrol(report, session, folder, 7, new Vector3(-50.15f, .17f, 104.2f), 0);
+            }
             if (underBridgeTest && session)
                 yield return CheckUnderBridge(report, session, folder);
+            if (grade3Test && session)
+                yield return CheckGrade3BookAndRestart(report, session, folder);
             report.errors = errors;
             File.WriteAllText(Path.Combine(folder, "runtime-report.json"), JsonUtility.ToJson(report, true));
             Debug.Log("ES_LOCAL_RUNTIME: moved=" + moved + " shots=" + shots + " errors=" + errors);
@@ -209,6 +227,9 @@ namespace EnglishStrike
                 report.rotarySpinAndFire && report.separateAmmo && report.bridgeDefeated == 2 && report.bridgeStateSaved;
             if (underBridgeTest) passed &= report.legacyBeaconRemoved && report.underBridgeReachable &&
                 report.underBridgeLookout && report.underBridgeReturn;
+            if (grade3Test) passed &= report.grade3LegacySaveRecovered && report.grade3AddedDefeated == 4 &&
+                report.grade3Lessons == 7 && report.grade3AudioItems == 49 && report.grade3BookAndDialogue &&
+                report.grade3RestartPreservedLearning;
             Application.Quit(passed ? 0 : 2);
         }
 
@@ -341,7 +362,7 @@ namespace EnglishStrike
             {
                 var restored = new SaveRepository(args[save + 1]).Load();
                 report.routeProgressSaved = game.RouteEnemiesRemaining == laterEnemies &&
-                    restored.defeated.FindAll(id => id?.StartsWith("wuhan-patrol-", StringComparison.Ordinal) == true).Count == 8;
+                    restored.defeated.FindAll(id => id?.StartsWith(game.RouteSaveId("wuhan-patrol-"), StringComparison.Ordinal) == true).Count == 8;
             }
             if (!checkVocabulary) yield break;
             yield return new WaitForSecondsRealtime(.32f);
@@ -451,9 +472,73 @@ namespace EnglishStrike
                 var restored = new SaveRepository(args[save + 1]).Load();
                 report.bridgeStateSaved = restored.y > 12.5f && restored.equippedWeapon == "ROTARY" &&
                     restored.magazine == rifleAmmo && restored.rotaryMagazine == roundsAfterCombat &&
-                    restored.defeated.FindAll(id => id?.StartsWith("wuhan-patrol-5-", StringComparison.Ordinal) == true).Count == 2;
+                    restored.defeated.FindAll(id => id?.StartsWith(game.RouteSaveId("wuhan-patrol-5-"), StringComparison.Ordinal) == true).Count == 2;
             }
             yield return new WaitForSecondsRealtime(.25f);
+        }
+
+        static IEnumerator CheckGrade3Patrol(Report report, GameSession game, string folder, int patrol, Vector3 start, float yaw)
+        {
+            var player = game.player;
+            player.Teleport(start, yaw);
+            game.weapon.Equip(false);
+            yield return new WaitForSecondsRealtime(.9f);
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder, $"grade3-patrol-{patrol}.png"));
+            foreach (var enemy in FindObjectsByType<EnemyBrain>(FindObjectsSortMode.None))
+            {
+                if (!enemy.routeCombatant || !enemy.stableId.StartsWith($"wuhan-patrol-{patrol}-", StringComparison.Ordinal)) continue;
+                var health = enemy.GetComponent<Health>();
+                var torso = enemy.GetComponentsInChildren<Collider>().Where(piece => piece.enabled)
+                    .OrderByDescending(piece => piece.bounds.size.sqrMagnitude).FirstOrDefault();
+                if (!torso) continue;
+                player.enabled = false;
+                try
+                {
+                    game.input.SetButton("Aim", true);
+                    game.input.SetButton("Fire", true);
+                    float deadline = Time.realtimeSinceStartup + 5f;
+                    while (!health.Dead && Time.realtimeSinceStartup < deadline)
+                    {
+                        player.viewCamera.transform.LookAt(torso.bounds.center);
+                        yield return null;
+                    }
+                }
+                finally { player.enabled = true; game.input.ClearTouch(); }
+                if (health.Dead) report.grade3AddedDefeated++;
+                Debug.Log($"ES_GRADE3_PATROL: {enemy.stableId} health={health.Current}");
+            }
+            player.viewCamera.transform.localRotation = Quaternion.identity;
+        }
+
+        static IEnumerator CheckGrade3BookAndRestart(Report report, GameSession game, string folder)
+        {
+            report.grade3Lessons = game.Grade3.lessons.Length;
+            foreach (var lesson in game.Grade3.lessons)
+                for (int i = 0; i < lesson.ItemCount; i++)
+                {
+                    var phrase = lesson.Item(i);
+                    var audio = Grade3Deck.LoadAudio(phrase);
+                    if (audio && audio.length > .25f && !string.IsNullOrWhiteSpace(phrase.english) &&
+                        !string.IsNullOrWhiteSpace(phrase.chinese)) report.grade3AudioItems++;
+                }
+            game.hud.ShowGrade3Book();
+            if (game.hud.Grade3BookVisible)
+            {
+                bool played = game.hud.PlayGrade3Item(game.Grade3.lessons[0].ItemCount - 1);
+                yield return new WaitForSecondsRealtime(.6f);
+                report.grade3BookAndDialogue = played && game.Paused && game.routeVocabulary.CurrentClipName == "g3_1_dialogue";
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(Path.Combine(folder, "grade3-book.png"));
+                yield return new WaitForSecondsRealtime(.2f);
+            }
+            if (game.RouteEnemiesRemaining != 0) yield break;
+            game.RestartGrade3Route();
+            yield return new WaitForSecondsRealtime(.6f);
+            var restarted = GameSession.Current;
+            report.grade3RestartPreservedLearning = restarted && restarted != game && restarted.RouteEnemiesRemaining == 14 &&
+                restarted.Data.experience == 125 && restarted.Data.english.Exists(word => word.id == "migration-proof" && word.correct == 3) &&
+                !restarted.Data.defeated.Exists(id => id.StartsWith("grade3/wuhan-patrol-", StringComparison.Ordinal));
         }
 
         static IEnumerator CheckUnderBridge(Report report, GameSession game, string folder)

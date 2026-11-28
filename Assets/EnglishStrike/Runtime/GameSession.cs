@@ -21,7 +21,12 @@ namespace EnglishStrike
         [SerializeField] Vector2 walkableStreetY = new Vector2(-.2f, 3);
         [SerializeField] bool desktopTextFallback, exploreAfterTraining;
         [SerializeField] int routeEnemyCount;
+        [SerializeField] bool grade3Route;
         public bool HasRouteCombat => routeEnemyCount > 0;
+        public bool HasGrade3Route => grade3Route;
+        public Grade3Deck Grade3 { get; private set; }
+        string RouteSavePrefix => grade3Route ? "grade3/wuhan-patrol-" : "wuhan-patrol-";
+        public string RouteSaveId(string id) => grade3Route ? "grade3/" + id : id;
         public int RouteEnemiesRemaining { get; private set; }
         public bool AllowListeningTextFallback => desktopTextFallback && !Application.isMobilePlatform;
         public SaveData Data { get; private set; }
@@ -52,9 +57,10 @@ namespace EnglishStrike
                 ? args[testSave + 1] : Application.persistentDataPath;
             repository = new SaveRepository(saveFolder);
             Data = repository.Load();
+            if (grade3Route) Grade3 = Grade3Deck.Load();
             RouteEnemiesRemaining = routeEnemyCount;
             foreach (var id in Data.defeated)
-                if (id?.StartsWith("wuhan-patrol-", StringComparison.Ordinal) == true) RouteEnemiesRemaining--;
+                if (id?.StartsWith(RouteSavePrefix, StringComparison.Ordinal) == true) RouteEnemiesRemaining--;
             RouteEnemiesRemaining = Mathf.Max(0, RouteEnemiesRemaining);
             SaveError = repository.LastError;
             Screen.orientation = ScreenOrientation.LandscapeLeft;
@@ -73,13 +79,19 @@ namespace EnglishStrike
             // Historical XP, defeated IDs and English records remain in the save.
             bool firstListeningEntry = string.IsNullOrEmpty(Data.listening.deckId);
             if (firstListeningEntry) position = new Vector3(0, .1f, -16);
+            bool firstGrade3Entry = grade3Route && !Data.grade3RouteStarted;
+            if (firstGrade3Entry)
+            {
+                position = new Vector3(0, .1f, -16);
+                Data.grade3RouteStarted = true;
+            }
             // Protect against an old/corrupt position outside this prototype's arena.
             if (position.x < walkableStreetX.x || position.x > walkableStreetX.y ||
                 position.z < walkableStreetZ.x || position.z > walkableStreetZ.y ||
                 position.y < walkableStreetY.x || position.y > walkableStreetY.y)
                 position = new Vector3(0, .1f, -16);
-            player.Teleport(position, firstListeningEntry ? 0 : Data.yaw);
-            player.GetComponent<Health>().Restore(Data.health);
+            player.Teleport(position, firstListeningEntry || firstGrade3Entry ? 0 : Data.yaw);
+            player.GetComponent<Health>().Restore(firstGrade3Entry ? 100 : Data.health);
             weapon.RestoreLoadout(Data);
             player.GetComponent<Health>().Died += OnPlayerDied;
             ApplySettings();
@@ -119,8 +131,9 @@ namespace EnglishStrike
         {
             if (routeCombatant)
             {
-                if (Data.defeated.Contains(id)) return;
-                Data.defeated.Add(id);
+                string key = RouteSaveId(id);
+                if (Data.defeated.Contains(key)) return;
+                Data.defeated.Add(key);
                 RouteEnemiesRemaining = Mathf.Max(0, RouteEnemiesRemaining - 1);
                 weapon.Ammo.AddReserve(12);
                 Save();
@@ -199,7 +212,20 @@ namespace EnglishStrike
             // Explicit new training attempt resets this run, retaining learning history.
             var fresh = new SaveData { settings = Data.settings, english = Data.english, experience = Data.experience };
             fresh.listening.bestStreak = Data.listening.bestStreak;
-            if (!repository.Write(fresh)) { SaveError = repository.LastError; return; }
+            ReloadWith(fresh);
+        }
+        public void RestartGrade3Route()
+        {
+            if (!grade3Route || changingScene) return;
+            var replay = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(Data));
+            replay.defeated.RemoveAll(id => id?.StartsWith(RouteSavePrefix, StringComparison.Ordinal) == true);
+            replay.x = 0; replay.y = .1f; replay.z = -16; replay.yaw = 0; replay.health = 100;
+            ReloadWith(replay);
+        }
+        void ReloadWith(SaveData save)
+        {
+            if (changingScene) return;
+            if (!repository.Write(save)) { SaveError = repository.LastError; return; }
             skipCoverOnNextScene = true;
             changingScene = true;
             Time.timeScale = 1;

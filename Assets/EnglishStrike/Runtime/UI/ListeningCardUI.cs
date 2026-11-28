@@ -31,13 +31,14 @@ namespace EnglishStrike.UI
             progressLabel.text = count > 0 ? (keyboardLabels ? "" : "QUESTION ") + Mathf.Min(index + 1, count) + " / " + count : "AUDIO CHECK";
             gameObject.SetActive(true);
         }
-        public void ShowVocabulary(string word, Action onReplay)
+        public void ShowVocabulary(string word, string chinese, string theme, Action onReplay)
         {
             replay = onReplay;
             hints = null;
-            speakerLabel.text = "Vocabulary";
+            speakerLabel.text = theme ?? "Vocabulary";
             questionLabel.text = word;
-            hintLabel.text = progressLabel.text = string.Empty;
+            hintLabel.text = chinese ?? string.Empty;
+            progressLabel.text = theme == null ? string.Empty : "G3";
             hintButton.gameObject.SetActive(false);
             gameObject.SetActive(true);
         }

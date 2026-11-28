@@ -32,6 +32,7 @@ namespace EnglishStrike
         public string equippedWeapon = "XR24";
         public int rotaryMagazine = 60, rotaryReserve = 180;
         public List<string> defeated = new List<string>();
+        public bool grade3RouteStarted;
         public List<WordProgress> english = new List<WordProgress>();
         public ListeningProgress listening = new ListeningProgress();
         public GameSettings settings = new GameSettings();

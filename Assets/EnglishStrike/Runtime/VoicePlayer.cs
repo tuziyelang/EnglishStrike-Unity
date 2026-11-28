@@ -36,16 +36,19 @@ namespace EnglishStrike
             if (dialogue.HasAudio(phrase))
             {
                 var clip = Resources.Load<AudioClip>(System.IO.Path.ChangeExtension(phrase.audioPath, null));
-                if (clip != null)
-                {
-                    if (!source) source = GetComponent<AudioSource>();
-                    if (!OutputReady) return false;
-                    resumeAfterPause = false;
-                    source.clip = clip; source.Play(); return source.isPlaying;
-                }
+                if (clip) return PlayClip(clip);
             }
             Debug.Log("[VoicePlayer] Subtitle mode: " + phrase.english + " / " + phrase.chinese);
             return false;
+        }
+
+        public bool PlayClip(AudioClip clip)
+        {
+            if (!clip || !OutputReady) return false;
+            resumeAfterPause = false;
+            source.clip = clip;
+            source.Play();
+            return source.isPlaying;
         }
 
         public void SetVolume(float value) { if (source) source.volume = Mathf.Clamp01(value); }

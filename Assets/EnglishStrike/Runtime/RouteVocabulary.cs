@@ -12,6 +12,7 @@ namespace EnglishStrike
         {
             public EnemyBrain enemy;
             public Phrase phrase;
+            public Grade3Lesson lesson;
             public Text label;
             public float markerHeight;
             public int patrol;
@@ -51,8 +52,11 @@ namespace EnglishStrike
             {
                 if (!enemy.routeCombatant) continue;
                 string[] id = enemy.stableId.Split('-');
-                if (id.Length != 4 || !int.TryParse(id[2], out int patrol) || patrol < 1 || patrol > Words.Length / 2) continue;
-                var phrase = game.dialogue.GetPhrase(Words[(patrol - 1) * 2 + (enemy.kind == EnemyBrain.Kind.Drone ? 1 : 0)]);
+                if (id.Length != 4 || !int.TryParse(id[2], out int patrol) || patrol < 1) continue;
+                bool drone = enemy.kind == EnemyBrain.Kind.Drone;
+                var lesson = game.Grade3?.ForPatrol(patrol);
+                var phrase = lesson != null ? (drone ? lesson.words[0] : lesson.expressions[0]) :
+                    patrol <= Words.Length / 2 ? game.dialogue.GetPhrase(Words[(patrol - 1) * 2 + (drone ? 1 : 0)]) : null;
                 if (phrase == null) continue;
                 var label = game.hud.CreateDesktopAnswerMarker();
                 label.name = "PatrolWord";
@@ -61,7 +65,8 @@ namespace EnglishStrike
                 float height = 1.8f;
                 foreach (var renderer in enemy.visual.GetComponentsInChildren<Renderer>())
                     if (renderer.enabled) height = Mathf.Max(height, renderer.bounds.max.y - enemy.transform.position.y);
-                entries.Add(new Entry { enemy = enemy, phrase = phrase, label = label, markerHeight = height + .26f, patrol = patrol });
+                entries.Add(new Entry { enemy = enemy, phrase = phrase, lesson = lesson, label = label,
+                    markerHeight = height + .26f, patrol = patrol });
             }
         }
 
@@ -97,26 +102,53 @@ namespace EnglishStrike
                 if (score > best) { next = i; best = score; }
             }
             if (!route || game.Paused) return;
+            if (game.Grade3 != null && next >= 0) ClearOverlappingMarkers(next);
             if (next != current)
             {
                 current = next;
                 lastSwitch = Time.unscaledTime;
                 if (current < 0) game.hud.HideRadio();
-                else game.hud.ShowRouteVocabulary(CurrentWord, Replay);
+                else
+                {
+                    var entry = entries[current];
+                    game.hud.ShowRouteVocabulary(entry.phrase, entry.lesson, Replay);
+                }
             }
             if (current >= 0 && current != lastSpoken && !voice.IsPlaying && Time.unscaledTime >= lastSwitch + .35f)
                 Replay();
+        }
+
+        void ClearOverlappingMarkers(int focus)
+        {
+            var chosen = entries[focus].label;
+            Vector2 anchor = chosen.rectTransform.anchoredPosition;
+            foreach (var entry in entries)
+            {
+                var label = entry.label;
+                if (label == chosen || !label.enabled) continue;
+                Vector2 offset = label.rectTransform.anchoredPosition - anchor;
+                float occupiedWidth = (chosen.preferredWidth + label.preferredWidth) * .5f + 10;
+                if (Mathf.Abs(offset.x) < occupiedWidth && Mathf.Abs(offset.y) < 28) label.enabled = false;
+            }
         }
 
         public void Replay()
         {
             if (current < 0 || game.Paused) return;
             lastSpoken = current;
-            if (voice.PlayPhrase(entries[current].phrase.id))
+            var entry = entries[current];
+            if (entry.lesson != null ? PlayStudyItem(entry.phrase) : voice.PlayPhrase(entry.phrase.id))
             {
                 playedPatrols |= 1 << entries[current].patrol;
                 Debug.Log("ES_ROUTE_VOCABULARY: " + entries[current].phrase.id);
             }
+        }
+
+        public bool PlayStudyItem(Phrase phrase) => voice.PlayClip(Grade3Deck.LoadAudio(phrase));
+        public void StopStudyAudio()
+        {
+            voice.Stop();
+            lastSpoken = -1;
         }
     }
 }

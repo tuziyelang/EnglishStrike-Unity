@@ -12,7 +12,7 @@ namespace EnglishStrike
     /// Redesigned mobile FPS HUD: circular floating joystick, icon buttons,
     /// safe-area health/mission bar, listening card and live weapon readout.
     /// </summary>
-    public sealed class GameHud : MonoBehaviour
+    public sealed partial class GameHud : MonoBehaviour
     {
         public GameSession session;
         [SerializeField] bool preferDesktopLayout;
@@ -323,6 +323,11 @@ namespace EnglishStrike
             Button("Resume", content, .10f, .747f, .88f, .822f, () => session.Continue());
             Button("Restart training", content, .10f, .662f, .48f, .727f, () => session.NewRun());
             Button("Home", content, .50f, .662f, .88f, .727f, ShowCover);
+            if (session.HasGrade3Route)
+            {
+                BuildGrade3MenuButton("词汇本  J", content, .10f, .48f, ShowGrade3Book);
+                BuildGrade3MenuButton("重开街区巡逻", content, .50f, .88f, session.RestartGrade3Route);
+            }
 
             Slider("LOOK SENSITIVITY", .04f, .35f, .13f, .54f, value => session.Data.settings.sensitivity = value, content);
             Slider("EFFECTS VOLUME", 0, 1, .75f, .465f, value => session.Data.settings.effectsVolume = value, content);
@@ -365,6 +370,7 @@ namespace EnglishStrike
                 if (keyboard.digit2Key.wasPressedThisFrame) session.weapon.Equip(true);
                 if (keyboard.tKey.wasPressedThisFrame) listeningCard.Replay();
                 if (keyboard.hKey.wasPressedThisFrame) listeningCard.ToggleHints();
+                if (keyboard.jKey.wasPressedThisFrame && session.Grade3 != null) ShowGrade3Book();
             }
             if (answerGroup && answerGroup.alpha > 0)
                 answerGroup.alpha = Mathf.Clamp01((answerUntil - Time.unscaledTime) / .35f);
@@ -532,7 +538,11 @@ namespace EnglishStrike
             listeningCard.ShowQuestion(english, chinese, model?.RoundIndex ?? 0, model?.RoundCount ?? 0, hints, onReplay, onHints, textPrompt);
         }
         public void HideRadio() { if (listeningCard) listeningCard.Hide(); }
-        public void ShowRouteVocabulary(string word, Action replay) => listeningCard.ShowVocabulary(word, replay);
+        public void ShowRouteVocabulary(Phrase phrase, Grade3Lesson lesson, Action replay)
+        {
+            if (lesson != null && grade3Font) radio.Find("RadioZh").GetComponent<Text>().font = grade3Font;
+            listeningCard.ShowVocabulary(phrase.english, lesson == null ? null : phrase.chinese, lesson?.theme, replay);
+        }
         public void ShowCover()
         {
             if (layoutEditor) layoutEditor.CancelEditing();
@@ -558,6 +568,7 @@ namespace EnglishStrike
         }
         public void HideMenu()
         {
+            CloseGrade3Book();
             if (layoutEditor) layoutEditor.CancelEditing();
             if (menu) menu.gameObject.SetActive(false);
             if (frontEnd) frontEnd.Hide();
@@ -575,7 +586,7 @@ namespace EnglishStrike
         }
         TouchControl Control(RectTransform rect, TouchControl.Mode mode)
         { var control = rect.gameObject.AddComponent<TouchControl>(); control.mode = mode; control.input = session.input; touch.Register(control); return control; }
-        void Button(string title, Transform parent, float x1, float y1, float x2, float y2, Action action)
+        Button Button(string title, Transform parent, float x1, float y1, float x2, float y2, Action action)
         {
             var color = desktopLayout ? (title == "Resume" ? new Color(.81f, .80f, .74f) : new Color(.117f, .132f, .141f)) :
                 new Color(.05f, .23f, .3f, .95f);
@@ -586,6 +597,7 @@ namespace EnglishStrike
             var label = Label(title + "Label", rect, Vector2.zero, Vector2.one, desktopLayout ? 21 : 24, TextAnchor.MiddleCenter);
             label.text = title;
             if (desktopLayout && title == "Resume") label.color = new Color(.08f, .09f, .09f);
+            return button;
         }
         void Slider(string title, float min, float max, float initial, float y, Action<float> change, RectTransform host = null)
         {

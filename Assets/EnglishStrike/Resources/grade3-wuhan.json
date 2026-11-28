@@ -1,0 +1,410 @@
+{
+  "lessons": [
+    {
+      "patrol": 1,
+      "chinese": "打招呼",
+      "exchange": {
+        "id": "g3_1_dialogue",
+        "audioPath": "Grade3Voice/g3_1_dialogue.wav",
+        "chinese": "A：早上好！\nB：早上好！你叫什么名字？\nA：我叫露西。\nB：很高兴认识你，露西。",
+        "audioStatus": "SYNTHESIZED",
+        "english": "A: Good morning!\nB: Good morning! What is your name?\nA: My name is Lucy.\nB: Nice to meet you, Lucy."
+      },
+      "expressions": [
+        {
+          "id": "g3_1_expression_1",
+          "audioPath": "Grade3Voice/g3_1_expression_1.wav",
+          "chinese": "早上好！",
+          "audioStatus": "SYNTHESIZED",
+          "english": "Good morning!"
+        },
+        {
+          "id": "g3_1_expression_2",
+          "audioPath": "Grade3Voice/g3_1_expression_2.wav",
+          "chinese": "你叫什么名字？",
+          "audioStatus": "SYNTHESIZED",
+          "english": "What's your name?"
+        }
+      ],
+      "words": [
+        {
+          "id": "g3_1_word_1",
+          "audioPath": "Grade3Voice/g3_1_word_1.wav",
+          "chinese": "你好",
+          "audioStatus": "SYNTHESIZED",
+          "english": "hello"
+        },
+        {
+          "id": "g3_1_word_2",
+          "audioPath": "Grade3Voice/g3_1_word_2.wav",
+          "chinese": "早晨",
+          "audioStatus": "SYNTHESIZED",
+          "english": "morning"
+        },
+        {
+          "id": "g3_1_word_3",
+          "audioPath": "Grade3Voice/g3_1_word_3.wav",
+          "chinese": "朋友",
+          "audioStatus": "SYNTHESIZED",
+          "english": "friend"
+        },
+        {
+          "id": "g3_1_word_4",
+          "audioPath": "Grade3Voice/g3_1_word_4.wav",
+          "chinese": "名字",
+          "audioStatus": "SYNTHESIZED",
+          "english": "name"
+        }
+      ],
+      "theme": "Greetings"
+    },
+    {
+      "patrol": 2,
+      "chinese": "学习用品",
+      "exchange": {
+        "id": "g3_2_dialogue",
+        "audioPath": "Grade3Voice/g3_2_dialogue.wav",
+        "chinese": "A：这是什么？\nB：这是一支铅笔。\nA：我可以用一下吗？\nB：当然。给你。",
+        "audioStatus": "SYNTHESIZED",
+        "english": "A: What is this?\nB: It is a pencil.\nA: Can I use it?\nB: Sure. Here you are."
+      },
+      "expressions": [
+        {
+          "id": "g3_2_expression_1",
+          "audioPath": "Grade3Voice/g3_2_expression_1.wav",
+          "chinese": "这是什么？",
+          "audioStatus": "SYNTHESIZED",
+          "english": "What's this?"
+        },
+        {
+          "id": "g3_2_expression_2",
+          "audioPath": "Grade3Voice/g3_2_expression_2.wav",
+          "chinese": "这是一支铅笔。",
+          "audioStatus": "SYNTHESIZED",
+          "english": "It's a pencil."
+        }
+      ],
+      "words": [
+        {
+          "id": "g3_2_word_1",
+          "audioPath": "Grade3Voice/g3_2_word_1.wav",
+          "chinese": "铅笔",
+          "audioStatus": "SYNTHESIZED",
+          "english": "pencil"
+        },
+        {
+          "id": "g3_2_word_2",
+          "audioPath": "Grade3Voice/g3_2_word_2.wav",
+          "chinese": "书",
+          "audioStatus": "SYNTHESIZED",
+          "english": "book"
+        },
+        {
+          "id": "g3_2_word_3",
+          "audioPath": "Grade3Voice/g3_2_word_3.wav",
+          "chinese": "尺子",
+          "audioStatus": "SYNTHESIZED",
+          "english": "ruler"
+        },
+        {
+          "id": "g3_2_word_4",
+          "audioPath": "Grade3Voice/g3_2_word_4.wav",
+          "chinese": "书包",
+          "audioStatus": "SYNTHESIZED",
+          "english": "bag"
+        }
+      ],
+      "theme": "School things"
+    },
+    {
+      "patrol": 3,
+      "chinese": "颜色和数字",
+      "exchange": {
+        "id": "g3_3_dialogue",
+        "audioPath": "Grade3Voice/g3_3_dialogue.wav",
+        "chinese": "A：你的书包是什么颜色？\nB：是蓝色的。\nA：你的书包里有几本书？\nB：三本。",
+        "audioStatus": "SYNTHESIZED",
+        "english": "A: What color is your bag?\nB: It is blue.\nA: How many books are in your bag?\nB: Three books."
+      },
+      "expressions": [
+        {
+          "id": "g3_3_expression_1",
+          "audioPath": "Grade3Voice/g3_3_expression_1.wav",
+          "chinese": "它是什么颜色？",
+          "audioStatus": "SYNTHESIZED",
+          "english": "What color is it?"
+        },
+        {
+          "id": "g3_3_expression_2",
+          "audioPath": "Grade3Voice/g3_3_expression_2.wav",
+          "chinese": "有几本书？",
+          "audioStatus": "SYNTHESIZED",
+          "english": "How many books?"
+        }
+      ],
+      "words": [
+        {
+          "id": "g3_3_word_1",
+          "audioPath": "Grade3Voice/g3_3_word_1.wav",
+          "chinese": "红色",
+          "audioStatus": "SYNTHESIZED",
+          "english": "red"
+        },
+        {
+          "id": "g3_3_word_2",
+          "audioPath": "Grade3Voice/g3_3_word_2.wav",
+          "chinese": "蓝色",
+          "audioStatus": "SYNTHESIZED",
+          "english": "blue"
+        },
+        {
+          "id": "g3_3_word_3",
+          "audioPath": "Grade3Voice/g3_3_word_3.wav",
+          "chinese": "三",
+          "audioStatus": "SYNTHESIZED",
+          "english": "three"
+        },
+        {
+          "id": "g3_3_word_4",
+          "audioPath": "Grade3Voice/g3_3_word_4.wav",
+          "chinese": "五",
+          "audioStatus": "SYNTHESIZED",
+          "english": "five"
+        }
+      ],
+      "theme": "Colors and numbers"
+    },
+    {
+      "patrol": 4,
+      "chinese": "我的家人",
+      "exchange": {
+        "id": "g3_4_dialogue",
+        "audioPath": "Grade3Voice/g3_4_dialogue.wav",
+        "chinese": "A：她是谁？\nB：她是我的妹妹，艾米。\nA：你好，艾米！很高兴认识你。\nB：我也很高兴认识你。",
+        "audioStatus": "SYNTHESIZED",
+        "english": "A: Who is she?\nB: She is my sister, Amy.\nA: Hi, Amy! Nice to meet you.\nB: Nice to meet you, too."
+      },
+      "expressions": [
+        {
+          "id": "g3_4_expression_1",
+          "audioPath": "Grade3Voice/g3_4_expression_1.wav",
+          "chinese": "她是谁？",
+          "audioStatus": "SYNTHESIZED",
+          "english": "Who's she?"
+        },
+        {
+          "id": "g3_4_expression_2",
+          "audioPath": "Grade3Voice/g3_4_expression_2.wav",
+          "chinese": "她是我的姐妹。",
+          "audioStatus": "SYNTHESIZED",
+          "english": "She's my sister."
+        }
+      ],
+      "words": [
+        {
+          "id": "g3_4_word_1",
+          "audioPath": "Grade3Voice/g3_4_word_1.wav",
+          "chinese": "妈妈",
+          "audioStatus": "SYNTHESIZED",
+          "english": "mother"
+        },
+        {
+          "id": "g3_4_word_2",
+          "audioPath": "Grade3Voice/g3_4_word_2.wav",
+          "chinese": "爸爸",
+          "audioStatus": "SYNTHESIZED",
+          "english": "father"
+        },
+        {
+          "id": "g3_4_word_3",
+          "audioPath": "Grade3Voice/g3_4_word_3.wav",
+          "chinese": "姐妹",
+          "audioStatus": "SYNTHESIZED",
+          "english": "sister"
+        },
+        {
+          "id": "g3_4_word_4",
+          "audioPath": "Grade3Voice/g3_4_word_4.wav",
+          "chinese": "兄弟",
+          "audioStatus": "SYNTHESIZED",
+          "english": "brother"
+        }
+      ],
+      "theme": "Family"
+    },
+    {
+      "patrol": 5,
+      "chinese": "城市和方向",
+      "exchange": {
+        "id": "g3_5_dialogue",
+        "audioPath": "Grade3Voice/g3_5_dialogue.wav",
+        "chinese": "A：打扰一下，桥在哪儿？\nB：直走，然后左转。\nA：谢谢！\nB：不客气。",
+        "audioStatus": "SYNTHESIZED",
+        "english": "A: Excuse me. Where is the bridge?\nB: Go straight and turn left.\nA: Thank you!\nB: You are welcome."
+      },
+      "expressions": [
+        {
+          "id": "g3_5_expression_1",
+          "audioPath": "Grade3Voice/g3_5_expression_1.wav",
+          "chinese": "桥在哪儿？",
+          "audioStatus": "SYNTHESIZED",
+          "english": "Where's the bridge?"
+        },
+        {
+          "id": "g3_5_expression_2",
+          "audioPath": "Grade3Voice/g3_5_expression_2.wav",
+          "chinese": "向左转。",
+          "audioStatus": "SYNTHESIZED",
+          "english": "Turn left."
+        }
+      ],
+      "words": [
+        {
+          "id": "g3_5_word_1",
+          "audioPath": "Grade3Voice/g3_5_word_1.wav",
+          "chinese": "桥",
+          "audioStatus": "SYNTHESIZED",
+          "english": "bridge"
+        },
+        {
+          "id": "g3_5_word_2",
+          "audioPath": "Grade3Voice/g3_5_word_2.wav",
+          "chinese": "河流",
+          "audioStatus": "SYNTHESIZED",
+          "english": "river"
+        },
+        {
+          "id": "g3_5_word_3",
+          "audioPath": "Grade3Voice/g3_5_word_3.wav",
+          "chinese": "左边",
+          "audioStatus": "SYNTHESIZED",
+          "english": "left"
+        },
+        {
+          "id": "g3_5_word_4",
+          "audioPath": "Grade3Voice/g3_5_word_4.wav",
+          "chinese": "右边",
+          "audioStatus": "SYNTHESIZED",
+          "english": "right"
+        }
+      ],
+      "theme": "Around town"
+    },
+    {
+      "patrol": 6,
+      "chinese": "常见动物",
+      "exchange": {
+        "id": "g3_6_dialogue",
+        "audioPath": "Grade3Voice/g3_6_dialogue.wav",
+        "chinese": "A：你能看见什么？\nB：我能看见一只鸭子。\nA：你能看见几只鸭子？\nB：我能看见两只鸭子。",
+        "audioStatus": "SYNTHESIZED",
+        "english": "A: What can you see?\nB: I can see a duck.\nA: How many ducks can you see?\nB: I can see two ducks."
+      },
+      "expressions": [
+        {
+          "id": "g3_6_expression_1",
+          "audioPath": "Grade3Voice/g3_6_expression_1.wav",
+          "chinese": "看那只鸭子！",
+          "audioStatus": "SYNTHESIZED",
+          "english": "Look at the duck!"
+        },
+        {
+          "id": "g3_6_expression_2",
+          "audioPath": "Grade3Voice/g3_6_expression_2.wav",
+          "chinese": "我能看见一只鸟。",
+          "audioStatus": "SYNTHESIZED",
+          "english": "I can see a bird."
+        }
+      ],
+      "words": [
+        {
+          "id": "g3_6_word_1",
+          "audioPath": "Grade3Voice/g3_6_word_1.wav",
+          "chinese": "鸭子",
+          "audioStatus": "SYNTHESIZED",
+          "english": "duck"
+        },
+        {
+          "id": "g3_6_word_2",
+          "audioPath": "Grade3Voice/g3_6_word_2.wav",
+          "chinese": "鸟",
+          "audioStatus": "SYNTHESIZED",
+          "english": "bird"
+        },
+        {
+          "id": "g3_6_word_3",
+          "audioPath": "Grade3Voice/g3_6_word_3.wav",
+          "chinese": "鱼",
+          "audioStatus": "SYNTHESIZED",
+          "english": "fish"
+        },
+        {
+          "id": "g3_6_word_4",
+          "audioPath": "Grade3Voice/g3_6_word_4.wav",
+          "chinese": "狗",
+          "audioStatus": "SYNTHESIZED",
+          "english": "dog"
+        }
+      ],
+      "theme": "Animals"
+    },
+    {
+      "patrol": 7,
+      "chinese": "食物和饮料",
+      "exchange": {
+        "id": "g3_7_dialogue",
+        "audioPath": "Grade3Voice/g3_7_dialogue.wav",
+        "chinese": "A：请问，我能喝点水吗？\nB：当然。给你。\nA：谢谢。你喜欢苹果吗？\nB：是的，我喜欢。",
+        "audioStatus": "SYNTHESIZED",
+        "english": "A: Can I have some water, please?\nB: Sure. Here you are.\nA: Thank you. Do you like apples?\nB: Yes, I do."
+      },
+      "expressions": [
+        {
+          "id": "g3_7_expression_1",
+          "audioPath": "Grade3Voice/g3_7_expression_1.wav",
+          "chinese": "我喜欢苹果。",
+          "audioStatus": "SYNTHESIZED",
+          "english": "I like apples."
+        },
+        {
+          "id": "g3_7_expression_2",
+          "audioPath": "Grade3Voice/g3_7_expression_2.wav",
+          "chinese": "我能喝点水吗？",
+          "audioStatus": "SYNTHESIZED",
+          "english": "Can I have some water?"
+        }
+      ],
+      "words": [
+        {
+          "id": "g3_7_word_1",
+          "audioPath": "Grade3Voice/g3_7_word_1.wav",
+          "chinese": "苹果",
+          "audioStatus": "SYNTHESIZED",
+          "english": "apple"
+        },
+        {
+          "id": "g3_7_word_2",
+          "audioPath": "Grade3Voice/g3_7_word_2.wav",
+          "chinese": "面包",
+          "audioStatus": "SYNTHESIZED",
+          "english": "bread"
+        },
+        {
+          "id": "g3_7_word_3",
+          "audioPath": "Grade3Voice/g3_7_word_3.wav",
+          "chinese": "牛奶",
+          "audioStatus": "SYNTHESIZED",
+          "english": "milk"
+        },
+        {
+          "id": "g3_7_word_4",
+          "audioPath": "Grade3Voice/g3_7_word_4.wav",
+          "chinese": "水",
+          "audioStatus": "SYNTHESIZED",
+          "english": "water"
+        }
+      ],
+      "theme": "Food and drinks"
+    }
+  ]
+}

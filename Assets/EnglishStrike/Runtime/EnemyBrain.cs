@@ -52,7 +52,8 @@ namespace EnglishStrike
             var session = GameSession.Current;
             if (!session) { Debug.LogError("Missing session"); enabled = false; return; }
             player = session.player.transform; playerHealth = session.player.GetComponent<Health>();
-            if (!listeningMode && session.Data.defeated.Contains(stableId)) { gameObject.SetActive(false); return; }
+            string saveId = routeCombatant ? session.RouteSaveId(stableId) : stableId;
+            if (!listeningMode && session.Data.defeated.Contains(saveId)) { gameObject.SetActive(false); return; }
             shotAt = Time.time + Random.Range(.7f, 1.7f);
             dodgeAt = Time.time + Random.Range(2, 4);
             CurrentState = State.Patrol;
