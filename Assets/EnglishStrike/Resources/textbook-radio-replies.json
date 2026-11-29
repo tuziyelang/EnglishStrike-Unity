@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "source": "外研社《英语》三年级上册（2024版）Unit 1 P6–13，已核对原文",
+  "note": "IDs refer to welcome-unit1.json and existing Voice/*.wav. These are short in-game contextual interactions, not official textbook listening-recording transcripts. Player selection is not proof of spoken-language mastery.",
+  "challenges": [
+    {
+      "id": "unit1-how-are-you",
+      "bookUnit": "Unit 1",
+      "questionPage": 11,
+      "questionPhraseId": "how_are_you",
+      "ammoReward": 12,
+      "replies": [
+        {
+          "phraseId": "fine",
+          "page": 11,
+          "correct": true
+        },
+        {
+          "phraseId": "goodbye",
+          "page": 8,
+          "correct": false
+        }
+      ]
+    },
+    {
+      "id": "unit1-nice-to-meet",
+      "bookUnit": "Unit 1",
+      "questionPage": 9,
+      "questionPhraseId": "nice_to_meet",
+      "ammoReward": 12,
+      "replies": [
+        {
+          "phraseId": "nice_to_meet_too",
+          "page": 11,
+          "correct": true
+        },
+        {
+          "phraseId": "ok",
+          "page": 11,
+          "correct": false
+        }
+      ]
+    }
+  ]
+}

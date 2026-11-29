@@ -84,8 +84,19 @@ namespace EnglishStrike
             }
         }
 
+        // Stop any currently playing listening prompt before another radio task
+        // takes over; do not advance or mark a listening round as correct.
+        public void SuspendForExternalRadio()
+        {
+            if (session == null) return;
+            if (sequence != null) { StopCoroutine(sequence); sequence = null; }
+            session.voice.Stop();
+            if (session.hud) session.hud.HideRadio();
+        }
+
         public void Resume()
         {
+            if (TextbookRadioResponseStation.RadioOwned) return;
             if (InitializationError != null) { RefreshHud(); return; }
             if (Model == null || Complete) return;
             if (sequence == null && Model.State == ListeningCombatModel.Phase.VoicePrompt) Replay();
@@ -94,7 +105,8 @@ namespace EnglishStrike
 
         public void Replay()
         {
-            if (session.routeVocabulary && session.routeVocabulary.OwnsRadio) return;
+            if (TextbookRadioResponseStation.RadioOwned ||
+                session.routeVocabulary && session.routeVocabulary.OwnsRadio) return;
             if (session.Paused || Model == null || InitializationError != null || !Model.BeginPrompt()) return;
             textPrompt = false;
             if (sequence != null) StopCoroutine(sequence);
