@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "source": "2024 外语教学与研究出版社 三年级上册 Welcome P2–5 / Unit 1 P6–13 核验",
+  "note": "phraseId references existing welcome-unit1.json. worldTargetId is a gameplay object key, not an English lesson word. Interaction alone does not prove listening comprehension.",
+  "missions": [
+    {
+      "id": "welcome-ready-radio",
+      "unit": "Welcome",
+      "page": 2,
+      "phraseId": "are_you_ready",
+      "worldTargetId": "briefing_radio",
+      "interaction": "interact",
+      "ammoReward": 0
+    },
+    {
+      "id": "welcome-begin-terminal",
+      "unit": "Welcome",
+      "page": 2,
+      "phraseId": "lets_begin",
+      "worldTargetId": "training_terminal",
+      "interaction": "interact",
+      "ammoReward": 0
+    },
+    {
+      "id": "unit1-hello-checkpoint",
+      "unit": "Unit 1",
+      "page": 6,
+      "phraseId": "hello",
+      "worldTargetId": "checkpoint_console",
+      "interaction": "interact",
+      "ammoReward": 12
+    },
+    {
+      "id": "unit1-name-radio",
+      "unit": "Unit 1",
+      "page": 6,
+      "phraseId": "name_question",
+      "worldTargetId": "identity_radio",
+      "interaction": "interact",
+      "ammoReward": 0
+    },
+    {
+      "id": "unit1-meet-companion",
+      "unit": "Unit 1",
+      "page": 9,
+      "phraseId": "nice_to_meet",
+      "worldTargetId": "companion_console",
+      "interaction": "interact",
+      "ammoReward": 0
+    },
+    {
+      "id": "unit1-goodbye-exit",
+      "unit": "Unit 1",
+      "page": 8,
+      "phraseId": "goodbye",
+      "worldTargetId": "exit_terminal",
+      "interaction": "interact",
+      "ammoReward": 0
+    }
+  ]
+}
