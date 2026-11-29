@@ -23,9 +23,10 @@ namespace EnglishStrike
         VoicePlayer voice;
         int current = -1, lastSpoken = -1;
         bool owned;
+        bool externalRadioActive;
         int playedPatrols;
         float lastSwitch;
-        public bool OwnsRadio => game && game.player.transform.position.z >= 1f;
+        public bool OwnsRadio => !externalRadioActive && game && game.player.transform.position.z >= 1f;
         public string CurrentWord => current >= 0 ? entries[current].phrase.english : null;
         public string CurrentClipName => voice.CurrentClip ? voice.CurrentClip.name : null;
         public bool PlayingCurrentWord => voice && voice.IsPlaying && current >= 0 && CurrentClipName == entries[current].phrase.id;
@@ -72,6 +73,14 @@ namespace EnglishStrike
 
         public void SetVolume(float value) { if (voice) voice.SetVolume(value); }
         public void SetPaused(bool paused) { if (voice) voice.SetPaused(paused); }
+
+        // Yield the radio to a textbook interaction, without changing combat state.
+        public void SetExternalRadioActive(bool active)
+        {
+            if (externalRadioActive == active) return;
+            externalRadioActive = active;
+            if (active && voice) voice.Stop();
+        }
 
         void LateUpdate()
         {
