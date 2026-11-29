@@ -115,6 +115,10 @@ namespace EnglishStrike.Editor
             string maskPath = GeneratedFolder + "maul_URP_MetallicSmoothness.png";
             BuildMask(maskPath);
             ConfigureImage(maskPath, TextureImporterType.Default, false, 1024);
+            // Source maps are only needed on CPU during packing. Reimport them
+            // non-readable afterwards to avoid retaining CPU texture copies.
+            ConfigureImage(GeneratedFolder + TextureNames[2], TextureImporterType.Default, false, 2048);
+            ConfigureImage(GeneratedFolder + TextureNames[3], TextureImporterType.Default, false, 2048);
 
             AssetDatabase.ImportAsset(ModelPath, ImportAssetOptions.ForceSynchronousImport);
             var imported = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
@@ -249,7 +253,11 @@ namespace EnglishStrike.Editor
             importer.mipmapEnabled = true;
             importer.maxTextureSize = size;
             importer.isReadable = readable;
-            importer.textureCompression = TextureImporterCompression.Compressed;
+            // Pack from uncompressed source channels; compression before inversion
+            // introduces avoidable quantization and block artifacts.
+            importer.textureCompression = readable ? TextureImporterCompression.Uncompressed :
+                TextureImporterCompression.Compressed;
+            if (readable) importer.crunchedCompression = false;
             importer.SaveAndReimport();
         }
 
