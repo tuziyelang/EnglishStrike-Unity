@@ -192,8 +192,14 @@ namespace EnglishStrike.Editor
                             throw new InvalidDataException("Laser mesh invalid triangle topology: " + mesh.name);
                         triangles += (int)(indices / 3);
                     }
-                    if (mesh.uv != null && mesh.uv.Length == mesh.vertexCount)
-                        uvMeshes++;
+                    var uv = mesh.uv;
+                    if (uv == null || uv.Length != mesh.vertexCount)
+                        throw new InvalidDataException("Laser mesh missing UV0: " + mesh.name);
+                    foreach (var coord in uv)
+                        if (float.IsNaN(coord.x) || float.IsInfinity(coord.x) ||
+                            float.IsNaN(coord.y) || float.IsInfinity(coord.y))
+                            throw new InvalidDataException("Laser mesh non-finite UV0: " + mesh.name);
+                    uvMeshes++;
                 }
                 if (triangles != Faces || meshCount == 0 || uvMeshes != meshCount)
                     throw new InvalidDataException("Laser OBJ geometry / UV mismatch: " +
