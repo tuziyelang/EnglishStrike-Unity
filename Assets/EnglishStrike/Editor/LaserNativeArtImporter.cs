@@ -153,6 +153,8 @@ namespace EnglishStrike.Editor
             mat.SetColor("_BaseColor", Color.white);
             mat.SetFloat("_Metallic", 1f);
             mat.SetFloat("_Smoothness", 1f);
+            mat.SetFloat("_SmoothnessTextureChannel", 0f);
+            mat.DisableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
             mat.EnableKeyword("_METALLICSPECGLOSSMAP");
             EditorUtility.SetDirty(mat);
 
@@ -206,7 +208,9 @@ namespace EnglishStrike.Editor
             texture.sRGBTexture = srgb;
             texture.mipmapEnabled = true;
             texture.maxTextureSize = 1024;
-            texture.textureCompression = TextureImporterCompression.Compressed;
+            texture.alphaSource = srgb ? TextureImporterAlphaSource.None : TextureImporterAlphaSource.FromInput;
+            texture.alphaIsTransparency = false;
+            texture.textureCompression = srgb ? TextureImporterCompression.Compressed : TextureImporterCompression.Uncompressed;
             texture.SaveAndReimport();
         }
 
