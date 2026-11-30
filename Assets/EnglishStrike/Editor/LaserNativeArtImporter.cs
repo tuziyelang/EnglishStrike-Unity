@@ -146,10 +146,14 @@ namespace EnglishStrike.Editor
                 AssetDatabase.CreateAsset(mat, path);
             }
             mat.shader = shader;
-            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(
-                GeneratedFolder + "ES_Laser_BaseColor.jpg"));
-            mat.SetTexture("_MetallicGlossMap", AssetDatabase.LoadAssetAtPath<Texture2D>(
-                GeneratedFolder + "ES_Laser_MetallicSmoothness.png"));
+            var baseMap = AssetDatabase.LoadAssetAtPath<Texture2D>(
+                GeneratedFolder + "ES_Laser_BaseColor.jpg");
+            var maskMap = AssetDatabase.LoadAssetAtPath<Texture2D>(
+                GeneratedFolder + "ES_Laser_MetallicSmoothness.png");
+            if (!baseMap || !maskMap)
+                throw new InvalidDataException("Native Laser PBR texture import failed.");
+            mat.SetTexture("_BaseMap", baseMap);
+            mat.SetTexture("_MetallicGlossMap", maskMap);
             mat.SetColor("_BaseColor", Color.white);
             mat.SetFloat("_Metallic", 1f);
             mat.SetFloat("_Smoothness", 1f);
@@ -168,16 +172,18 @@ namespace EnglishStrike.Editor
                 preview.name = "ES_Laser_Rifle_PBR_Experimental";
                 int triangles = 0;
                 int uvMeshes = 0;
+                int meshCount = 0;
                 foreach (var filter in preview.GetComponentsInChildren<MeshFilter>(true))
                 {
                     var mesh = filter.sharedMesh;
                     if (!mesh) continue;
+                    meshCount++;
                     for (int i = 0; i < mesh.subMeshCount; i++)
                         triangles += (int)(mesh.GetIndexCount(i) / 3);
                     if (mesh.uv != null && mesh.uv.Length == mesh.vertexCount)
                         uvMeshes++;
                 }
-                if (triangles != Faces || uvMeshes == 0)
+                if (triangles != Faces || meshCount == 0 || uvMeshes != meshCount)
                     throw new InvalidDataException("Laser OBJ geometry / UV mismatch: " +
                         triangles + " triangles / " + uvMeshes + " UV meshes.");
                 foreach (var col in preview.GetComponentsInChildren<Collider>(true))
