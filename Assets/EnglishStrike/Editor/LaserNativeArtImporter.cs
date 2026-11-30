@@ -178,8 +178,20 @@ namespace EnglishStrike.Editor
                     var mesh = filter.sharedMesh;
                     if (!mesh) continue;
                     meshCount++;
+                    var normals = mesh.normals;
+                    if (normals == null || normals.Length != mesh.vertexCount)
+                        throw new InvalidDataException("Laser mesh missing vertex normals: " + mesh.name);
+                    foreach (var normal in normals)
+                        if (float.IsNaN(normal.sqrMagnitude) || float.IsInfinity(normal.sqrMagnitude) ||
+                            normal.sqrMagnitude < 0.000001f)
+                            throw new InvalidDataException("Laser mesh invalid vertex normal: " + mesh.name);
                     for (int i = 0; i < mesh.subMeshCount; i++)
-                        triangles += (int)(mesh.GetIndexCount(i) / 3);
+                    {
+                        uint indices = mesh.GetIndexCount(i);
+                        if (mesh.GetTopology(i) != MeshTopology.Triangles || indices % 3 != 0)
+                            throw new InvalidDataException("Laser mesh invalid triangle topology: " + mesh.name);
+                        triangles += (int)(indices / 3);
+                    }
                     if (mesh.uv != null && mesh.uv.Length == mesh.vertexCount)
                         uvMeshes++;
                 }
