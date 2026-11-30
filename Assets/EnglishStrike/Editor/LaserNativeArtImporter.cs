@@ -195,7 +195,9 @@ namespace EnglishStrike.Editor
                     for (int i = 0; i < mapped.Length; i++) mapped[i] = mat;
                     renderer.sharedMaterials = mapped;
                 }
-                PrefabUtility.SaveAsPrefabAsset(preview, GeneratedPrefab);
+                var saved = PrefabUtility.SaveAsPrefabAsset(preview, GeneratedPrefab, out bool success);
+                if (!success || !saved)
+                    throw new InvalidDataException("Native Laser experimental prefab save failed.");
             }
             finally { UnityEngine.Object.DestroyImmediate(preview); }
             AssetDatabase.SaveAssets();
