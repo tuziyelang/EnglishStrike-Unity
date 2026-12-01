@@ -178,6 +178,14 @@ namespace EnglishStrike.Editor
                     var mesh = filter.sharedMesh;
                     if (!mesh) continue;
                     meshCount++;
+                    var vertices = mesh.vertices;
+                    if (vertices == null || vertices.Length != mesh.vertexCount || vertices.Length == 0)
+                        throw new InvalidDataException("Laser mesh missing vertex positions: " + mesh.name);
+                    foreach (var vertex in vertices)
+                        if (float.IsNaN(vertex.x) || float.IsInfinity(vertex.x) ||
+                            float.IsNaN(vertex.y) || float.IsInfinity(vertex.y) ||
+                            float.IsNaN(vertex.z) || float.IsInfinity(vertex.z))
+                            throw new InvalidDataException("Laser mesh non-finite vertex position: " + mesh.name);
                     var normals = mesh.normals;
                     if (normals == null || normals.Length != mesh.vertexCount)
                         throw new InvalidDataException("Laser mesh missing vertex normals: " + mesh.name);
